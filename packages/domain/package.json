@@ -1,0 +1,14 @@
+{
+  "name": "@ljuset/domain",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./maklarringen": "./src/listings/maklarringen.ts",
+    "./overrides": "./src/listings/overrides/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  }
+}

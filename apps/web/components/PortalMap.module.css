@@ -1,0 +1,14 @@
+.map { position: relative; overflow: clip; background: var(--raised); color: var(--ink); }
+/* Two classes, because the map library's own sheet arrives later and sets the position too. */
+.map .canvas { position: absolute; inset: 0; opacity: 0; transition: opacity var(--slow) ease; }
+.map[data-state="ready"] .canvas { opacity: 1; }
+.failed { position: absolute; inset: auto var(--gutter) 2rem; max-width: 34ch; }
+
+.pin { display: flex; flex-direction: column; align-items: center; padding: 0; border: 0; background: none; color: var(--ink); font: 550 0.9375rem/1.2 var(--sans); }
+.pin:is(button) { cursor: pointer; }
+.pin span { order: -1; padding: 0.4375rem 0.75rem; background: var(--ground); white-space: nowrap; transition: background-color var(--quick) ease, color var(--quick) ease; }
+.pin i { width: 1px; height: 2.25rem; background: var(--ink); }
+.pin[data-active="true"] { z-index: 3; }
+.pin[data-active="true"] span { background: var(--action); color: var(--on-action); }
+.pin:is(button):hover span { background: var(--ink); color: var(--ground); }
+.pin:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }

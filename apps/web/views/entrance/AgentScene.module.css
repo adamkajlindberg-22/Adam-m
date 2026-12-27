@@ -1,0 +1,7 @@
+.scene { display: grid; gap: 2.5rem; padding: var(--band) var(--gutter); align-items: end; }
+.portrait { width: 100%; max-width: 34rem; aspect-ratio: 4 / 5; object-fit: cover; }
+.text { display: grid; gap: 1rem; max-width: 40rem; }
+.text h2 { font-size: var(--t-1); line-height: 0.92; }
+.text .lead { margin-top: 1rem; }
+.links { display: flex; flex-wrap: wrap; gap: 0 2rem; margin-top: 0.5rem; }
+@media (min-width: 48rem) { .scene { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(2.5rem, 7vw, 7rem); } }

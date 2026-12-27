@@ -1,0 +1,229 @@
+{
+ "id": "OBJ26656_2140422764",
+ "hero": "MED9BC2A68AA76D4C19BE040A9F3983130C",
+ "heroFocus": [
+  42,
+  55
+ ],
+ "rooms": [
+  {
+   "id": "hall",
+   "label": "Hall",
+   "media": [
+    "MED0A9F47BFAA5240929F8887E3F05782E0",
+    "MEDD36084C48E70456C9AD65DB5F145F3F2",
+    "MED529069E49EB74A57BDEF2CB2CB3EDFA2",
+    "MED0D39E3EB56DA4C7E8667E2BA6F6C4184"
+   ],
+   "plan": [
+    [
+     61.5,
+     47,
+     10.5,
+     32.3
+    ]
+   ]
+  },
+  {
+   "id": "kok",
+   "label": "Kök",
+   "media": [
+    "MED6354AE151E2A45A3804F74EE44DCA6CE",
+    "MED37559B1A2BA1474C8626238BFA90D8BD",
+    "MEDCD8E14EE5400400CB060ABAC5CE75C2F",
+    "MED104A4FD940D842538A443C7656A8828F"
+   ],
+   "plan": [
+    [
+     46.3,
+     52.4,
+     16.2,
+     18.5
+    ]
+   ]
+  },
+  {
+   "id": "vardagsrum",
+   "label": "Vardagsrum",
+   "media": [
+    "MED9BC2A68AA76D4C19BE040A9F3983130C",
+    "MED3E7A5AA493044482BEB3904EA286558D",
+    "MED707B5D99F36E478DAE5084AF9DDD8260",
+    "MED6A4A1635335E4100AA7354480036F8D4",
+    "MEDDC5E86B69EEA489586AE9905C4D33ADF",
+    "MED27C36E5812C04793A5FDDF9003ACDB2D",
+    "MED035C21B10B164C54BE575D63FC0B3C0B",
+    "MED495215E1CF7042C7BB3A6D43CD4DDD2F",
+    "MEDA16ED00160C3437180C2FF548F5C31C8"
+   ],
+   "plan": [
+    [
+     46.5,
+     22.2,
+     30.5,
+     22.7
+    ]
+   ]
+  },
+  {
+   "id": "balkong-hamngatan",
+   "label": "Balkong mot Hamngatan",
+   "media": [
+    "MED638F4430F6CF41ACACC4CD96CBBE76E5",
+    "MEDEB0BC398457248BEBC5C2B5AE74B0123",
+    "MEDB6158E8AA38D4B618208628012082B42",
+    "MED5F0F871E0BC24C2497AD951B82B8017B"
+   ],
+   "plan": [
+    [
+     57.5,
+     11,
+     10.3,
+     8.4
+    ]
+   ]
+  },
+  {
+   "id": "sovrum",
+   "label": "Sovrum",
+   "media": [
+    "MED9AF2206A48AE433FB9E2A14F28E15B71",
+    "MEDD4FE3E6AECD44DFABC8943F17ACAA7B9"
+   ],
+   "plan": [
+    [
+     27.1,
+     22.2,
+     18.3,
+     22.7
+    ]
+   ]
+  },
+  {
+   "id": "badrum",
+   "label": "Badrum",
+   "media": [
+    "MED512DCACA9D984B32B3A1D9155E852991",
+    "MEDA49D799F6DBC4F05879632C2DEAE3A71"
+   ],
+   "plan": [
+    [
+     26.7,
+     46.9,
+     12.6,
+     8.5
+    ]
+   ]
+  },
+  {
+   "id": "sovrum-balkong",
+   "label": "Sovrum med balkong",
+   "media": [
+    "MED29A0D922A2BE4EC79FB1BFA35EC3743B",
+    "MED3AE4E9BB3FBD488A820524EF221552F8",
+    "MED6C27795EBF9F447AA2E80EE6CC350872"
+   ],
+   "plan": [
+    [
+     27.1,
+     56,
+     18.4,
+     23.3
+    ]
+   ]
+  },
+  {
+   "id": "balkong-gard",
+   "label": "Balkong mot gården",
+   "media": [
+    "MED16AE9C0F33044ED996864C671DE67469",
+    "MED1341FFD09F7F4DC39DD443BD5FD830C5",
+    "MED63B9B0D810984726B25E17BD0630A207",
+    "MED8EF9731F6D2A483E849B51E124F637BE"
+   ],
+   "plan": [
+    [
+     37,
+     81.2,
+     10.4,
+     5.6
+    ]
+   ]
+  },
+  {
+   "id": "mindre-sovrum",
+   "label": "Mindre sovrum",
+   "media": [
+    "MEDB07D95830BE347E38CB69DC2CECF5BF9"
+   ],
+   "plan": [
+    [
+     46.3,
+     71.5,
+     14.6,
+     7.8
+    ]
+   ]
+  }
+ ],
+ "surroundings": [
+  "MED212B4B73B2C24496AE3921016EC12BD7",
+  "MEDEE062B70A85044DB8A9E8C4E281E016D",
+  "MED0206B98D751B4F80958529F38C30B56A",
+  "MEDC6FD62AC3CFF4CE6BE5FE8D87A8D2406",
+  "MED8A0B30819A924176A4F83449D9A1E78B",
+  "MEDF8F55C767B124D169618D3F9AA021140",
+  "MED8C6A9D35535646129B821D142900F16F",
+  "MEDBAE5AB23D9A74DCBA2FA125CAAC8E5D5",
+  "MED073C8FDDA8CE4EE5BF02DD95075E408F",
+  "MED12DD155530184834A1F6D29A62DE0CD7",
+  "MEDE5707289F0164987ACF67C1F3E05F96E"
+ ],
+ "alt": {
+  "MED6A4A1635335E4100AA7354480036F8D4": "Vardagsrum med grå hörnsoffa och tänd öppen spis",
+  "MED495215E1CF7042C7BB3A6D43CD4DDD2F": "Vardagsrum med matplats vid fönstret",
+  "MED212B4B73B2C24496AE3921016EC12BD7": "Flygbild över Hamngatan med hamnen och vattnet bakom taken",
+  "MED3E7A5AA493044482BEB3904EA286558D": "Öppen spis i vardagsrummet och dörröppning mot hallen",
+  "MED9BC2A68AA76D4C19BE040A9F3983130C": "Vardagsrum med matbord, balkongdörr och soffa i dagsljus",
+  "MEDCD8E14EE5400400CB060ABAC5CE75C2F": "Kök med vita luckor, mörk bänkskiva och vitrinskåp",
+  "MEDEB0BC398457248BEBC5C2B5AE74B0123": "Utsikt från balkongen längs Hamngatan mot vattnet",
+  "MED0A9F47BFAA5240929F8887E3F05782E0": "Entré med mörkt golv och vit dörr",
+  "MED529069E49EB74A57BDEF2CB2CB3EDFA2": "Kapprum med bänk och hatthylla",
+  "MEDB07D95830BE347E38CB69DC2CECF5BF9": "Mindre sovrum med säng och tavla",
+  "MEDD36084C48E70456C9AD65DB5F145F3F2": "Hall med spegel och dörröppning in till vardagsrummet",
+  "MED37559B1A2BA1474C8626238BFA90D8BD": "Kök med barbord, sett från hallen",
+  "MED104A4FD940D842538A443C7656A8828F": "Barbord och köksfläkt under en kristallkrona",
+  "MED6354AE151E2A45A3804F74EE44DCA6CE": "Kök med barbord, barstolar och vitrinskåp",
+  "MED707B5D99F36E478DAE5084AF9DDD8260": "Vardagsrum med soffa, soffbord och två fönster",
+  "MED27C36E5812C04793A5FDDF9003ACDB2D": "Matplats vid fönstret bredvid en rund spegel",
+  "MEDA16ED00160C3437180C2FF548F5C31C8": "Ljust trägolv med synliga kvistar",
+  "MED638F4430F6CF41ACACC4CD96CBBE76E5": "Balkong med dukat bord och utsikt över Hamngatan",
+  "MEDB6158E8AA38D4B618208628012082B42": "Balkong med två stolar och bord",
+  "MEDDC5E86B69EEA489586AE9905C4D33ADF": "Hörnsoffa under två tavlor",
+  "MED035C21B10B164C54BE575D63FC0B3C0B": "Vitputsad öppen spis med eld",
+  "MED0D39E3EB56DA4C7E8667E2BA6F6C4184": "Inre hall med vit dörr",
+  "MED9AF2206A48AE433FB9E2A14F28E15B71": "Sovrum med dubbelsäng och fönster",
+  "MEDD4FE3E6AECD44DFABC8943F17ACAA7B9": "Sovrummets garderobsvägg och dörr mot hallen",
+  "MED512DCACA9D984B32B3A1D9155E852991": "Badrum med blått badkar på tassar",
+  "MEDA49D799F6DBC4F05879632C2DEAE3A71": "Badrum med badkar, handfat och spegelskåp",
+  "MED3AE4E9BB3FBD488A820524EF221552F8": "Sovrum med loftsäng och garderober",
+  "MED29A0D922A2BE4EC79FB1BFA35EC3743B": "Sovrum med loftsäng, skrivbord och balkongdörr",
+  "MED6C27795EBF9F447AA2E80EE6CC350872": "Skrivbord vid balkongdörren",
+  "MED16AE9C0F33044ED996864C671DE67469": "Balkong mot gården med soffa och litet bord",
+  "MED1341FFD09F7F4DC39DD443BD5FD830C5": "Dörren öppen till balkongen mot gården",
+  "MED8EF9731F6D2A483E849B51E124F637BE": "Blommande träd vid gården, sett från balkongen",
+  "MEDEE062B70A85044DB8A9E8C4E281E016D": "Flygbild över Hamngatan mot hamnen",
+  "MEDC6FD62AC3CFF4CE6BE5FE8D87A8D2406": "Flygbild över torget i Vaxholm",
+  "MED0206B98D751B4F80958529F38C30B56A": "Flygbild över strandpromenaden i Vaxholm",
+  "MED8A0B30819A924176A4F83449D9A1E78B": "Flygbild längs husets tak och Hamngatan",
+  "MEDF8F55C767B124D169618D3F9AA021140": "Flygbild över husets tak med vattnet bakom",
+  "MED5F0F871E0BC24C2497AD951B82B8017B": "Hamngatan i blom, sedd från balkongen",
+  "MED63B9B0D810984726B25E17BD0630A207": "Gården med grönska och gemensam uteplats",
+  "MED65E61A98CC0E464D9E347EB484564476": "Planritning över fyra rum och kök med två balkonger",
+  "MED8C6A9D35535646129B821D142900F16F": "Hamnen i Vaxholm med uteservering och båt",
+  "MEDBAE5AB23D9A74DCBA2FA125CAAC8E5D5": "Röd tegelbyggnad med trappgavlar i Vaxholm",
+  "MED073C8FDDA8CE4EE5BF02DD95075E408F": "Badvik mellan träden i Vaxholm",
+  "MED12DD155530184834A1F6D29A62DE0CD7": "Hamnen i Vaxholm i kvällsljus, från luften",
+  "MEDE5707289F0164987ACF67C1F3E05F96E": "Vaxholm i kvällsljus, från luften"
+ }
+}

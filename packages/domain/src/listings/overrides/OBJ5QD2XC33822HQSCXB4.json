@@ -1,0 +1,181 @@
+{
+ "id": "OBJ5QD2XC33822HQSCXB4",
+ "hero": "MED5QD2XC43822HQSDL4W",
+ "heroFocus": [
+  60,
+  55
+ ],
+ "rooms": [
+  {
+   "id": "hall",
+   "label": "Hall",
+   "media": [
+    "MED5QD2XC43822HQSD841",
+    "MED5QD2XC43822HQSD94P"
+   ],
+   "plan": [
+    [
+     48.6,
+     46.5,
+     14.3,
+     43.6
+    ],
+    [
+     53,
+     80.3,
+     23,
+     9.8
+    ]
+   ]
+  },
+  {
+   "id": "kok",
+   "label": "Kök",
+   "media": [
+    "MED5QD2XC43822HQSD34V",
+    "MED5QD2XC43822HQSDF4H",
+    "MED5QD2XC43822HQSDC4N",
+    "MED5QD2XC43822HQSDD4T",
+    "MED5QD2XC43822HQSDB42"
+   ],
+   "plan": [
+    [
+     54,
+     23.3,
+     22,
+     28.4
+    ]
+   ]
+  },
+  {
+   "id": "vardagsrum",
+   "label": "Vardagsrum",
+   "media": [
+    "MED5QD2XC43822HQSDL4W",
+    "MED5QD2XC43822HQSD64Z",
+    "MED5QD2XC43822HQSDG46",
+    "MED5QD2XC43822HQSDH4F",
+    "MED5QD2XC43822HQSDJ44",
+    "MED5QD2XC43822HQSDK4K"
+   ],
+   "plan": [
+    [
+     24,
+     23.3,
+     30,
+     21.8
+    ]
+   ]
+  },
+  {
+   "id": "balkong",
+   "label": "Balkong",
+   "media": [
+    "MED5QD2XC43822HQSDM4B",
+    "MED5QD2XC43822HQSDN4Q",
+    "MED5QD2XC43822HQSD543"
+   ],
+   "plan": [
+    [
+     23.3,
+     8.4,
+     31.5,
+     13.2
+    ]
+   ]
+  },
+  {
+   "id": "sovrum-1",
+   "label": "Sovrum 1",
+   "media": [
+    "MED5QD2XC43822HQSDP45",
+    "MED5QD2XC43822HQSDQ4J"
+   ],
+   "plan": [
+    [
+     24,
+     70.5,
+     28.2,
+     19.6
+    ]
+   ]
+  },
+  {
+   "id": "sovrum-barn",
+   "label": "Sovrum",
+   "media": [
+    "MED5QD2XC43822HQSDR4E"
+   ]
+  },
+  {
+   "id": "badrum",
+   "label": "Badrum med tvätt",
+   "media": [
+    "MED5QD2XC43822HQSD44M",
+    "MED5QD2XC43822HQSDT4P"
+   ],
+   "plan": [
+    [
+     63.7,
+     52.7,
+     12.3,
+     16.7
+    ]
+   ]
+  },
+  {
+   "id": "duschrum",
+   "label": "Duschrum",
+   "media": [
+    "MED5QD2XC43822HQSDS4S"
+   ],
+   "plan": [
+    [
+     63.4,
+     70.5,
+     12.6,
+     9
+    ]
+   ]
+  }
+ ],
+ "surroundings": [
+  "MED5QD2XC43822HQSD748"
+ ],
+ "alt": {
+  "MED5QD2XC43822HQSD34V": "Kök med matbord för sex och vita luckor",
+  "MED5QD2XC43822HQSD44M": "Badrum med badkar, tvättmaskin och torktumlare",
+  "MED5QD2XC43822HQSD543": "Balkong med träpanel och utsikt över området",
+  "MED5QD2XC43822HQSD64Z": "Hörnsoffa framför tre fönster mot grönska",
+  "MED5QD2XC43822HQSD748": "Huset på Myntbacken sett från parkeringen",
+  "MED5QD2XC43822HQSD841": "Hall med vit golvlöpare och skjutdörrar",
+  "MED5QD2XC43822HQSD94P": "Hall med blick mot köket",
+  "MED5QD2XC43822HQSDB42": "Matbord mellan kök och vardagsrum",
+  "MED5QD2XC43822HQSDC4N": "Diskbänk och stor kyl och frys",
+  "MED5QD2XC43822HQSDD4T": "Inbyggd ugn och mikrovågsugn",
+  "MED5QD2XC43822HQSDF4H": "Kök och matplats med fönster",
+  "MED5QD2XC43822HQSDG46": "Vardagsrum och matplats i ett rum",
+  "MED5QD2XC43822HQSDH4F": "Matbord och soffa med stenvägg i bakgrunden",
+  "MED5QD2XC43822HQSDJ44": "Matbordet med utsikt mot vardagsrummets fönster",
+  "MED5QD2XC43822HQSDK4K": "Tv-vägg i sten och öppning mot köket",
+  "MED5QD2XC43822HQSDL4W": "Vardagsrum med soffa, matplats och kök i ett rum",
+  "MED5QD2XC43822HQSDM4B": "Balkong med vilsoffa mot skogen",
+  "MED5QD2XC43822HQSDN4Q": "Balkong med utsikt över Täljöhalvön",
+  "MED5QD2XC43822HQSDP45": "Sovrum med dubbelsäng och blå fondvägg",
+  "MED5QD2XC43822HQSDQ4J": "Sovrum med byrå och dörr mot hallen",
+  "MED5QD2XC43822HQSDR4E": "Barnrum med våningssäng",
+  "MED5QD2XC43822HQSDS4S": "Duschrum med glasvägg och toalett",
+  "MED5QD2XC43822HQSDT4P": "Badkar samt tvättmaskin och torktumlare",
+  "MED5QD2XC43822HQSDV4X": "Planritning över fyra rum och kök med balkong"
+ },
+ "hidden": [
+  {
+   "field": "operatingCost",
+   "reason": "Unit not confirmed."
+  },
+  {
+   "field": "operatingCostParts",
+   "reason": "Unit not confirmed."
+  }
+ ]
+}

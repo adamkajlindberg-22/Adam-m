@@ -1,0 +1,75 @@
+{
+ "lights": {
+  "dawn": {
+   "listing": "OBJ26656_2018908739",
+   "media": "MEDE6BD3F6E75AC4C56AF2CAC3970AC3351",
+   "focus": [
+    50,
+    40
+   ]
+  },
+  "day": {
+   "listing": "OBJ26656_2140422764",
+   "media": "MEDEE062B70A85044DB8A9E8C4E281E016D",
+   "focus": [
+    45,
+    30
+   ]
+  },
+  "dusk": {
+   "listing": "OBJ26656_2018908739",
+   "media": "MEDDF034CD59D444D038AC06542D1CF1A02",
+   "focus": [
+    62,
+    45
+   ]
+  },
+  "night": {
+   "listing": "OBJ26656_2018908739",
+   "media": "MEDDF034CD59D444D038AC06542D1CF1A02",
+   "focus": [
+    70,
+    90
+   ],
+   "zoom": 1.2
+  }
+ },
+ "threshold": {
+  "listing": "OBJ26656_2140422764",
+  "from": "MEDD36084C48E70456C9AD65DB5F145F3F2",
+  "door": [
+   40.5,
+   31.5,
+   14.5,
+   41
+  ],
+  "to": "MED707B5D99F36E478DAE5084AF9DDD8260",
+  "toFocus": [
+   60,
+   60
+  ]
+ },
+ "rooms": [
+  {
+   "front": "MED37559B1A2BA1474C8626238BFA90D8BD",
+   "back": "MED6354AE151E2A45A3804F74EE44DCA6CE",
+   "facts": [
+    "price"
+   ]
+  },
+  {
+   "front": "MED035C21B10B164C54BE575D63FC0B3C0B",
+   "back": "MED6A4A1635335E4100AA7354480036F8D4",
+   "facts": [
+    "size"
+   ]
+  },
+  {
+   "front": "MEDB6158E8AA38D4B618208628012082B42",
+   "back": "MEDEB0BC398457248BEBC5C2B5AE74B0123",
+   "facts": [
+    "place"
+   ]
+  }
+ ]
+}

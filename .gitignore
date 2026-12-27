@@ -1,0 +1,30 @@
+node_modules/
+.next/
+out/
+dist/
+.expo/
+.turbo/
+*.tsbuildinfo
+next-env.d.ts
+expo-env.d.ts
+.env*
+!.env.example
+test-results/
+playwright-report/
+__pycache__/
+*.pyc
+
+# Real listings stay out of version control until the source is approved in writing.
+# See packages/domain/src/fixtures/README.md
+packages/domain/src/fixtures/private/*
+!packages/domain/src/fixtures/private/.gitkeep
+
+# Written by the import (own copies of the listing pictures) and by the map build around the listings.
+apps/web/public/media/
+apps/web/public/map/buildings.json
+
+# Copied from packages at build time.
+apps/web/public/fonts/
+apps/web/public/vendor/
+
+apps/web/preview/dist/

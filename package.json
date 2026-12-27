@@ -1,0 +1,22 @@
+{
+  "name": "ljuset-hemma",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm --filter @ljuset/web dev",
+    "build": "pnpm --filter @ljuset/web build",
+    "test": "vitest run",
+    "typecheck": "pnpm -r --parallel typecheck",
+    "e2e": "pnpm --filter @ljuset/web e2e",
+    "import:listings": "pnpm --filter @ljuset/import start"
+  },
+  "devDependencies": {
+    "typescript": "7.1.2",
+    "vitest": "5.1.2",
+    "@types/node": "26.6.12"
+  }
+}

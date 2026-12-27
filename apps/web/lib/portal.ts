@@ -1,0 +1,84 @@
+import { presentStore, type ListingOverride, type PresentedListing, type Store } from "@ljuset/domain";
+import type { Entrance } from "@ljuset/domain/overrides";
+import type { EntranceView, Home, HomeSummary, Picture, Portal } from "./model";
+
+export type StoredPicture = Pick<Picture, "path" | "widths" | "width" | "height" | "blur">;
+
+const ORDER = { bidding: 0, "for-sale": 1, coming: 2, reserved: 3, sold: 4, withdrawn: 5 } as const;
+
+/** Joins facts, Adam's layer and our own pictures into what the pages show. Pure, so any store can feed it. */
+export function buildPortal(store: Store | undefined, media: Record<string, StoredPicture>, overrides: ListingOverride[], entrance: Entrance): Portal {
+  if (!store) return { homes: [] };
+
+  const pictures = new Map<string, Picture>();
+  const picture = (listing: PresentedListing, id: string): Picture | undefined => {
+    const stored = media[id];
+    const item = listing.media.find((m) => m.id === id);
+    if (!stored || !item) return undefined;
+    const { path, widths, width, height, blur } = stored;
+    const made: Picture = { id, path, widths, width, height, blur, alt: listing.alt[id] ?? item.caption ?? listing.address, caption: item.caption };
+    const altered = listing.altered[id];
+    if (altered) made.altered = { what: altered.what, original: altered.originalId ? picture(listing, altered.originalId) : undefined };
+    pictures.set(id, made);
+    return made;
+  };
+  const some = (list: (Picture | undefined)[]) => list.filter((p): p is Picture => !!p);
+
+  const homes = presentStore(store, overrides)
+    .flatMap((l): Home[] => {
+      const hero = l.hero ? picture(l, l.hero) : undefined;
+      if (!hero) return [];
+      const plan = l.media.find((m) => m.kind === "floorplan");
+      const { media: _m, rooms, walk, surroundings, alt: _a, altered: _b, hero: _h, ...facts } = l;
+      const known = walk.length ? walk : [{ id: "bilder", label: l.address, media: l.media.filter((m) => m.kind === "photo").map((m) => m.id) }];
+      return [
+        {
+          ...facts,
+          hero,
+          roomCount: rooms,
+          walk: known.map(({ media: ids, ...room }) => ({ ...room, pictures: some(ids.map((id) => picture(l, id))) })).filter((r) => r.pictures.length),
+          surroundings: some(surroundings.map((id) => picture(l, id))),
+          plan: plan && picture(l, plan.id),
+        },
+      ];
+    })
+    .sort((a, b) => ORDER[a.status] - ORDER[b.status] || a.address.localeCompare(b.address, "sv"));
+
+  const portrait = media.agent;
+  const { portraitUrl: _p, ...agent } = store.agent;
+  return {
+    homes,
+    syncedAt: store.syncedAt,
+    agent: { ...agent, portrait: portrait && { id: "agent", alt: agent.name, ...portrait, blur: "" } },
+    entrance: buildEntrance(homes, pictures, entrance),
+  };
+}
+
+/** Undefined when a home in the entrance is gone. The start page then opens straight on the list. */
+function buildEntrance(homes: Home[], pictures: Map<string, Picture>, e: Entrance): EntranceView | undefined {
+  const homeOf = (id: string) => homes.find((h) => h.id === id);
+  const lights = Object.entries(e.lights).map(([k, shot]) => {
+    const home = homeOf(shot.listing);
+    const p = pictures.get(shot.media);
+    return home && p ? [k, { picture: p, focus: shot.focus, zoom: shot.zoom, place: home.address }] : undefined;
+  });
+  const home = homeOf(e.threshold.listing);
+  const from = pictures.get(e.threshold.from);
+  const to = pictures.get(e.threshold.to);
+  if (lights.some((l) => !l) || !home || !from || !to) return undefined;
+  return {
+    lights: Object.fromEntries(lights as [string, unknown][]) as EntranceView["lights"],
+    threshold: { home: summarize(home), from, to, door: e.threshold.door, toFocus: e.threshold.toFocus },
+    rooms: e.rooms.flatMap((r) => {
+      const front = pictures.get(r.front);
+      const back = pictures.get(r.back);
+      return front && back ? [{ front, back, facts: r.facts }] : [];
+    }),
+  };
+}
+
+export function summarize(h: Home): HomeSummary {
+  const { id, slug, status, headline, address, area, city, municipality, position, price, monthlyFee, livingArea, roomCount, floor, floors, builtYear, energyClass, hero, heroFocus, mandatoryExtras, balcony, patio, elevator, netDebt, operatingCost } = h;
+  const leads = h.walk.map((r) => r.pictures[0]!).filter((p) => p.id !== hero.id && p.width > p.height);
+  return { id, slug, status, headline, address, area, city, municipality, position, price, monthlyFee, livingArea, roomCount, floor, floors, builtYear, energyClass, hero, heroFocus, mandatoryExtras, balcony, patio, elevator, netDebt, operatingCost, gallery: [hero, ...leads].slice(0, 6) };
+}

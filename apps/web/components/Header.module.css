@@ -1,0 +1,24 @@
+.header { display: flex; align-items: center; justify-content: space-between; gap: 2rem; min-height: 5rem; padding-inline: var(--gutter); }
+.over { position: absolute; inset: 0 0 auto; z-index: 5; color: #fff; }
+.brand { font: 400 1.75rem/1 var(--serif); letter-spacing: -0.01em; text-decoration: none; padding-block: 0.625rem; white-space: nowrap; }
+.nav { display: none; align-items: center; gap: clamp(1.25rem, 2.6vw, 2.5rem); }
+.nav a { padding-block: 0.625rem; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 0.4em; text-decoration-thickness: 1px; transition: text-decoration-color var(--quick) ease; }
+.nav a:hover { text-decoration-color: currentColor; }
+.nav .key { padding: 0.625rem 1.25rem; background: var(--action); color: var(--on-action); font-weight: 550; text-decoration: none; }
+.nav .key:hover { background: var(--action-hover); }
+.menu, .close { display: grid; place-items: center; width: 3rem; height: 3rem; margin-inline-end: -0.75rem; }
+.over .menu, .over .brand { filter: drop-shadow(0 0 12px rgb(0 0 0 / 0.35)); }
+
+.sheet { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 1rem var(--gutter) max(2rem, env(safe-area-inset-bottom)); border: 0; background: var(--ground); color: var(--ink); }
+.sheet[open] { display: flex; flex-direction: column; animation: sheet var(--tool) var(--ease); }
+.sheet::backdrop { background: var(--djupgran); }
+.close { align-self: flex-end; }
+.sheet nav { margin-block: auto; }
+.sheet li + li { border-top: 1px solid var(--line); }
+.sheet li a { display: block; padding-block: 0.9rem; font: 400 clamp(3rem, 15vw, 4.5rem)/1 var(--serif); letter-spacing: -0.02em; text-decoration: none; }
+@keyframes sheet { from { opacity: 0; } }
+
+@media (min-width: 48rem) {
+  .nav { display: flex; }
+  .menu { display: none; }
+}

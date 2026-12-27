@@ -1,0 +1,20 @@
+.page { padding: clamp(1.5rem, 4vw, 3.5rem) var(--gutter) var(--band); min-height: 70svh; }
+.head { display: grid; gap: 1.5rem; margin-bottom: clamp(2rem, 4vw, 3.5rem); }
+.tools { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 2rem; border-bottom: 1px solid var(--line); }
+.tools > div { display: flex; gap: clamp(1.25rem, 3vw, 2.25rem); }
+.tools button { min-height: 3rem; margin-bottom: -1px; border-bottom: 2px solid transparent; color: var(--ink-soft); white-space: nowrap; transition: color var(--quick) ease, border-color var(--quick) ease; }
+.tools button span { font-size: 0.875rem; }
+.tools button:hover { color: var(--ink); }
+.tools button[aria-pressed="true"] { color: var(--ink); border-color: var(--accent); }
+.cards { display: grid; gap: clamp(3.5rem, 7vw, 6.5rem) clamp(1.5rem, 4vw, 4rem); }
+.cards > :first-child { grid-column: 1 / -1; }
+.map { position: relative; display: grid; gap: 1.5rem; margin-inline: calc(-1 * var(--gutter)); }
+.canvas { height: 68svh; min-height: 26rem; }
+.picked { padding-inline: var(--gutter); }
+.empty { display: grid; justify-items: start; gap: 1.25rem; max-width: 34rem; padding-block: 2rem; }
+@media (min-width: 48rem) { .cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (min-width: 64rem) {
+  .head { grid-template-columns: 1fr; }
+  .canvas { height: 78svh; }
+  .picked:not(:empty) { position: absolute; left: var(--gutter); bottom: 2rem; width: 25rem; padding: 1rem; background: var(--ground); }
+}

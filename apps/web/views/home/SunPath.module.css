@@ -1,0 +1,15 @@
+.sun { display: grid; gap: 2rem; align-items: center; }
+.sun svg { width: 100%; max-width: 34rem; height: auto; justify-self: center; }
+.edge { fill: none; stroke: currentColor; stroke-width: 1; }
+.ring { fill: none; stroke: var(--line); stroke-width: 0.75; }
+.sun text { fill: currentColor; font: 400 13px var(--sans); }
+.path { fill: none; stroke: var(--accent); stroke-width: 2; }
+.ray { stroke: var(--accent); stroke-width: 0.75; stroke-dasharray: 2 3; }
+.house { fill: currentColor; }
+.disc { fill: var(--ground); stroke: var(--accent); stroke-width: 1.5; }
+.disc[data-up="true"] { fill: var(--furu); }
+.controls { display: grid; gap: 1.25rem; }
+.controls > div { display: grid; grid-template-columns: 1fr auto; }
+.controls label { color: var(--ink-soft); }
+.controls input { grid-column: 1 / -1; width: 100%; height: 2.25rem; margin: 0; accent-color: var(--accent); cursor: pointer; }
+@media (min-width: 48rem) { .sun { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(2.5rem, 7vw, 7rem); } }

@@ -1,0 +1,133 @@
+{
+ "id": "OBJ5NKGDCR38222RB9WBP",
+ "hero": "MED5NPRBKS38227XRFR81",
+ "heroFocus": [
+  45,
+  60
+ ],
+ "rooms": [
+  {
+   "id": "hall",
+   "label": "Hall",
+   "media": [
+    "MED5NPRBKR38227XRF40Z"
+   ],
+   "plan": [
+    [
+     49.4,
+     75.3,
+     13.5,
+     13.5
+    ]
+   ]
+  },
+  {
+   "id": "kok",
+   "label": "Kök",
+   "media": [
+    "MED5NPRBKR38227XRFB6X",
+    "MED5NPRBKR38227XRF75X",
+    "MED5NPRBKS38227XRFK4M"
+   ],
+   "plan": [
+    [
+     49.4,
+     58.2,
+     20.7,
+     14
+    ],
+    [
+     63.4,
+     43.3,
+     6.7,
+     15
+    ]
+   ]
+  },
+  {
+   "id": "allrum",
+   "label": "Allrum",
+   "media": [
+    "MED5NPRBKS38227XRFQ8X",
+    "MED5NPRBKS38227XRFN7T",
+    "MED5NPRBKS38227XRFP8A",
+    "MED5NPRBKS38227XRFJ2Q"
+   ],
+   "plan": [
+    [
+     29.2,
+     23.6,
+     34.2,
+     34.5
+    ]
+   ]
+  },
+  {
+   "id": "balkong",
+   "label": "Balkong",
+   "media": [
+    "MED5NPRBKS38227XRFR81",
+    "MED5NPRBKT38227XRFV0E",
+    "MED5NPRBKT38227XRFT05",
+    "MED5NPRBKT38227XRFW1W"
+   ],
+   "plan": [
+    [
+     32.5,
+     8.5,
+     34.5,
+     12.4
+    ]
+   ]
+  },
+  {
+   "id": "badrum",
+   "label": "Badrum",
+   "media": [
+    "MED5NPRBKR38227XRFC6A",
+    "MED5NPRBKR38227XRF969"
+   ],
+   "plan": [
+    [
+     29.2,
+     59,
+     18.9,
+     20.8
+    ]
+   ]
+  }
+ ],
+ "surroundings": [
+  "MED5NPRBHN38227XRDM17",
+  "MED5NPRBHN38227XRDH13",
+  "MED5NPRBHN38227XRDR12",
+  "MED5NPRBHN38227XRDN1V"
+ ],
+ "alt": {
+  "MED5NPRBKT38227XRFT05": "Utsikt från balkongen över taken mot skogen",
+  "MED5NPRBKS38227XRFP8A": "Allrum med soffa, skrivbord och balkongdörr",
+  "MED5NPRBKR38227XRF969": "Dusch, toalett och tvättpelare",
+  "MED5NPRBKR38227XRF40Z": "Hall med parkettgolv och hatthylla",
+  "MED5NPRBKR38227XRFC6A": "Badrum med tvättpelare och glasdusch",
+  "MED5NPRBKS38227XRFN7T": "Soffa och öppen balkongdörr i solljus",
+  "MED5NPRBKR38227XRFB6X": "Kök med ugn, kyl och frys",
+  "MED5NPRBKR38227XRF75X": "Kök med hallen i bakgrunden",
+  "MED5NPRBKS38227XRFJ2Q": "Säng och soffa i allrummet",
+  "MED5NPRBKS38227XRFK4M": "Allrum med kök längs ena väggen",
+  "MED5NPRBKS38227XRFQ8X": "Allrum med säng, soffa och stora fönster",
+  "MED5NPRBKS38227XRFR81": "Balkong med två solstolar i lågt solljus",
+  "MED5NPRBKT38227XRFW1W": "Utsikt över radhus och skog från balkongen",
+  "MED5NPRBKT38227XRFV0E": "Låg sol över taken, sedd från balkongen",
+  "MED5NPRBHN38227XRDH13": "Badplatsen vid Skavlöten",
+  "MED5NPRBHN38227XRDM17": "Skavlötens badplats med brygga, från luften",
+  "MED5NPRBHN38227XRDN1V": "Rönningesjön från luften",
+  "MED5NPRBHN38227XRDR12": "Skavlötens strand och brygga från luften",
+  "MED5NSQ97N38224QLMP7Y": "Planritning över ett rum och kök med balkong"
+ },
+ "mandatoryExtras": [
+  {
+   "label": "Bredband och tv via Telia, obligatoriskt",
+   "monthly": 269
+  }
+ ]
+}

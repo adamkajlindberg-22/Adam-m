@@ -1,0 +1,16 @@
+.viewer { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--ground); color: var(--ink); overflow: clip; }
+.viewer[open] { display: grid; grid-template-rows: minmax(0, 1fr) auto; }
+.viewer::backdrop { background: var(--djupgran); }
+.stage { display: grid; place-items: center; min-height: 0; touch-action: pan-y pinch-zoom; user-select: none; }
+.stage img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; background-size: 0; grid-area: 1 / 1; min-height: 0; pointer-events: none; }
+.bar { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 0.25rem 1.5rem; padding: 0.75rem var(--gutter) max(0.75rem, env(safe-area-inset-bottom)); }
+.count { color: var(--ink-soft); margin-inline-end: 0.75rem; }
+.altered { grid-column: 1; }
+.altered button { margin-inline-start: 1rem; }
+.buttons { grid-column: 2; grid-row: 1; display: flex; }
+.buttons button, .close { display: grid; place-items: center; width: 3rem; height: 3rem; }
+.close { position: absolute; top: 0.5rem; right: 0.5rem; background: var(--ground); }
+.buttons button:hover, .close:hover { background: var(--raised); }
+.zoomable { position: relative; display: block; width: 100%; overflow: clip; cursor: zoom-in; }
+.zoomable img { width: 100%; height: 100%; object-fit: cover; }
+.label { position: absolute; left: 0; bottom: 0; padding: 0.375rem 0.75rem; background: var(--ground); color: var(--ink); font-size: 0.9375rem; }

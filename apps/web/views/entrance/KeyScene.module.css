@@ -1,0 +1,11 @@
+.scene { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 3rem; min-height: 100svh; align-items: center; padding: var(--band) var(--gutter); background: var(--ground); color: var(--ink); isolation: isolate; view-timeline: --key block; }
+.words { display: grid; gap: 1.25rem; max-width: 30rem; }
+.words h2 { font-size: var(--t-1); line-height: 0.92; }
+.form { position: relative; padding: clamp(1.5rem, 4vw, 3.5rem); background: var(--raised); }
+@media (min-width: 60rem) { .scene { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: clamp(3rem, 7vw, 7rem); } }
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .form { animation: lit linear both; animation-timeline: --key; animation-range: entry 35% cover 42%; }
+    @keyframes lit { from { background-color: var(--ground); } }
+  }
+}

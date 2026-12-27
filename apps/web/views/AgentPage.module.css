@@ -1,0 +1,17 @@
+.intro { display: grid; gap: 2.5rem; padding: clamp(1.5rem, 4vw, 3.5rem) var(--gutter) var(--band); align-items: start; }
+.portrait { width: 100%; max-width: 36rem; aspect-ratio: 4 / 5; object-fit: cover; }
+.text { display: grid; gap: 1.25rem; max-width: 42rem; }
+.text address { display: grid; justify-items: start; font-style: normal; padding-top: 0.5rem; }
+.text address a { font-size: 1.25rem; text-decoration: none; padding-block: 0.1875rem; }
+.text address a:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.3em; }
+.links { display: flex; flex-wrap: wrap; gap: 0 2rem; }
+.areas, .homes { padding: 0 var(--gutter) var(--band); display: grid; gap: 2rem; }
+.areas ul { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5em; font: 400 clamp(1.75rem, 3.4vw, 3rem)/1.2 var(--serif); }
+.homes > div { display: grid; gap: clamp(3rem, 5vw, 4.5rem) clamp(1.5rem, 3vw, 3rem); }
+.contact { display: grid; gap: 3rem; padding: var(--band) var(--gutter); background: var(--ground); color: var(--ink); }
+.contact h2 { font-size: var(--t-1); }
+@media (min-width: 48rem) {
+  .intro { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(2.5rem, 7vw, 7rem); }
+  .homes > div { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 60rem) { .contact { grid-template-columns: repeat(2, minmax(0, 1fr)); } .homes > div { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

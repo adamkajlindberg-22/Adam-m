@@ -1,0 +1,3 @@
+.page { min-height: 100svh; display: grid; grid-template-rows: auto 1fr; background: var(--ground); color: var(--ink); }
+.words { display: grid; align-content: end; justify-items: start; gap: 1.5rem; padding: 3rem var(--gutter) clamp(3rem, 8vw, 7rem); }
+.words p { max-width: 34rem; }

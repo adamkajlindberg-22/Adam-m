@@ -1,0 +1,9 @@
+.footer { padding: clamp(3.5rem, 7vw, 6rem) var(--gutter) max(2rem, env(safe-area-inset-bottom)); background: var(--ground); color: var(--ink); }
+.top { display: grid; gap: 2.5rem; }
+.brand { font: 400 clamp(3rem, 7vw, 6rem)/0.9 var(--serif); letter-spacing: -0.02em; text-decoration: none; }
+.footer address { font-style: normal; line-height: 1.75; }
+.footer nav { display: grid; justify-items: start; }
+.footer nav a, .footer address a { text-decoration: none; padding-block: 0.1875rem; }
+.footer nav a:hover, .footer address a:hover { text-decoration: underline; text-underline-offset: 0.3em; text-decoration-thickness: 1px; }
+.fine { margin-top: clamp(3rem, 6vw, 5rem); padding-top: 1.25rem; border-top: 1px solid var(--line); color: var(--ink-soft); font-size: 0.875rem; max-width: 78ch; }
+@media (min-width: 48rem) { .top { grid-template-columns: 1.6fr 1fr auto; align-items: start; } }

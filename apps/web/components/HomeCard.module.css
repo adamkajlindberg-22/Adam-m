@@ -1,0 +1,35 @@
+.card { position: relative; display: grid; align-content: start; gap: 1.25rem; }
+.pictures { position: relative; overflow: clip; background: var(--raised); }
+.strip { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; aspect-ratio: 3 / 2; }
+.strip:focus-visible { outline-offset: -4px; outline-color: #fff; box-shadow: inset 0 0 0 6px var(--ink); }
+.strip::-webkit-scrollbar { display: none; }
+.strip li { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; overflow: clip; }
+.strip img { width: 100%; height: 100%; object-fit: cover; }
+
+.status { position: absolute; left: 0; top: 0; padding: 0.5rem 1rem; background: var(--ground); color: var(--ink); font-weight: 550; font-size: 0.9375rem; line-height: 1.5; }
+.count { position: absolute; left: 1rem; bottom: 0.875rem; color: #fff; font-size: 0.9375rem; text-shadow: 0 0 10px rgb(0 0 0 / 0.7), 0 0 2px rgb(0 0 0 / 0.6); }
+.save { position: absolute; right: 0; top: 0; z-index: 2; }
+.steps { position: absolute; right: 0; bottom: 0; z-index: 2; display: flex; }
+.steps button { display: grid; place-items: center; width: 3rem; height: 3rem; background: var(--ground); transition: background-color var(--quick) ease; }
+.steps button:hover:not(:disabled) { background: var(--raised); }
+.steps button:disabled { color: var(--ink-soft); opacity: 0.55; cursor: default; }
+
+.text { display: grid; gap: 0.25rem; }
+.address { font-size: clamp(2.25rem, 4vw, 3.25rem); line-height: 0.98; }
+.address a { text-decoration: none; }
+/* The whole card leads to the home. Buttons on top of it keep their own job. */
+.address a::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+.address a:focus-visible { outline: 0; }
+.card:has(.address a:focus-visible) { outline: 2px solid var(--ink); outline-offset: 8px; }
+.card:hover .address a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.14em; text-decoration-color: var(--accent); }
+.headline { margin-top: 0.625rem; max-width: 34rem; }
+.price { margin-top: 0.75rem; font-size: 1.375rem; font-weight: 550; }
+.facts { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; margin-top: 0.75rem; padding-top: 0.75rem; border-top: 1px solid var(--line); }
+
+@media (hover: none) { .steps { display: none; } }
+/* On a phone a swipe turns the pictures, so the link must not sit on top of them. */
+@media (hover: none) { .address a::after { inset: auto 0 0; top: auto; height: 100%; z-index: 0; } .strip { position: relative; z-index: 1; } .status, .count { z-index: 2; pointer-events: none; } }
+@media (min-width: 64rem) {
+  .lead { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: clamp(2rem, 4vw, 4rem); align-items: end; }
+  .lead .address { font-size: clamp(3.5rem, 6vw, 6rem); }
+}

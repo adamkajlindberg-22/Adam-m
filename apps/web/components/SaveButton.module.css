@@ -1,0 +1,5 @@
+.save { display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; }
+.compact { display: grid; place-items: center; width: 3rem; height: 3rem; background: var(--ground); color: var(--ink); transition: background-color var(--quick) ease; }
+.compact:hover { background: var(--raised); }
+.save svg, .compact svg { transition: scale var(--quick) var(--ease); }
+.save:active svg, .compact:active svg { scale: 0.8; }

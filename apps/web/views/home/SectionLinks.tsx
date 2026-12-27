@@ -1,0 +1,25 @@
+"use client";
+import { useEffect, useState } from "react";
+import { jump } from "@/lib/jump";
+import css from "./SectionLinks.module.css";
+
+export function SectionLinks({ sections }: { sections: { id: string; label: string }[] }) {
+  const [at, setAt] = useState<string>();
+  useEffect(() => {
+    const io = new IntersectionObserver((entries) => entries.forEach((e) => e.isIntersecting && setAt(e.target.id)), { rootMargin: "-30% 0px -69% 0px" });
+    for (const s of sections) {
+      const el = document.getElementById(s.id);
+      if (el) io.observe(el);
+    }
+    return () => io.disconnect();
+  }, [sections]);
+  return (
+    <nav className={css.links} aria-label="På sidan">
+      {sections.map((s) => (
+        <a key={s.id} href={`#${s.id}`} aria-current={at === s.id ? "true" : undefined} onClick={(e) => jump(e, s.id)}>
+          {s.label}
+        </a>
+      ))}
+    </nav>
+  );
+}

@@ -1,0 +1,13 @@
+.arc { min-height: 11.5rem; }
+.sky { position: relative; height: 8.25rem; touch-action: pan-y; }
+.sky svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.horizon { stroke: currentColor; stroke-opacity: 0.5; vector-effect: non-scaling-stroke; }
+.curve { fill: none; stroke: var(--furu); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.sky input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: grab; }
+.sky input:active { cursor: grabbing; }
+.sun { position: absolute; width: 1.375rem; height: 1.375rem; margin: -0.6875rem; border-radius: 50%; border: 1.5px solid var(--furu); background: var(--djupgran); pointer-events: none; transition: background-color var(--tool) ease, scale var(--quick) ease; }
+.sun[data-up="true"] { background: var(--furu); }
+.sky input:hover ~ .sun, .sky input:active ~ .sun { scale: 1.25; }
+.sky input:focus-visible ~ .sun { outline: 2px solid #fff; outline-offset: 5px; }
+.words { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0 1.5rem; min-height: 2.75rem; padding-inline: var(--gutter); }
+@media (max-width: 47.99rem), (max-height: 40rem) { .sky { height: 6rem; } .arc { min-height: 9.25rem; } .words { font-size: 0.9375rem; } }

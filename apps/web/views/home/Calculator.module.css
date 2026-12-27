@@ -1,0 +1,23 @@
+.calculator { background: var(--ground); color: var(--ink); padding: clamp(2rem, 5vw, 4.5rem) var(--gutter); margin-inline: calc(-1 * var(--gutter)); display: grid; gap: clamp(1.75rem, 3vw, 3rem); }
+.calculator h3 { font-size: var(--t-2); }
+.columns { display: grid; gap: 3rem; }
+.inputs { display: grid; gap: 1.75rem; align-content: start; }
+.field { display: grid; gap: 0.25rem; }
+.field label { color: var(--ink-soft); }
+.amount { display: flex; align-items: baseline; gap: 0.5rem; border-bottom: 1px solid var(--line); font-size: 1.75rem; line-height: 1.4; }
+.amount input { width: 100%; min-width: 0; padding: 0.25rem 0; background: none; border: 0; }
+.amount input:focus-visible { outline: 0; }
+.amount:focus-within { border-color: var(--ink); box-shadow: 0 1px 0 0 var(--ink); }
+.amount output { flex: 1; padding: 0.25rem 0; }
+.field input[type="range"] { width: 100%; height: 2.25rem; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.result { display: grid; gap: 1rem; align-content: start; }
+.total { font: 400 clamp(3.25rem, 7vw, 6rem)/0.95 var(--serif); letter-spacing: -0.02em; }
+.bar { display: flex; gap: 2px; height: 0.625rem; }
+.bar i { flex-basis: 0; min-width: 2px; background: var(--accent); transition: flex-grow var(--tool) var(--ease); }
+.bar i:nth-child(2) { opacity: 0.72; }
+.bar i:nth-child(3) { opacity: 0.48; }
+.bar i:nth-child(4) { opacity: 0.3; }
+.parts div { display: flex; justify-content: space-between; padding-block: 0.625rem; border-bottom: 1px solid var(--line); }
+.warning { padding-inline-start: 1rem; border-inline-start: 2px solid var(--error); color: var(--error); }
+.basis { color: var(--ink-soft); font-size: 0.9375rem; max-width: 72ch; }
+@media (min-width: 60rem) { .columns { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(3rem, 8vw, 8rem); } }

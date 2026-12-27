@@ -1,0 +1,173 @@
+{
+ "id": "OBJ5PV6J7Z3822ZCVHRBF",
+ "hero": "MED5PZWLMF3822RQ29951",
+ "heroFocus": [
+  55,
+  60
+ ],
+ "rooms": [
+  {
+   "id": "entre",
+   "label": "Uteplats vid entrén",
+   "media": [
+    "MED5PZWLLS3822RQ28L53"
+   ]
+  },
+  {
+   "id": "hall",
+   "label": "Hall",
+   "media": [
+    "MED5PZWLMK3822RQ29G8Y"
+   ],
+   "plan": [
+    [
+     66.9,
+     69.6,
+     14.4,
+     17
+    ]
+   ]
+  },
+  {
+   "id": "kok",
+   "label": "Kök",
+   "media": [
+    "MED5PZWLMC3822RQ2963R",
+    "MED5PZWLLQ3822RQ28H05",
+    "MED5PZWLLN3822RQ28D3Z",
+    "MED5PZWLLN3822RQ28F98",
+    "MED5PZWLMK3822RQ29F1Z"
+   ],
+   "plan": [
+    [
+     33.6,
+     54.8,
+     25,
+     31.7
+    ]
+   ]
+  },
+  {
+   "id": "vardagsrum",
+   "label": "Vardagsrum",
+   "media": [
+    "MED5PZWLMF3822RQ29951",
+    "MED5PZWLMJ3822RQ29D5R",
+    "MED5PZWLLR3822RQ28K8P",
+    "MED5PZWLMG3822RQ29B2K",
+    "MED5PZWLMD3822RQ2987J"
+   ],
+   "plan": [
+    [
+     33.6,
+     22.3,
+     30,
+     32.5
+    ]
+   ]
+  },
+  {
+   "id": "uteplats",
+   "label": "Uteplats på baksidan",
+   "media": [
+    "MED5PZWLLM3822RQ28C8N",
+    "MED5PZWLLK3822RQ2893Q",
+    "MED5PZWLLL3822RQ28B4X",
+    "MED5PZWLM63822RQ28Z4F",
+    "MED5PZWLM73822RQ2929A",
+    "MED5PZWLM43822RQ28X92"
+   ],
+   "plan": [
+    [
+     31.3,
+     5.4,
+     34.7,
+     14.7
+    ]
+   ]
+  },
+  {
+   "id": "sovrum",
+   "label": "Sovrum",
+   "media": [
+    "MED5PZWLM83822RQ2938H",
+    "MED5PZWLM93822RQ29489",
+    "MED5PZWLMB3822RQ29578"
+   ],
+   "plan": [
+    [
+     66.1,
+     22.3,
+     24.8,
+     27.9
+    ]
+   ]
+  },
+  {
+   "id": "arbetsrum",
+   "label": "Barnrum eller arbetsrum",
+   "media": [
+    "MED5PZWLLX3822RQ28S6P",
+    "MED5PZWLM23822RQ28V0J"
+   ],
+   "plan": [
+    [
+     9.5,
+     22.3,
+     21.5,
+     31
+    ]
+   ]
+  },
+  {
+   "id": "badrum",
+   "label": "Badrum med tvätt",
+   "media": [
+    "MED5PZWLLW3822RQ28Q2F",
+    "MED5PZWLML3822RQ29H5N",
+    "MED5PZWLLT3822RQ28M10"
+   ],
+   "plan": [
+    [
+     66.1,
+     51.2,
+     24.8,
+     17.6
+    ]
+   ]
+  }
+ ],
+ "surroundings": [
+  "MED5PZWLLV3822RQ28N1Q"
+ ],
+ "alt": {
+  "MED5PZWLMD3822RQ2987J": "Genomblick från köket till vardagsrummet",
+  "MED5PZWLM63822RQ28Z4F": "Loungemöbler under paviljongen på uteplatsen",
+  "MED5PZWLMJ3822RQ29D5R": "Soffa framför fönster och öppen altandörr",
+  "MED5PZWLLQ3822RQ28H05": "Kök med matbord och svart kylskåp",
+  "MED5PZWLLL3822RQ28B4X": "Uteplats med trädäck, paviljong och blomlådor",
+  "MED5PZWLLW3822RQ28Q2F": "Badrum med tvättmaskin, torktumlare och dusch",
+  "MED5PZWLLV3822RQ28N1Q": "Huset på Skvaltagatan från gatan",
+  "MED5PZWLLS3822RQ28L53": "Uteplats med kafébord vid entrén, 5B",
+  "MED5PZWLMK3822RQ29G8Y": "Hall med garderober",
+  "MED5PZWLLT3822RQ28M10": "Dusch, toalett och handfat",
+  "MED5PZWLML3822RQ29H5N": "Tvättmaskin och torktumlare under bänkskiva",
+  "MED5PZWLLN3822RQ28F98": "Kök med blick mot hallen",
+  "MED5PZWLMK3822RQ29F1Z": "Kök och matplats sett från vardagsrummet",
+  "MED5PZWLLN3822RQ28D3Z": "Diskbänk under fönstret",
+  "MED5PZWLMC3822RQ2963R": "Köksvägg med vita luckor och fönster",
+  "MED5PZWLMG3822RQ29B2K": "Tv-vägg och dörr till sovrummet",
+  "MED5PZWLM83822RQ2938H": "Sovrum med dubbelsäng och mörk fondvägg",
+  "MED5PZWLM93822RQ29489": "Sovrum med bokhylla och fönster mot uteplatsen",
+  "MED5PZWLMB3822RQ29578": "Sovrum med skjutdörrsgarderob",
+  "MED5PZWLMF3822RQ29951": "Vardagsrum med två soffor och utgång till uteplatsen",
+  "MED5PZWLLM3822RQ28C8N": "Paviljong med loungegrupp på trädäcket",
+  "MED5PZWLLK3822RQ2893Q": "Loungegrupp under tak på uteplatsen",
+  "MED5PZWLM73822RQ2929A": "Uteplats med grill och grönska",
+  "MED5PZWLM43822RQ28X92": "Grillplats och grind mot gården",
+  "MED5PZWLLR3822RQ28K8P": "Vardagsrum med ljus soffa mot brun vägg",
+  "MED5PZWLLX3822RQ28S6P": "Barnrum med våningssäng",
+  "MED5PZWLM23822RQ28V0J": "Barnrum med hyllor och dörr",
+  "MED5PZH6TB38222DZHG81": "Planritning över tre rum och kök med uteplats"
+ }
+}
