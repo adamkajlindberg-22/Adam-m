@@ -5,7 +5,7 @@ import { format, sv } from "@ljuset/i18n";
 import { Area } from "@/components/Area";
 import { Photo } from "@/components/Photo";
 import { useReducedMotion, useSectionProgress } from "@/lib/hooks";
-import type { EntranceView } from "@/lib/model";
+import type { EntranceView } from "@ljuset/domain";
 import { routes } from "@/lib/routes";
 import { fullScreen } from "@/lib/src";
 import css from "./Threshold.module.css";

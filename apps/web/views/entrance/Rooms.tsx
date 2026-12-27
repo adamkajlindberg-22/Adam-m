@@ -1,7 +1,7 @@
 import { format, sv } from "@ljuset/i18n";
 import { Area } from "@/components/Area";
 import { Photo } from "@/components/Photo";
-import type { EntranceView, HomeSummary } from "@/lib/model";
+import type { EntranceView, HomeSummary } from "@ljuset/domain";
 import css from "./Rooms.module.css";
 
 /** Three rooms of one home. The near picture moves faster than the far one, and the words come last. */

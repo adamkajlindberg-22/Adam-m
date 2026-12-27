@@ -8,20 +8,16 @@ import { build } from "esbuild";
 import { ENTRANCE, LISTING_OVERRIDES } from "@ljuset/domain/overrides";
 import { sv } from "@ljuset/i18n";
 import { lightScript } from "../lib/light-script";
-import type { Picture } from "../lib/model";
-import { buildPortal, type StoredPicture } from "../lib/portal";
+import { buildPortal, type Picture, type StoredPicture } from "@ljuset/domain";
 
 const root = resolve(import.meta.dirname, "..");
 const out = join(root, "preview/dist");
 const data = join(root, "../../packages/domain/src/fixtures/private");
-const WIDTHS = [960, 1600];
+const LARGE = 1600;
+const SMALL = 960;
 
 const json = async (file: string) => JSON.parse(await readFile(join(data, file), "utf8"));
 const media: Record<string, StoredPicture> = await json("media.json");
-for (const p of Object.values(media)) {
-  const kept = p.widths.filter((w) => WIDTHS.includes(w));
-  p.widths = kept.length ? kept : [p.widths.at(-1)!];
-}
 const portal = buildPortal(await json("store.json"), media, LISTING_OVERRIDES, ENTRANCE);
 
 await rm(out, { recursive: true, force: true });
@@ -41,19 +37,41 @@ await build({
   logLevel: "warning",
 });
 
-const used = new Set<string>();
-const collect = (value: unknown): void => {
-  if (Array.isArray(value)) value.forEach(collect);
-  else if (value && typeof value === "object") {
-    const p = value as Partial<Picture>;
-    if (p.path && p.widths) for (const w of p.widths) used.add(`${p.path}-${w}.webp`);
-    Object.values(value).forEach(collect);
+/** Short names and one size for most pictures keep the number of files low. What opens a page gets a small one too. */
+const files: string[] = [];
+const renamed = new Map<string, Pick<Picture, "path" | "widths">>();
+const opening = new Set([...portal.homes.map((h) => h.hero.path), ...pathsIn(portal.entrance)]);
+function pathsIn(value: unknown): string[] {
+  if (Array.isArray(value)) return value.flatMap(pathsIn);
+  if (!value || typeof value !== "object") return [];
+  const own = "path" in value && "widths" in value ? [value.path as string] : [];
+  return [...own, ...Object.values(value).flatMap(pathsIn)];
+}
+const largest = (widths: number[], limit: number) => widths.filter((w) => w <= limit).at(-1) ?? widths[0]!;
+async function shorten(p: Picture) {
+  let next = renamed.get(p.path);
+  if (!next) {
+    const widths = [...new Set([...(opening.has(p.path) ? [largest(p.widths, SMALL)] : []), largest(p.widths, LARGE)])];
+    next = { path: String(renamed.size + 1).padStart(3, "0"), widths };
+    renamed.set(p.path, next);
+    for (const w of widths) {
+      files.push(`${next.path}-${w}.webp`);
+      await cp(join(root, "public/media", `${p.path}-${w}.webp`), join(out, "media", files.at(-1)!));
+    }
   }
-};
-collect(portal);
-for (const file of used) await cp(join(root, "public/media", file), join(out, "media", file));
+  return next;
+}
+async function walk(value: unknown, done = new Set<unknown>()): Promise<void> {
+  if (!value || typeof value !== "object" || done.has(value)) return;
+  done.add(value);
+  if ("path" in value && "widths" in value) Object.assign(value, await shorten(value as Picture));
+  for (const v of Object.values(value)) await walk(v, done);
+}
+// A copy without shared objects, so that no picture is renamed twice.
+const shown = JSON.parse(JSON.stringify(portal)) as typeof portal;
+await walk(shown);
 for (const dir of ["fonts", "map", "vendor"]) await cp(join(root, "public", dir), join(out, dir), { recursive: true });
-await writeFile(join(out, "portal.js"), `window.PORTAL=${JSON.stringify(portal)}`);
+await writeFile(join(out, "portal.js"), `window.PORTAL=${JSON.stringify(shown)}`);
 await writeFile(
   join(out, "index.html"),
   `<!DOCTYPE html>
@@ -77,5 +95,5 @@ await writeFile(
 `,
 );
 let bytes = 0;
-for (const file of used) bytes += (await stat(join(out, "media", file))).size;
-console.log(`${used.size} pictures, ${(bytes / 1e6).toFixed(1)} MB, in ${out}`);
+for (const file of files) bytes += (await stat(join(out, "media", file))).size;
+console.log(`${files.length} pictures, ${(bytes / 1e6).toFixed(1)} MB, in ${out}`);

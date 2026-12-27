@@ -1,5 +1,5 @@
 import { asset } from "./asset";
-import type { Picture } from "./model";
+import type { Picture } from "@ljuset/domain";
 
 export const srcOf = (p: Picture, width: number) => asset(`media/${p.path}-${p.widths.find((w) => w >= width) ?? p.widths.at(-1)}.webp`);
 export const srcSetOf = (p: Picture) => p.widths.map((w) => `${asset(`media/${p.path}-${w}.webp`)} ${w}w`).join(", ");

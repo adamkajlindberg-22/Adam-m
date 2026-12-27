@@ -1,8 +1,7 @@
 "use client";
 import { useId, useState } from "react";
-import { monthlyCost, type LendingRules } from "@ljuset/domain";
+import { type Home, type LendingRules, monthlyCost } from "@ljuset/domain";
 import { format, sv } from "@ljuset/i18n";
-import type { Home } from "@/lib/model";
 import css from "./Calculator.module.css";
 
 const t = sv.home.calculator;

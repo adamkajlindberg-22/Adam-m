@@ -1,6 +1,5 @@
 import { Footer } from "@/components/Footer";
-import { summarize } from "@/lib/portal";
-import type { Portal } from "@/lib/model";
+import { type Portal, summarize } from "@ljuset/domain";
 import { AgentScene } from "./entrance/AgentScene";
 import { KeyScene } from "./entrance/KeyScene";
 import { Opening } from "./entrance/Opening";

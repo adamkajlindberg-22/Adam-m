@@ -7,3 +7,5 @@ export * from "./listings/viewings";
 export * from "./finance/rates";
 export * from "./finance/monthly-cost";
 export * from "./leads/gateway";
+export * from "./portal/model";
+export * from "./portal/build";

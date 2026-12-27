@@ -13,4 +13,6 @@ for (const set of ["latin", "latin-ext"]) {
   await cp(join(pkg("@fontsource/instrument-serif"), `files/instrument-serif-${set}-400-normal.woff2`), join(pub, `fonts/serif-${set}.woff2`));
   await cp(join(pkg("@fontsource-variable/instrument-sans"), `files/instrument-sans-${set}-wght-normal.woff2`), join(pub, `fonts/sans-${set}.woff2`));
 }
-for (const file of ["maplibre-gl-worker.mjs", "maplibre-gl.css"]) await cp(join(pkg("maplibre-gl"), "dist", file), join(pub, "vendor", file));
+for (const [file, name] of [["maplibre-gl-worker.mjs", "maplibre-gl-worker.js"], ["maplibre-gl.css", "maplibre-gl.css"]] as const) {
+  await cp(join(pkg("maplibre-gl"), "dist", file), join(pub, "vendor", name));
+}

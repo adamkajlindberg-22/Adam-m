@@ -6,7 +6,7 @@ import { DayArc } from "@/components/DayArc";
 import { Header } from "@/components/Header";
 import { Photo } from "@/components/Photo";
 import { heroPreloadScript } from "@/lib/light-script";
-import type { EntranceView } from "@/lib/model";
+import type { EntranceView } from "@ljuset/domain";
 import { routes } from "@/lib/routes";
 import { fullScreen, srcOf, srcSetOf } from "@/lib/src";
 import css from "./Opening.module.css";

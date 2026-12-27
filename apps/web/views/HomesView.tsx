@@ -6,8 +6,7 @@ import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { HomeCard } from "@/components/HomeCard";
 import { PortalMap } from "@/components/PortalMap";
-import { summarize } from "@/lib/portal";
-import type { Portal } from "@/lib/model";
+import { type Portal, summarize } from "@ljuset/domain";
 import { routes } from "@/lib/routes";
 import css from "./HomesView.module.css";
 

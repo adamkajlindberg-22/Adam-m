@@ -3,7 +3,7 @@ import { createRoot } from "react-dom/client";
 import { themeCss } from "@ljuset/design";
 import { sv } from "@ljuset/i18n";
 import { fontCss } from "@/lib/font-css";
-import type { Portal } from "@/lib/model";
+import type { Portal } from "@ljuset/domain";
 import { routes } from "@/lib/routes";
 import { AgentPage } from "@/views/AgentPage";
 import { EntranceView } from "@/views/EntranceView";

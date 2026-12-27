@@ -1,7 +1,7 @@
 // On the client side on purpose: a page fetched in advance then brings its words but not its pictures.
 "use client";
 import type { CSSProperties } from "react";
-import type { Picture } from "@/lib/model";
+import type { Picture } from "@ljuset/domain";
 import { srcOf, srcSetOf } from "@/lib/src";
 
 interface Props {

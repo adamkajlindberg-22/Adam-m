@@ -111,7 +111,7 @@ export function PortalMap({ points, active, onSelect, interactive, besideCard, c
       try {
         const [gl] = await Promise.all([import("maplibre-gl"), styles()]);
         if (gone || !box.current) return;
-        gl.setWorkerUrl(new URL(asset("vendor/maplibre-gl-worker.mjs"), document.baseURI).href);
+        gl.setWorkerUrl(new URL(asset("vendor/maplibre-gl-worker.js"), document.baseURI).href);
         const s = start.current;
         const at = s.points.find((p) => p.id === s.active);
         made = new gl.Map({

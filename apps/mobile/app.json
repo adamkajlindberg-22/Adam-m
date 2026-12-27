@@ -1,0 +1,15 @@
+{
+  "expo": {
+    "name": "Ljuset hemma",
+    "slug": "ljuset-hemma",
+    "version": "0.1.0",
+    "scheme": "ljusethemma",
+    "orientation": "default",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#10201C",
+    "ios": { "supportsTablet": true },
+    "android": { "backgroundColor": "#10201C" },
+    "plugins": ["expo-router", "expo-font", "expo-image"],
+    "experiments": { "typedRoutes": true }
+  }
+}

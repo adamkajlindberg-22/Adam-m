@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { cache } from "react";
 import { ENTRANCE, LISTING_OVERRIDES } from "@ljuset/domain/overrides";
-import { buildPortal } from "./portal";
+import { buildPortal } from "@ljuset/domain";
 
 const PRIVATE = join(process.cwd(), "../../packages/domain/src/fixtures/private");
 const read = (name: string) => {

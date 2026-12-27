@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { format, sv } from "@ljuset/i18n";
-import type { HomeSummary } from "@/lib/model";
+import type { HomeSummary } from "@ljuset/domain";
 import { routes } from "@/lib/routes";
 import { Area } from "./Area";
 import { Icon } from "./Icon";

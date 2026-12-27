@@ -6,7 +6,7 @@ import { Area } from "@/components/Area";
 import { Photo } from "@/components/Photo";
 import { PortalMap } from "@/components/PortalMap";
 import { useMiddle } from "@/lib/hooks";
-import type { HomeSummary } from "@/lib/model";
+import type { HomeSummary } from "@ljuset/domain";
 import { routes } from "@/lib/routes";
 import css from "./Place.module.css";
 

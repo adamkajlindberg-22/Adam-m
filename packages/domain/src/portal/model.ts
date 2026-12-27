@@ -1,4 +1,5 @@
-import type { Agent, ListingDocument, PresentedListing, RoomScene } from "@ljuset/domain";
+import type { Agent } from "../listings/source";
+import type { ListingDocument, PresentedListing, RoomScene } from "../listings/types";
 
 export interface Picture {
   id: string;

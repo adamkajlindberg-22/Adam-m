@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { lendingRulesOn, upcomingViewings } from "@ljuset/domain";
+import { type AgentView, type Home, lendingRulesOn, upcomingViewings } from "@ljuset/domain";
 import { format, sv } from "@ljuset/i18n";
 import { Area } from "@/components/Area";
 import { Footer } from "@/components/Footer";
@@ -11,7 +11,6 @@ import { Morph } from "@/components/Morph";
 import { Photo } from "@/components/Photo";
 import { PortalMap } from "@/components/PortalMap";
 import { SaveButton } from "@/components/SaveButton";
-import type { AgentView, Home } from "@/lib/model";
 import { routes } from "@/lib/routes";
 import { fullScreen } from "@/lib/src";
 import { Calculator } from "./home/Calculator";

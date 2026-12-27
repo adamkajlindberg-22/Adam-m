@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { sv } from "@ljuset/i18n";
 import { Photo } from "@/components/Photo";
-import type { AgentView } from "@/lib/model";
+import type { AgentView } from "@ljuset/domain";
 import { routes } from "@/lib/routes";
 import css from "./AgentScene.module.css";
 

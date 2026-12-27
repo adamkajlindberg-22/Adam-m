@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { format, sv } from "@ljuset/i18n";
-import type { AgentView } from "@/lib/model";
+import type { AgentView } from "@ljuset/domain";
 import { routes } from "@/lib/routes";
 import css from "./Footer.module.css";
 

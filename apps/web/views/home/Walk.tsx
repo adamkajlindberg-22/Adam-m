@@ -5,7 +5,7 @@ import { Zoomable } from "@/components/Gallery";
 import { Icon } from "@/components/Icon";
 import { Photo } from "@/components/Photo";
 import { useMiddle } from "@/lib/hooks";
-import type { Picture, Room } from "@/lib/model";
+import type { Picture, Room } from "@ljuset/domain";
 import css from "./Walk.module.css";
 
 const FIRST = 3;

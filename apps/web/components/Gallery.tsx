@@ -1,7 +1,7 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { sv } from "@ljuset/i18n";
-import type { Picture } from "@/lib/model";
+import type { Picture } from "@ljuset/domain";
 import { Icon } from "./Icon";
 import { Photo } from "./Photo";
 import css from "./Gallery.module.css";

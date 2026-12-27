@@ -212,6 +212,10 @@ export const sv = {
   notFound: { title: "Den dörren finns inte", text: "Länken kan vara gammal, eller så är bostaden inte längre till salu.", action: "Se bostäderna" },
   error: { title: "Något gick fel", text: "Sidan kunde inte visas. Försök igen, eller ring Adam om det är bråttom.", action: "Försök igen" },
   loading: "Laddar",
+  app: {
+    offline: { title: "Ingen kontakt", text: "Bostäderna kunde inte hämtas. Kontrollera uppkopplingen och försök igen." },
+    stale: "Visar det som senast hämtades.",
+  },
   footer: { test: "Testversion. Bostäder och bilder är hämtade från Adams sida hos Mäklarringen.", synced: (d: string) => `Senast hämtat ${d}`, map: "Kartdata © OpenStreetMaps bidragsgivare och Overture Maps Foundation (ODbL). Skog: ESA WorldCover." },
 };
 
