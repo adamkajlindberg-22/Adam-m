@@ -1,14 +1,16 @@
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { useId, useState, type ComponentRef, type ReactNode, type Ref } from "react";
-import { ActivityIndicator, Pressable, Text, TextInput, View, type PressableProps, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from "react-native";
+import { ActivityIndicator, Platform, Pressable, Text, TextInput, View, type PressableProps, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from "react-native";
 import Animated, { cubicBezier, type CSSTransitionProperties } from "react-native-reanimated";
 import { useTheme, useWords } from "./settings";
 import { easeOut, gutter, measure, system, type } from "./theme";
 
+/** Android cuts off what reaches below the line, such as the tail of a g, so there is room for it that takes no place. */
+const tail = (size: number) => (Platform.OS === "android" ? { paddingBottom: Math.ceil(size * 0.16), marginBottom: -Math.ceil(size * 0.16) } : undefined);
 export function Display({ children, size = 40, style, level = 2, ref }: { children: ReactNode; size?: number; style?: StyleProp<TextStyle>; level?: 1 | 2 | 3; ref?: Ref<ComponentRef<typeof Text>> }) {
   const t = useTheme();
   return (
-    <Text ref={ref} accessibilityRole="header" aria-level={level} style={[{ fontFamily: type.display, fontSize: size, lineHeight: Math.round(size * 1.06), letterSpacing: -size * 0.012, color: t.ink }, style]}>
+    <Text ref={ref} accessibilityRole="header" aria-level={level} style={[{ fontFamily: type.display, fontSize: size, lineHeight: Math.round(size * 1.06), letterSpacing: -size * 0.012, color: t.ink }, tail(size), style]}>
       {children}
     </Text>
   );

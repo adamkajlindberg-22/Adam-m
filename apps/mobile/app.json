@@ -30,7 +30,7 @@
       "backgroundColor": "#10201C",
       "allowBackup": false,
       "adaptiveIcon": { "foregroundImage": "./assets/android.png", "monochromeImage": "./assets/android-one-colour.png", "backgroundColor": "#10201C" },
-      "blockedPermissions": ["android.permission.RECORD_AUDIO", "android.permission.READ_CALENDAR", "android.permission.WRITE_CALENDAR", "android.permission.SYSTEM_ALERT_WINDOW", "android.permission.READ_EXTERNAL_STORAGE", "android.permission.WRITE_EXTERNAL_STORAGE"]
+      "blockedPermissions": ["android.permission.RECORD_AUDIO", "android.permission.READ_CALENDAR", "android.permission.WRITE_CALENDAR", "android.permission.SYSTEM_ALERT_WINDOW", "android.permission.READ_EXTERNAL_STORAGE", "android.permission.WRITE_EXTERNAL_STORAGE", "com.google.android.finsky.permission.BIND_GET_INSTALL_REFERRER_SERVICE"]
     },
     "web": { "output": "single", "bundler": "metro" },
     "plugins": [

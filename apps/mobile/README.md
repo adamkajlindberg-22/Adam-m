@@ -62,3 +62,6 @@ widget and vibration can only be tried in a phone.
 `demo/build.sh <file that sets globalThis.PORTAL> <pictures> <where to> frame` packs the app into a folder that needs no
 server. `preview:build` in `apps/web` writes the first two from the library: `.data/app-portal.js` and
 `apps/web/preview/dist/media`. They hold the real homes, so the result belongs in a private link and never in git.
+
+`demo/phone.sh <the same file> <the same pictures>` makes `dist/trial.apk`, the same trial to install on an Android phone.
+It needs the Android SDK in `ANDROID_HOME` and Java 17 beside the one Gradle runs on. Set `KINDS=x86_64` for a simulated phone.

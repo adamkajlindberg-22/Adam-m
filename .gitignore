@@ -33,3 +33,4 @@ apps/web/preview/dist/
 # Made from app.json by `expo prebuild`
 apps/mobile/ios/
 apps/mobile/android/
+apps/mobile/demo/homes.js
