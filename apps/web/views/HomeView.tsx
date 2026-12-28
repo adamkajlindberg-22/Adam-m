@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { type AgentView, type Home, lendingRulesOn, upcomingViewings } from "@ljuset/domain";
+import { type AgentView, type Home, lendingRulesOn, newId, upcomingViewings } from "@ljuset/domain";
 import { Altered } from "@/components/Altered";
 import { Area } from "@/components/Area";
 import { Footer } from "@/components/Footer";
@@ -13,6 +13,11 @@ import { Photo } from "@/components/Photo";
 import { PortalMap } from "@/components/PortalMap";
 import { SaveButton } from "@/components/SaveButton";
 import { fullScreen } from "@/lib/src";
+import { useMe } from "@/client/me";
+import { Pass } from "@/client/Pass";
+import { useClientWords } from "@/client/words";
+import { jump } from "@/lib/jump";
+import { chooseKind } from "@/lib/lead-kind";
 import { routes as base } from "@/lib/routes";
 import { Calculator } from "./home/Calculator";
 import { CopyLink } from "./home/CopyLink";
@@ -41,12 +46,17 @@ interface Props {
 }
 
 export function HomeView({ home: h, next, agent, syncedAt, now }: Props) {
-  const { say, routes } = useWords();
+  const { say, format, routes } = useWords();
+  const { circle } = useMe();
+  const { t: words } = useClientWords();
+  /** The latest time this client stood in the home. */
+  const visit = circle.visits.filter((v) => v.listingId === h.id && v.checkedInAt).sort((a, b) => b.checkedInAt!.localeCompare(a.checkedInAt!))[0];
   const t = say.home;
   const place = [...new Set([h.area, h.city, h.municipality])].filter(Boolean).join(", ");
   const pictures = [...h.walk.flatMap((r) => r.pictures), ...h.surroundings];
   const sections = [
     { id: "rummen", label: t.sections.rooms },
+    ...(visit ? [{ id: "visningspass", label: words.pass.title }] : []),
     { id: "ekonomi", label: t.sections.money },
     ...(hasHouse(h) ? [{ id: "huset", label: t.sections.house }] : []),
     ...(h.association || h.documents.length ? [{ id: "foreningen", label: h.association ? t.sections.association : t.documents.title }] : []),
@@ -69,9 +79,20 @@ export function HomeView({ home: h, next, agent, syncedAt, now }: Props) {
             <p>{say.status[h.status]}</p>
             <h1 lang="sv">{h.address}</h1>
             <p>{place}</p>
-            <Film home={h} />
+            {visit && (
+              <a href="#visningspass" className="action" onClick={(e) => jump(e, "visningspass")}>
+                {words.room.pass}
+              </a>
+            )}
+            {!h.locked && <Film home={h} />}
           </div>
         </div>
+        {h.early !== undefined && (
+          <p className={css.early}>
+            <strong>{h.early ? t.early.title(format.date(new Date(h.early))) : t.early.own}</strong>
+            {h.early && <span>{t.early.note}</span>}
+          </p>
+        )}
 
         <Facts home={h} />
         <div className={css.tools}>
@@ -113,7 +134,9 @@ export function HomeView({ home: h, next, agent, syncedAt, now }: Props) {
           )}
         </section>
 
-        <Walk rooms={h.walk} plan={h.plan} />
+        <Walk rooms={h.walk} plan={h.plan} short={!!h.locked} />
+        {h.locked && <Ajar home={h} />}
+        {visit && <Pass key={visit.id} visit={visit} />}
         <Money home={h} now={now} />
         {hasHouse(h) && <House home={h} />}
         {(h.association || h.documents.length > 0) && <Association home={h} />}
@@ -354,8 +377,51 @@ function Place({ home: h, now }: { home: Home; now: string }) {
   );
 }
 
+/** Where the short version ends. The door is not shut: it says what is inside and how to get there. */
+function Ajar({ home: h }: { home: Home }) {
+  const { say, routes } = useWords();
+  const t = say.home.locked;
+  const { pictures, plan, documents } = h.locked!;
+  const kinds = [...new Set(documents)].map((k) => t.kinds[k]!);
+  const inside = [pictures > 0 && t.pictures(pictures), plan && t.plan, kinds.length > 0 && t.documents(kinds.join(", ")), t.pass].filter((x): x is string => !!x);
+  return (
+    <section id="nyckel" className={css.ajar} data-light="night" aria-labelledby="ajar">
+      <div className={css.gap} aria-hidden="true">
+        <Photo picture={h.hero} sizes="(min-width: 60rem) 40vw, 100vw" focus={h.heroFocus} alt="" />
+      </div>
+      <div>
+        <h2 id="ajar">{t.title}</h2>
+        <p className="lead">{t.text}</p>
+        <ul>
+          {inside.map((x) => (
+            <li key={x}>{x}</li>
+          ))}
+        </ul>
+        <p className={css.ways}>
+          <Link href={routes.key} className="action" onClick={() => chooseKind("access")}>
+            {t.ask}
+          </Link>
+          <Link href={routes.signIn} className="quiet">
+            {t.have}
+          </Link>
+        </p>
+        {!h.own && (
+          <p>
+            <a href={h.sourceUrl} className="quiet" target="_blank" rel="noopener noreferrer">
+              {t.whole}
+            </a>
+          </p>
+        )}
+      </div>
+    </section>
+  );
+}
+
 function Viewing({ home: h, agent, now }: { home: Home; agent?: AgentView; now: string }) {
   const { say, format } = useWords();
+  const { person, circle, send, busy } = useMe();
+  const { t: words } = useClientWords();
+  const coming = (viewing: string) => circle.visits.some((x) => x.listingId === h.id && x.viewingId === viewing && !x.cancelledAt);
   const t = say.home;
   const ahead = upcomingViewings(h, new Date(now));
   const byAppointment = h.viewings.some((v) => !v.start);
@@ -370,7 +436,15 @@ function Viewing({ home: h, agent, now }: { home: Home; agent?: AgentView; now: 
               <li key={x.id}>
                 <span className="lead">{capital(v.time(format.day(new Date(x.start)), format.time(new Date(x.start)), x.end && format.time(new Date(x.end))))}</span>
                 {x.note && <span className="soft">{x.note}</span>}
-                {x.bookingUrl && (
+                {person && x.bookable ? (
+                  coming(x.id) ? (
+                    <strong role="status">{words.pass.coming}</strong>
+                  ) : (
+                    <button type="button" className="quiet" disabled={busy} onClick={() => send({ do: "sign-up", id: newId(), listingId: h.id, viewingId: x.id, start: x.start })}>
+                      {words.pass.come}
+                    </button>
+                  )
+                ) : x.bookingUrl && (
                   <a href={x.bookingUrl} className="quiet" target="_blank" rel="noopener noreferrer">
                     {v.book}
                   </a>

@@ -1,0 +1,6 @@
+.voice { display: grid; grid-template-columns: auto minmax(3rem, 1fr) auto; align-items: center; gap: 1rem; max-width: 28rem; }
+.voice button { display: inline-flex; align-items: center; gap: 0.625rem; min-height: 2.75rem; padding-inline: 0.75rem 1rem; border: 1px solid currentColor; font-weight: 550; transition: background-color var(--quick) ease, color var(--quick) ease; }
+.voice button:hover { background: var(--ink); color: var(--ground); }
+.line { height: 2px; background: var(--line); }
+.line i { display: block; height: 100%; background: var(--accent); transform-origin: left; transition: scale 250ms linear; }
+@media (max-width: 26rem) { .voice { grid-template-columns: auto auto; } .line { grid-column: 1 / -1; grid-row: 2; } }

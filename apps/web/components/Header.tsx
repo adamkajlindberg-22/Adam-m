@@ -6,6 +6,7 @@ import { useSaved } from "@/lib/saved-store";
 import { AppearanceButton, AppearanceChoice } from "./Appearance";
 import { Icon } from "./Icon";
 import { LanguageLink } from "./LanguageLink";
+import { useMe } from "@/client/me";
 import { useWords } from "@/lib/words";
 import css from "./Header.module.css";
 
@@ -20,11 +21,13 @@ export function Header({ here, over }: Props) {
   const { say, routes } = useWords();
   const dialog = useRef<HTMLDialogElement>(null);
   const saved = useSaved().length;
+  const { who } = useMe();
   const close = () => dialog.current?.close();
   const links = [
     [routes.homes, say.nav.homes],
     [routes.agent, say.nav.agent],
     [routes.saved, say.nav.saved],
+    who === "staff" ? [routes.studio, say.nav.studio] : who === "client" ? [routes.room, say.nav.room] : [routes.signIn, say.nav.signIn],
   ] as const;
   const label = (href: string, text: string) => (href === routes.saved && saved ? `${text} (${saved})` : text);
 

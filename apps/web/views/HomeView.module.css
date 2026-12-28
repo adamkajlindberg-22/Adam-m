@@ -71,6 +71,20 @@
 .agent a { text-decoration: none; padding-block: 0.125rem; }
 .agent a:hover { text-decoration: underline; text-underline-offset: 0.3em; text-decoration-thickness: 1px; }
 
+/* A preview, or a page only the seller and Adam can see. */
+.early { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 1.5rem; padding: 1rem var(--gutter); background: var(--raised); border-block-end: 1px solid var(--accent); }
+.early strong { font-weight: 550; }
+.early span { color: var(--ink-soft); max-width: 60ch; }
+
+/* The door left ajar: a strip of the home with the light on, and what is inside. */
+.ajar { position: relative; display: grid; grid-template-columns: minmax(3.5rem, 22vw) minmax(0, 1fr); gap: clamp(1.25rem, 6vw, 6rem); padding-inline-end: var(--gutter); margin-bottom: var(--band); background: var(--ground); color: var(--ink); overflow: clip; }
+.gap { position: relative; border-inline-end: 1px solid var(--accent); box-shadow: 0 0 6rem 1rem rgb(199 154 107 / 0.22); overflow: clip; }
+.gap img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ajar > div:last-child { display: grid; gap: 1.5rem; justify-items: start; align-content: center; padding-block: clamp(3.5rem, 8vw, 7rem); max-width: 40rem; }
+.ajar ul { width: 100%; border-bottom: 1px solid var(--line); }
+.ajar li { padding-block: 0.75rem; border-top: 1px solid var(--line); }
+.ways { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; }
+
 .next { position: relative; display: block; height: 70svh; min-height: 24rem; color: #fff; overflow: clip; text-decoration: none; }
 .next img { width: 100%; height: 100%; object-fit: cover; }
 .next::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgb(8 18 16 / 0.75), rgb(8 18 16 / 0.1) 70%); }
@@ -103,7 +117,7 @@
 }
 @media print {
   /* A fact sheet to hold at the viewing: a picture, the facts, the floor plan and how to reach Adam. The long texts stay online. */
-  .tools, .translated, .place, .folds, .documents, .next, .bidding { display: none; }
+  .tools, .translated, .place, .folds, .documents, .next, .bidding, .ajar { display: none; }
   .hero { height: 8cm; min-height: 0; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
   .title h1 { font-size: 36pt; }
   .facts { padding: 0.75rem 0 0; }

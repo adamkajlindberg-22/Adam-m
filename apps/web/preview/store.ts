@@ -1,4 +1,4 @@
-import { applyCommand, buildPortal, englishOf, same, translatePortal, type Library, type StoredPicture } from "@ljuset/domain";
+import { applyCommand, buildPortal, englishOf, same, shortPortal, translatePortal, type Library, type StoredPicture } from "@ljuset/domain";
 import { ENTRANCE, OVERRIDES_IN_ENGLISH } from "@ljuset/domain/overrides";
 import { StudioError, type StudioGateway } from "@/studio/gateway";
 import { fromParts, PARTS, toParts, type Part, type Parts } from "./parts";
@@ -23,7 +23,7 @@ declare global {
     claude?: { use(name: string): Promise<unknown> };
   }
 }
-const use = <T,>(name: string) => (window.claude ? window.claude.use(name).catch(() => null) : Promise.resolve(null)) as Promise<T | null>;
+export const use = <T,>(name: string) => (window.claude ? window.claude.use(name).catch(() => null) : Promise.resolve(null)) as Promise<T | null>;
 export const database = () => use<Db>("db");
 
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
@@ -43,7 +43,7 @@ async function readAll(db: Db): Promise<Parts> {
 /** Someone else's rows look as if they were not there, so this is also the question of whose Studio it is. */
 export const isOwner = async (db: Db) => !!(await read(db, "source"));
 
-export function storeGateway(db: Db): StudioGateway {
+export function storeGateway(db: Db): Pick<StudioGateway, "load" | "send" | "upload"> {
   const change = async (work: (library: Library) => Library): Promise<Library> => {
     try {
       const parts = await readAll(db);
@@ -58,7 +58,8 @@ export function storeGateway(db: Db): StudioGateway {
     }
   };
   const show = async (library: Library) => {
-    const sv = buildPortal(library, ENTRANCE);
+    // Everyone who can open the link can read these rows, so they hold no more than a visitor sees.
+    const sv = shortPortal(buildPortal(library, ENTRANCE));
     const shown = { sv, en: translatePortal(sv, englishOf(library, OVERRIDES_IN_ENGLISH)) };
     // Through JSON, because the store refuses what JSON leaves out.
     await Promise.all(Object.entries(shown).map(([locale, portal]) => db.doc(`shown/${locale}`).set(JSON.parse(JSON.stringify({ portal })))));
@@ -95,7 +96,7 @@ const store = async (assets: Assets, blob: Blob) => {
 };
 
 /** Turned upright, made small enough for a page and freed from what the camera wrote. */
-async function shrink(file: File, plan: boolean): Promise<Omit<StoredPicture, "path"> & { blob: Blob }> {
+export async function shrink(file: File, plan: boolean): Promise<Omit<StoredPicture, "path"> & { blob: Blob }> {
   if (file.size > 40e6) throw new StudioError("large");
   const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" }).catch(() => Promise.reject(new StudioError("file")));
   const draw = (most: number) => {

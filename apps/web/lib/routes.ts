@@ -12,6 +12,11 @@ export function routesFor(locale: Locale) {
     saved: to("/sparade"),
     agent: to("/adam"),
     key: to("/#nyckeln"),
+    /** A personal key or a viewing's code. */
+    open: (code: string) => to(`/nyckel/${code}`),
+    signIn: to("/logga-in"),
+    room: to("/mitt-rum"),
+    account: to("/konto"),
     studio: to("/studio"),
   };
 }

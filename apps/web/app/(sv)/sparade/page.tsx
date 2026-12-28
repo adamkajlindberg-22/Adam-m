@@ -1,7 +1,7 @@
 import { pagesFor } from "@/lib/pages";
 
-/** Rebuilt at once after a reading of the source or an edit. The time is a safety net. */
-export const revalidate = 300;
+/** What is shown depends on who asks. */
+export const dynamic = "force-dynamic";
 
 const { metadata, Page } = pagesFor("sv").saved;
 export { metadata };

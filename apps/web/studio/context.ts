@@ -1,13 +1,23 @@
 "use client";
 import { createContext, useContext, useMemo } from "react";
 import { studioTexts } from "@ljuset/i18n/studio";
-import type { Draft, FactKey, FactValue, Library, StudioCommand } from "@ljuset/domain";
+import type { Circle, Draft, FactKey, FactValue, Library, Person, StaffCommand, StaffPart, StudioCommand } from "@ljuset/domain";
+import { peopleTexts } from "@ljuset/i18n/people";
 import { factSpec } from "@ljuset/domain";
 import { useWords } from "@/lib/words";
-import type { Uploaded, UploadKind } from "./gateway";
+import type { StudioGateway, Uploaded, UploadKind } from "./gateway";
 
 export interface StudioState {
   library: Library;
+  circle: Circle;
+  me?: Person;
+  may(part: StaffPart): boolean;
+  /** Carries out commands about people. Resolves to true when they are done. */
+  act(...commands: StaffCommand[]): Promise<boolean>;
+  /** Asks again who is here. */
+  refresh(): Promise<void>;
+  gateway: StudioGateway;
+  voice(client: string, sound: Blob): Promise<string | undefined>;
   /** What Adam has typed but not saved, by home. It stays while he looks at something else in the Studio. */
   drafts: Map<string, Draft>;
   /** Resolves to true when it is saved. The reason it was not is shown at the foot of the page. */
@@ -24,6 +34,7 @@ export function useStudioWords() {
   const { locale, say, format } = useWords();
   return useMemo(() => {
     const t = studioTexts(locale);
+    const p = peopleTexts(locale);
     const fact = (key: FactKey, value: FactValue | undefined | null): string => {
       if (value === undefined || value === null) return t.empty;
       if (Array.isArray(value)) return value.join(factSpec(key).kind === "lines" ? "\n" : "\n\n");
@@ -34,6 +45,6 @@ export function useStudioWords() {
       return kind === "money" ? format.money(value) : kind === "year" ? String(value) : `${format.decimal(value)}${t.units[key] ? `\u00a0${t.units[key]}` : ""}`;
     };
     const moment = (iso: string) => `${format.date(new Date(iso))} ${format.time(new Date(iso))}`;
-    return { t, say, format, locale, fact, moment };
+    return { t, p, say, format, locale, fact, moment };
   }, [locale, say, format]);
 }

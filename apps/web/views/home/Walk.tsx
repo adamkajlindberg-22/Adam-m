@@ -11,7 +11,7 @@ import css from "./Walk.module.css";
 const FIRST = 3;
 
 /** Room by room, in the order one walks. The floor plan follows along and takes the visitor to any room. */
-export function Walk({ rooms, plan }: { rooms: Room[]; plan?: Picture }) {
+export function Walk({ rooms, plan, short }: { rooms: Room[]; plan?: Picture; short?: boolean }) {
   const { say } = useWords();
   const refs = useRef<(HTMLElement | null)[]>([]);
   const at = useMiddle(refs, rooms.length);
@@ -49,7 +49,7 @@ export function Walk({ rooms, plan }: { rooms: Room[]; plan?: Picture }) {
           </>
         ) : (
           <>
-            <p className="soft">{say.home.walk.noPlan}</p>
+            {!short && <p className="soft">{say.home.walk.noPlan}</p>}
             <ol className={css.list}>
               {rooms.map((r, i) => (
                 <li key={r.id}>

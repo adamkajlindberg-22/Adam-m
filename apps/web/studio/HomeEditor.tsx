@@ -7,6 +7,7 @@ import { useStudio, useStudioWords } from "./context";
 import { Documents } from "./Documents";
 import { FactField } from "./FactField";
 import { MapSection } from "./MapSection";
+import { PreviewSection } from "./people/PreviewSection";
 import { Pictures } from "./Pictures";
 import { TaskItem } from "./Tasks";
 import { Viewings } from "./Viewings";
@@ -153,6 +154,7 @@ export function HomeEditor({ id: known, part }: { id?: string; part?: string }) 
         <Documents open={part === "documents"} fromSource={listing?.documents ?? []} edit={draft.edit} onEdit={onEdit} />
         <Viewings fromSource={listing?.viewings ?? []} edit={draft.edit} onEdit={onEdit} />
         <MapSection label={listing?.address ?? ""} fromSource={listing?.position} edit={draft.edit} onEdit={onEdit} />
+        {known && record?.state === "draft" && <PreviewSection id={id} />}
         {answered.length > 0 && <Answers answered={answered} edit={draft.edit} onEdit={onEdit} />}
         {(dirty || !known) && (
           <div className={css.bar}>

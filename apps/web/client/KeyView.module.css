@@ -1,0 +1,68 @@
+/* A dark hall. The only light comes through the door. */
+.hall { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); align-content: end; min-height: 100svh; padding: 2rem var(--gutter) max(2rem, env(safe-area-inset-bottom)); background: var(--ground); color: var(--ink); overflow: clip; isolation: isolate; }
+.hall[data-shut] { align-content: center; }
+.door { position: absolute; inset: 0; z-index: -1; --side: 40%; clip-path: inset(9% calc(var(--side) - 4.5rem) 46% var(--side)); transition: clip-path 900ms cubic-bezier(0.7, 0, 0.2, 1); }
+.door img { width: 100%; height: 100%; object-fit: cover; }
+/* The edge of the door, where the light catches. */
+.hall::before { content: ""; position: absolute; z-index: -1; left: 40%; top: 9%; bottom: 46%; width: 1px; background: var(--accent); box-shadow: 0 0 5rem 1.25rem rgb(199 154 107 / 0.28); transition: opacity 300ms ease; }
+.hall[data-shut]::before { display: none; }
+
+.words { display: grid; gap: 1.25rem; justify-items: start; max-width: 36rem; transition: opacity 320ms ease; }
+.words h1 { font-size: clamp(3rem, 11vw, 7rem); line-height: 0.92; overflow-wrap: break-word; max-width: 100%; }
+.words h1:focus-visible { outline: 0; }
+.greeting { display: grid; gap: 0.5rem; padding-inline-start: 1.25rem; border-inline-start: 1px solid var(--accent); }
+.greeting p { white-space: pre-line; }
+.greeting footer { color: var(--ink-soft); }
+.fine { color: var(--ink-soft); font-size: 0.9375rem; line-height: 1.5; }
+.fine :global(.quiet) { color: var(--ink); min-height: 1.5rem; }
+.ways { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem; }
+.failed { color: var(--error); font-size: 0.9375rem; }
+.brand { position: absolute; left: var(--gutter); top: 1.5rem; font: 400 1.5rem/1 var(--serif); }
+
+.form { display: grid; gap: 1.125rem; width: 100%; }
+.form > button { justify-self: stretch; }
+.field { display: grid; gap: 0.125rem; }
+.field label { color: var(--ink-soft); font-size: 0.9375rem; }
+.field input { width: 100%; min-height: 3rem; padding: 0.375rem 0; border: 0; border-bottom: 1px solid var(--ink-soft); border-radius: 0; background: transparent; font-size: 1.25rem; line-height: 1.4; }
+.field input:focus-visible { outline: 0; border-color: var(--ink); box-shadow: 0 1px 0 0 var(--ink); }
+.field input[aria-invalid="true"] { border-color: var(--error); }
+.check { display: flex; gap: 0.875rem; align-items: start; cursor: pointer; line-height: 1.45; }
+.check input { flex: none; width: 1.375rem; height: 1.375rem; margin: 0.0625rem 0 0; accent-color: var(--action); }
+.check small { color: var(--ink-soft); font-size: 0.9375rem; }
+
+/* At a viewing the form is what matters, so the door stands wide and low. */
+.hall[data-viewing] .door { inset: 0 0 62%; clip-path: none; transition: inset 420ms cubic-bezier(0.7, 0, 0.2, 1); }
+.hall[data-viewing] .door::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, var(--ground), transparent 45%), linear-gradient(rgb(8 18 16 / 0.6), transparent 6rem); transition: opacity 300ms ease; }
+.hall[data-viewing]::before { display: none; }
+.hall[data-viewing] { padding-top: 30svh; }
+.hall[data-viewing] .words h1 { font-size: clamp(2.75rem, 10vw, 5.5rem); }
+.hall[data-viewing] .brand { color: #fff; text-shadow: 0 0 1rem rgb(8 18 16 / 0.6); }
+
+.hall[data-state="open"] .door { clip-path: inset(0); inset: 0; }
+.hall[data-state="open"] .door::after { opacity: 0; }
+.hall[data-state="open"]::before, .hall[data-state="open"] .words { opacity: 0; }
+
+@media (min-width: 60rem) {
+  .hall { align-content: center; }
+  .door { --side: 64%; clip-path: inset(12% calc(100% - var(--side) - 8rem) 12% var(--side)); }
+  .hall::before { left: 64%; top: 12%; bottom: 12%; }
+  .hall[data-viewing] { padding-top: 2rem; }
+  .hall[data-viewing] .door { inset: 0 0 0 50%; }
+  .hall[data-viewing] .door::after { display: none; }
+  .hall[data-viewing] .words { max-width: min(36rem, 42vw); }
+  .hall[data-viewing] .brand { color: inherit; text-shadow: none; }
+}
+@media (hover: hover) and (min-width: 60rem) and (prefers-reduced-motion: no-preference) {
+  .hall:not([data-viewing]):has(.words > :global(.action):is(:hover, :focus-visible)) .door { clip-path: inset(12% calc(100% - var(--side) - 13rem) 12% var(--side)); transition-duration: 500ms; }
+}
+/* The still version: the door is open from the start, and the picture is seen at once. */
+@media (prefers-reduced-motion: reduce) {
+  .hall:not([data-viewing]) .door { inset: 0 0 46%; clip-path: none; }
+  .hall:not([data-viewing]) .door::after { content: ""; position: absolute; inset: 0; background: linear-gradient(rgb(8 18 16 / 0.6), transparent 6rem); }
+  .hall:not([data-viewing])::before { display: none; }
+  .hall .brand { color: #fff; }
+}
+@media (prefers-reduced-motion: reduce) and (min-width: 60rem) {
+  .hall:not([data-viewing]) .door { inset: 0 0 0 54%; }
+  .hall:not([data-viewing]) .door::after { display: none; }
+}

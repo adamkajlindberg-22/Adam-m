@@ -76,6 +76,7 @@ export function HomeCard({ home: h, lead, priority }: Props) {
         </h2>
         <p className="soft">{place}</p>
         {h.headline && <p className={css.headline}>{h.headline}</p>}
+        {h.early !== undefined && <p className={css.early}>{h.early ? say.home.early.title(format.date(new Date(h.early))) : say.home.early.own}</p>}
         {h.price && <p className={css.price}>{format.money(h.price)}</p>}
         <ul className={css.facts}>
           {h.roomCount && <li>{say.facts.roomCount(format.decimal(h.roomCount))}</li>}

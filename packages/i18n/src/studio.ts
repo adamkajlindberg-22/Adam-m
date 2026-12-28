@@ -31,7 +31,8 @@ const sv = {
   errors: {
     network: "Det gick inte att spara. Kontrollera uppkopplingen och försök igen. Det du skrev finns kvar.",
     load: "Studion kunde inte hämtas. Kontrollera uppkopplingen och försök igen.",
-    closed: "Studion har låst sig. Ladda om sidan och skriv nyckeln igen. Kopiera först det du har skrivit.",
+    closed: "Studion har låst sig. Kopiera det du har skrivit, ladda om sidan och lås upp igen.",
+    forbidden: "Du har inte rätt att göra det här. Fråga Adam.",
     input: "Något i formuläret går inte att spara. Kontrollera fälten.",
     large: "Filen är för stor. Högst 40 MB går bra.",
     file: "Filen går inte att läsa. Välj en bild, eller en PDF bland dokumenten.",
@@ -238,7 +239,8 @@ const en: StudioWords = {
   errors: {
     network: "It could not be saved. Check your connection and try again. What you wrote is still here.",
     load: "The Studio could not be loaded. Check your connection and try again.",
-    closed: "The Studio has locked itself. Reload the page and enter the key again. Copy what you have written first.",
+    closed: "The Studio has locked itself. Copy what you have written, reload the page and unlock it again.",
+    forbidden: "You are not allowed to do this. Ask Adam.",
     input: "Something in the form cannot be saved. Check the fields.",
     large: "The file is too large. Up to 40 MB is fine.",
     file: "The file cannot be read. Choose a picture, or a PDF among the documents.",

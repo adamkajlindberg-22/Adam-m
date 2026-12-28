@@ -1,0 +1,131 @@
+/* The pages behind the door: the same letters and light as the entrance, with one client's things in them. */
+.narrow { min-height: 100svh; display: grid; grid-template-rows: auto 1fr; background: var(--ground); color: var(--ink); }
+.door { display: grid; gap: 1.5rem; align-content: center; justify-items: start; width: 100%; max-width: 40rem; margin-inline: auto; padding: 2rem var(--gutter) 5rem; }
+.door h1 { font-size: clamp(3.25rem, 10vw, 6rem); }
+.door h1:focus-visible { outline: 0; }
+.door form { display: grid; gap: 1.25rem; justify-items: start; width: 100%; }
+.other { display: grid; gap: 0.375rem; justify-items: start; padding-top: 1.25rem; border-top: 1px solid var(--line); width: 100%; }
+
+.room { display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(4rem, 8vw, 7rem); padding: clamp(1.5rem, 5vw, 4rem) var(--gutter) var(--band); }
+.welcome { display: grid; gap: clamp(1.5rem, 3vw, 2.5rem); }
+.welcome h1 { font-size: var(--t-display); line-height: 0.86; overflow-wrap: break-word; }
+.welcome blockquote { display: flex; gap: 1.25rem; align-items: end; max-width: 46rem; }
+.welcome blockquote img { flex: none; width: clamp(4rem, 14vw, 6rem); aspect-ratio: 4 / 5; object-fit: cover; }
+.welcome blockquote div { display: grid; gap: 0.5rem; }
+.welcome blockquote p { white-space: pre-line; }
+.welcome footer { color: var(--ink-soft); }
+
+/* What Adam has chosen: one strong picture at a time, and his words beside it. */
+.chosen { display: grid; gap: clamp(3.5rem, 8vw, 7rem); }
+.tight { display: grid; gap: 0.625rem; }
+.chosen article { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+.view { display: block; margin-inline: calc(var(--gutter) * -1); overflow: clip; }
+.view img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+.view:focus-visible { outline-offset: -6px; outline-color: #fff; }
+.brief { display: grid; gap: 0.125rem; }
+.brief h3 { font-size: clamp(2.25rem, 5vw, 4rem); line-height: 0.98; }
+.early { margin-top: 0.5rem; font-weight: 550; }
+.early::before { content: ""; display: inline-block; width: 0.5rem; height: 0.5rem; margin-inline-end: 0.625rem; background: var(--accent); }
+.says { display: grid; gap: 1rem; padding-inline-start: 1.25rem; border-inline-start: 1px solid var(--accent); max-width: 36rem; }
+.says p { white-space: pre-line; }
+
+.part { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; justify-items: start; align-content: start; }
+.part > * { max-width: 100%; }
+.part :global(.soft) { max-width: 60ch; }
+.lines, .talk { width: 100%; border-top: 1px solid var(--line); }
+.lines > li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem 2rem; padding-block: 1.125rem; border-bottom: 1px solid var(--line); }
+.lines h3 { font-size: 1.75rem; }
+.clip { margin-top: 0.375rem; max-width: 40rem; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; white-space: pre-line; }
+.acts { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1.5rem; }
+.talk > li { display: grid; gap: 0.625rem; padding-block: 1.5rem; border-bottom: 1px solid var(--line); }
+.quote { font-size: 1.25rem; line-height: 1.5; max-width: 46rem; white-space: pre-line; }
+.ask { display: grid; gap: 1.25rem; justify-items: start; width: 100%; max-width: 40rem; }
+
+/* A seller's own home */
+.sale { display: grid; gap: 1.5rem 3rem; }
+.sale article { position: relative; display: grid; gap: 1.25rem; }
+.saleWords { display: grid; gap: 0.75rem; align-content: end; }
+.saleWords h3 { font-size: clamp(2.25rem, 5vw, 4rem); line-height: 0.98; }
+.consent { display: grid; gap: 1rem; justify-items: start; padding: clamp(1.25rem, 4vw, 2.5rem); background: var(--raised); }
+.consent > * { max-width: 44rem; }
+.terms { padding-inline-start: 1.25rem; border-inline-start: 1px solid var(--accent); }
+
+/* The viewing pass */
+.pass { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2.5rem; padding: clamp(3.5rem, 8vw, 6rem) var(--gutter); background: var(--ground); color: var(--ink); scroll-margin-top: 3.5rem; }
+.pass:focus-visible { outline: 0; }
+.pass header { display: grid; gap: 0.75rem; }
+.passParts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3rem; }
+.checks { display: grid; align-content: start; }
+.checks legend { float: left; width: 100%; padding-bottom: 0.75rem; font: 400 1.75rem/1.1 var(--serif); }
+.checks legend span { font: 400 1rem/1 var(--sans); margin-inline-start: 0.5rem; }
+.checks label { display: flex; align-items: center; gap: 0.875rem; min-height: 3.25rem; padding-block: 0.5rem; border-top: 1px solid var(--line); cursor: pointer; line-height: 1.4; }
+.checks label:last-child { border-bottom: 1px solid var(--line); }
+.checks input { flex: none; width: 1.5rem; height: 1.5rem; margin: 0; accent-color: var(--action); }
+.checks label:has(:checked) span { color: var(--ink-soft); }
+.notes { display: grid; gap: 0.5rem; align-content: start; }
+.notes textarea { min-height: 11rem; }
+.notes > p { min-height: 1.6em; font-size: 0.9375rem; }
+.mine { display: grid; gap: 1rem; justify-items: start; }
+.mine h3, .tell h3 { font-size: 1.75rem; }
+.mine ul { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: 0.75rem; width: 100%; }
+.mine img { width: 100%; aspect-ratio: 1; object-fit: cover; }
+.tell { display: grid; gap: 1.25rem; justify-items: start; align-content: start; }
+.interest { display: grid; width: 100%; }
+.interest label { display: flex; align-items: center; gap: 0.875rem; min-height: 3.25rem; border-top: 1px solid var(--line); cursor: pointer; }
+.interest label:last-child { border-bottom: 1px solid var(--line); }
+.interest input { flex: none; width: 1.375rem; height: 1.375rem; margin: 0; accent-color: var(--action); }
+
+/* The account */
+.account { display: grid; gap: clamp(3rem, 6vw, 5rem); }
+.pair { display: grid; gap: 1.5rem 3rem; width: 100%; max-width: 56rem; }
+.notices { border-collapse: collapse; width: 100%; max-width: 46rem; }
+.notices :is(th, td) { padding: 0; font-weight: 400; text-align: start; border-bottom: 1px solid var(--line); }
+.notices thead :is(th, td) { padding-bottom: 0.5rem; color: var(--ink-soft); font-size: 0.9375rem; text-align: center; }
+.notices tbody th { padding-block: 0.875rem; padding-inline-end: 1rem; line-height: 1.45; }
+.notices tbody td { width: 4.5rem; }
+.notices tbody label { display: grid; place-items: center; min-height: 3.25rem; cursor: pointer; }
+.notices input { width: 1.375rem; height: 1.375rem; margin: 0; accent-color: var(--action); }
+.check { display: flex; gap: 0.875rem; align-items: start; cursor: pointer; }
+.check input { flex: none; width: 1.375rem; height: 1.375rem; margin: 0.125rem 0 0; accent-color: var(--action); }
+.check small { display: block; color: var(--ink-soft); font-size: 0.9375rem; }
+.sure { display: grid; gap: 1rem; max-width: 40rem; padding-inline-start: 1.25rem; border-inline-start: 1px solid var(--error); }
+.sure p:focus-visible { outline: 0; }
+.passkeys { display: grid; gap: 1rem; justify-items: start; width: 100%; }
+
+/* Fields and buttons */
+.field { display: grid; gap: 0.25rem; width: 100%; min-width: 0; }
+.field label { color: var(--ink-soft); font-size: 0.9375rem; }
+.field :is(input, select, textarea) { width: 100%; min-width: 0; min-height: 3rem; padding: 0.375rem 0; border: 0; border-bottom: 1px solid var(--ink-soft); border-radius: 0; background: transparent; font-size: 1.1875rem; line-height: 1.45; }
+.field select { background: var(--ground); }
+.field option { background: var(--ground); color: var(--ink); }
+.field textarea { field-sizing: content; min-height: 6rem; max-height: 30rem; resize: vertical; padding: 0.625rem 0.75rem; border: 1px solid var(--ink-soft); }
+.field ::placeholder { color: var(--ink-soft); opacity: 1; }
+.field :is(input, select, textarea):focus-visible { outline: 0; border-color: var(--ink); box-shadow: 0 1px 0 0 var(--ink); }
+.field textarea:focus-visible { box-shadow: 0 0 0 1px var(--ink); }
+.field [aria-invalid="true"] { border-color: var(--error); }
+.error { color: var(--error); font-size: 0.9375rem; }
+.second, .chooser { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 3rem; padding: 0.5rem 1.375rem; border: 1px solid currentColor; font-weight: 550; line-height: 1.25; text-align: center; cursor: pointer; transition: background-color var(--quick) ease, color var(--quick) ease; }
+:is(.second, .chooser):hover { background: var(--ink); color: var(--ground); }
+.chooser input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 0; }
+.chooser:focus-within { outline: 2px solid var(--ink); outline-offset: 4px; }
+.small { min-height: 2.75rem; color: var(--ink-soft); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.3em; }
+.small:hover { color: var(--ink); }
+.room button:disabled, .pass button:disabled, .chooser[data-disabled] { opacity: 0.55; cursor: progress; }
+
+@media (min-width: 48rem) {
+  .pair { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .passParts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3rem clamp(2.5rem, 6vw, 6rem); }
+}
+@media (min-width: 60rem) {
+  .part { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 1.5rem clamp(2rem, 4vw, 4rem); }
+  .part > h2 { grid-row: 1 / span 9; }
+  .part > :not(h2) { grid-column: 2; }
+  .chosen article { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: 1.5rem clamp(2rem, 4vw, 4rem); align-content: end; }
+  .chosen article .view { grid-row: 1 / span 2; margin-inline-end: 0; }
+  .chosen .brief { align-self: end; }
+  .chosen .brief:last-child { grid-row: 1 / span 2; }
+  .chosen .says { align-self: end; }
+  .view img { aspect-ratio: 3 / 2; }
+  .sale article { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 3rem; }
+}
+@media print { .pass { display: none; } }

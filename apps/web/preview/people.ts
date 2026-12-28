@@ -1,0 +1,268 @@
+import { applyClient, applyLead, applyStaff, buildPortal, clearDue, emptyCircle, englishOf, hashCode, heldHomes, isCode, isStaff, movedViewings, newCode, newId, NO_NOTICES, onlyFor, openHomes, openKey, portalFor, shortPortal, tell, translatePortal, tryKey, type Circle, type Library, type Person, type Portal } from "@ljuset/domain";
+import { ENTRANCE, OVERRIDES_IN_ENGLISH } from "@ljuset/domain/overrides";
+import type { Locale } from "@ljuset/i18n";
+import { ClientError, type ClientGateway } from "@/client/gateway";
+import type { KeyPage } from "@/client/KeyView";
+import { routesFor } from "@/lib/routes";
+import { StudioError, type StudioGateway } from "@/studio/gateway";
+import { hashOf } from "./hash";
+import { shrink, storeGateway, use, type Assets, type Db } from "./store";
+
+/** Whoever looks is always Adam. This is whose eyes he borrows: his own, a visitor's or one person's. */
+export const ADAM = "adam";
+export const VISITOR = "";
+const LINK_MINUTES = 15;
+const PIECE = 200_000;
+const VIEW = "ljuset.view.v1";
+declare const LINK_ADDRESS: string;
+
+const now = () => new Date().toISOString();
+/** The store refuses what JSON leaves out. */
+const plain = <T,>(value: T): T => JSON.parse(JSON.stringify(value));
+
+export interface Seen {
+  view: string;
+  circle: Circle;
+  /** Everything there is, in both languages, before anyone's rights are asked about. */
+  all?: Record<Locale, Portal>;
+  open: Set<string>;
+  /** How many voice messages have been fetched, so that a player finds its sound. */
+  sounds: number;
+}
+
+/**
+ * Everything about people in the private test link. The rules are the same as on the server, but here one owner plays
+ * every part, and nobody else can read or write a single row of it. That is why real clients have no place in it.
+ */
+export class LinkPeople {
+  #seen: Seen;
+  #listeners = new Set<() => void>();
+  #sounds = new Map<string, string>();
+  constructor(readonly db: Db) {
+    this.#seen = { view: ADAM, circle: emptyCircle(), open: new Set(), sounds: 0 };
+    try {
+      this.#seen.view = sessionStorage.getItem(VIEW) ?? ADAM;
+    } catch {
+      // Without a memory of its own, the page opens as Adam.
+    }
+  }
+  subscribe = (l: () => void) => {
+    this.#listeners.add(l);
+    return () => void this.#listeners.delete(l);
+  };
+  seen = () => this.#seen;
+  #tell() {
+    this.#seen = { ...this.#seen };
+    this.#listeners.forEach((l) => l());
+  }
+
+  async load() {
+    this.takeIn(await storeGateway(this.db).load());
+    await this.people();
+  }
+  takeIn(library: Library) {
+    const open = buildPortal(library, ENTRANCE);
+    const sv = { ...open, homes: [...open.homes, ...buildPortal(library, ENTRANCE, heldHomes(library)).homes] };
+    this.#seen = { ...this.#seen, open: new Set(open.homes.map((h) => h.id)), all: { sv, en: translatePortal(sv, englishOf(library, OVERRIDES_IN_ENGLISH)) } };
+    this.#tell();
+  }
+  async #read(): Promise<Circle> {
+    const snap = await this.db.doc("studio/clients").get();
+    const kept = snap.data()?.circle as Circle | undefined;
+    const adam: Person = { id: ADAM, name: "Adam Lindberg", language: "sv", state: "active", roles: ["owner"], homes: [], notices: NO_NOTICES, createdAt: now() };
+    return kept ? { ...emptyCircle(), ...kept } : { ...emptyCircle(), people: [adam] };
+  }
+  /** Reads what is there, works on it and writes it back. */
+  async change(work: (circle: Circle) => Circle): Promise<Circle> {
+    const before = await this.#read();
+    const after = work(clearDue(before, now()));
+    if (after !== before) await this.db.doc("studio/clients").set(plain({ circle: { ...after, messages: after.messages.slice(-200) } }));
+    this.#seen = { ...this.#seen, circle: after };
+    this.#tell();
+    void this.#fetchSounds(after);
+    return after;
+  }
+  people = () => this.change((c) => c);
+
+  look(view: string, quietly = false) {
+    this.#seen = { ...this.#seen, view };
+    try {
+      sessionStorage.setItem(VIEW, view);
+    } catch {
+      // It lasts as long as the page does.
+    }
+    if (!quietly) this.#tell();
+  }
+  /** The pages as the one whose eyes are borrowed would see them. */
+  portal(locale: Locale): Portal | undefined {
+    const { all, open, view, circle } = this.#seen;
+    if (!all) return undefined;
+    const homes = all[locale];
+    return view === VISITOR ? shortPortal({ ...homes, homes: homes.homes.filter((h) => open.has(h.id)) }) : portalFor(circle, circle.people.find((p) => p.id === view), homes, open, now());
+  }
+  who(): "none" | "client" | "staff" {
+    const { view, circle } = this.#seen;
+    if (view === VISITOR) return "none";
+    const person = circle.people.find((p) => p.id === view);
+    return view === ADAM || isStaff(person) ? "staff" : person ? "client" : "none";
+  }
+
+  /* ---- Voice messages: too large for one row, so they lie in several ---- */
+
+  async keepSound(sound: Blob): Promise<string> {
+    const text = await new Promise<string>((done, fail) => {
+      const reader = Object.assign(new FileReader(), { onload: () => done(String(reader.result)), onerror: () => fail(new StudioError("file")) });
+      reader.readAsDataURL(sound);
+    });
+    const id = newId();
+    const pieces = Math.ceil(text.length / PIECE);
+    if (pieces > 12) throw new StudioError("large");
+    for (let i = 0; i < pieces; i++) await this.db.doc(`studio/voice-${id}-${i}`).set({ of: pieces, piece: text.slice(i * PIECE, (i + 1) * PIECE) });
+    this.#sounds.set(id, URL.createObjectURL(sound));
+    return id;
+  }
+  async #fetchSounds(circle: Circle) {
+    const wanted = circle.rooms.flatMap((r) => r.homes.flatMap((h) => (h.voice && !this.#sounds.has(h.voice.file) ? [h.voice.file] : [])));
+    for (const id of wanted) {
+      this.#sounds.set(id, "");
+      const read = async (i: number) => (await this.db.doc(`studio/voice-${id}-${i}`).get()).data() as { of: number; piece: string } | undefined;
+      const first = await read(0).catch(() => undefined);
+      if (!first) continue;
+      const rest = await Promise.all(Array.from({ length: first.of - 1 }, (_, i) => read(i + 1)));
+      const text = first.piece + rest.map((r) => r?.piece ?? "").join("");
+      const [head = "", body = ""] = text.split(",");
+      const bytes = Uint8Array.from(atob(body), (c) => c.charCodeAt(0));
+      this.#sounds.set(id, URL.createObjectURL(new Blob([bytes], { type: /^data:([\w/]+)/.exec(head)?.[1] ?? "audio/webm" })));
+      this.#seen = { ...this.#seen, sounds: this.#seen.sounds + 1 };
+      this.#tell();
+    }
+  }
+
+  /** What stands behind a key, without using it up. */
+  async peek(code: string, locale: Locale): Promise<KeyPage> {
+    const { all, view } = this.#seen;
+    const hash = isCode(code) ? await hashCode(code) : "";
+    const circle = await this.people();
+    const key = circle.keys.find((k) => k.hash === hash);
+    const signedIn = this.who() === "client" ? view : undefined;
+    const door = tryKey(circle, key, now(), signedIn);
+    const homes = all?.[locale].homes ?? [];
+    const home = homes.find((h) => h.id === key?.listingId);
+    const seen = home ?? homes[0];
+    return {
+      code,
+      door,
+      kind: key?.kind,
+      ...(door === "open" ? { name: circle.people.find((p) => p.id === (key?.personId ?? signedIn))?.name, greeting: key?.greeting } : {}),
+      ...(seen ? { behind: { picture: seen.hero, focus: seen.heroFocus } } : {}),
+      ...(home ? { home: { slug: home.slug, address: home.address } } : {}),
+    };
+  }
+
+  client: ClientGateway = {
+    who: () => this.who(),
+    subscribe: this.subscribe,
+    me: async () => onlyFor(this.#seen.circle, this.#seen.view, now()),
+    send: async (command) => {
+      const { view, open } = this.#seen;
+      const circle = await this.change((c) => applyClient(c, view, command, (id) => open.has(id), now())).catch(() => Promise.reject(new ClientError("network")));
+      return onlyFor(circle, view, now());
+    },
+    addPicture: async (file) => {
+      const assets = await use<Assets>("assets");
+      if (!assets) throw new ClientError("network");
+      const { blob, width, height } = await shrink(file, false).catch(() => Promise.reject(new ClientError("file")));
+      const kept = await assets.upload(blob).catch(() => Promise.reject(new ClientError("network")));
+      return { file: kept.id, width, height };
+    },
+    file: (id) => this.#sounds.get(id) ?? `/_blob/${id}`,
+    sendForm: async (lead) => {
+      await this.change((c) => applyLead(c, lead, now()));
+      return "delivered";
+    },
+    askForLink: async (email) => {
+      const code = newCode();
+      const hash = await hashCode(code);
+      await this.change((c) => {
+        const found = c.people.filter((p) => p.state === "active" && p.email === email.toLowerCase());
+        const person = found.find((p) => p.roles.some((r) => r !== "viewing")) ?? found[0];
+        if (!person) return c;
+        const at = now();
+        const key = { id: newId(), kind: "signin" as const, hash, personId: person.id, createdAt: at, expiresAt: new Date(Date.now() + LINK_MINUTES * 60_000).toISOString() };
+        return tell({ ...c, keys: [...c.keys, key] }, person.id, "signin", at, { text: code });
+      });
+      return "sent";
+    },
+    useKey: async (code, guest) => {
+      const hash = isCode(code) ? await hashCode(code) : "";
+      const signedIn = this.who() === "client" ? this.#seen.view : undefined;
+      let result: Awaited<ReturnType<ClientGateway["useKey"]>> = { status: "unknown" };
+      await this.change((c) => {
+        const at = now();
+        const key = c.keys.find((k) => k.hash === hash);
+        const door = tryKey(c, key, at, signedIn);
+        if (!key || (door !== "open" && !(door === "ask-name" && guest))) {
+          result = { status: door };
+          return c;
+        }
+        const opened = openKey(c, key, at, signedIn, guest);
+        const people = opened.circle.people.map((p) => (p.id === opened.personId ? { ...p, seenAt: at } : p));
+        result = { status: "open", staff: isStaff(people.find((p) => p.id === opened.personId)) };
+        // The door is still swinging, so the page is told when it has opened.
+        this.look(opened.personId, true);
+        return { ...opened.circle, people };
+      });
+      return result;
+    },
+    exportAll: async () => {
+      const downloads = await use<{ save(file: { filename: string; data: string }): Promise<unknown> }>("downloads");
+      if (!downloads) throw new ClientError("network");
+      await downloads.save({ filename: "ljuset-hemma.json", data: JSON.stringify(onlyFor(this.#seen.circle, this.#seen.view, now()), null, 2) });
+    },
+    leave: async () => this.look(VISITOR, true),
+    removeAll: async () => {
+      const { view } = this.#seen;
+      await this.change((c) => clearDue({ ...c, people: c.people.map((p) => (p.id === view ? { ...p, state: "leaving", leavingAt: new Date(0).toISOString() } : p)) }, now()));
+      this.look(VISITOR, true);
+    },
+    go: (href) => {
+      this.#tell();
+      location.hash = hashOf(href);
+    },
+  };
+
+  studio(): StudioGateway {
+    const homes = storeGateway(this.db);
+    const { view, circle } = this.#seen;
+    const me = isStaff(circle.people.find((p) => p.id === view)) ? view : ADAM;
+    /** An assistant never sees a link that signs someone in. */
+    const fit = (c: Circle) => (me === ADAM ? c : { ...c, messages: c.messages.filter((m) => m.kind !== "signin") });
+    const lost = () => Promise.reject(new StudioError("network"));
+    return {
+      ...homes,
+      me,
+      load: async () => {
+        const library = await homes.load();
+        this.takeIn(library);
+        return library;
+      },
+      send: async (command) => {
+        const before = await homes.load();
+        const after = await homes.send(command);
+        this.takeIn(after);
+        const at = now();
+        await this.change((c) => movedViewings(openHomes(before), openHomes(after), c, at).reduce((all, m) => tell(all, m.personId, "viewing", at, { listingId: m.listingId }), c));
+        return after;
+      },
+      people: async () => fit(await this.people().catch(lost)),
+      act: async (command) => fit(await this.change((c) => applyStaff(c, command, me, now())).catch(lost)),
+      voice: (_client, sound) => this.keepSound(sound),
+      file: (id) => this.client.file(id),
+      keyUrl: (code, locale) => `${LINK_ADDRESS}${hashOf(routesFor(locale).open(code))}`,
+      tryKey: (code, locale) => {
+        this.look(VISITOR);
+        this.client.go(routesFor(locale).open(code));
+      },
+    };
+  }
+}

@@ -4,11 +4,12 @@ import { useStudioWords } from "@/studio/context";
 import { Studio } from "@/studio/Studio";
 import css from "@/studio/Studio.module.css";
 import { hashOf, nameOf, viewOf } from "./hash";
-import { isOwner, storeGateway, type Db } from "./store";
+import { ADAM, type LinkPeople } from "./people";
+import { isOwner, type Db } from "./store";
 import { useWords } from "@/lib/words";
 
 /** The Studio inside the test link. Whoever owns the link is let in without a key; nobody else can read its data. */
-export default function StudioDoor({ db, page }: { db: Db | null | undefined; page: string }) {
+export default function StudioDoor({ db, people, page }: { db: Db | null | undefined; people?: LinkPeople; page: string }) {
   const { t } = useStudioWords();
   const { locale } = useWords();
   const [open, setOpen] = useState<boolean>();
@@ -24,7 +25,12 @@ export default function StudioDoor({ db, page }: { db: Db | null | undefined; pa
     );
     return () => void (here = false);
   }, [db, tries]);
-  const gateway = useMemo(() => (db ? storeGateway(db) : undefined), [db]);
+  // The Studio is Adam's own, so he stops borrowing a client's eyes when he steps into it.
+  const staff = people?.who() === "staff";
+  useEffect(() => {
+    if (people && !staff) people.look(ADAM);
+  }, [people, staff]);
+  const gateway = useMemo(() => (staff ? people.studio() : undefined), [people, staff]);
   const href = useMemo(() => (view: string) => `${hashOf(locale === "en" ? "/en/studio" : "/studio")}${view ? `-${nameOf(view)}` : ""}`, [locale]);
 
   if (gateway && open) return <Studio gateway={gateway} view={viewOf(page)} href={href} here={routes.studio} />;

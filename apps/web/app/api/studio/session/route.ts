@@ -1,14 +1,21 @@
-import { closeSession, hasSession, openSession, studioExists } from "@/lib/studio-session";
+import { openWithStudioKey, sameSecret } from "@ljuset/server";
+import { answer, guard, no, readJson } from "@/lib/api";
+import { database } from "@/lib/server";
+import { caller, device, dropSession, keepSession, studioExists, studioKey } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
-export const GET = async () => Response.json({ exists: studioExists(), open: await hasSession() }, { headers: { "Cache-Control": "no-store" } });
 
-export async function POST(request: Request) {
-  const body = (await request.json().catch(() => ({}))) as { key?: unknown };
-  const result = await openSession(body.key);
-  return Response.json({ result }, { status: result === "open" ? 200 : result === "wait" ? 429 : 401 });
-}
+/** The first of the two things the Studio asks for. By itself it opens nothing but the question for the second. */
+export const POST = (request: Request) =>
+  guard(async () => {
+    if (!studioExists()) return no("closed", 404);
+    const { key } = (await readJson(request)) as { key?: unknown };
+    const result = await openWithStudioKey(database()!, typeof key === "string" && sameSecret(key, studioKey()!), await caller(), await device());
+    if (result.status !== "open") return answer({ result: result.status }, result.status === "wait" ? 429 : 401);
+    await keepSession(result.token, true);
+    return answer({ result: "open" });
+  });
 export async function DELETE() {
-  await closeSession();
+  await dropSession();
   return new Response(null, { status: 204 });
 }

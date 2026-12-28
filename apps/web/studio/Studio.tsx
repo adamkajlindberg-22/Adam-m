@@ -1,6 +1,6 @@
 "use client";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { records, tasksOf, type Draft, type Library, type StudioCommand } from "@ljuset/domain";
+import { clearDue, deskTasks, isOwner, records, staffMay, tasksOf, type Circle, type Draft, type Library, type StaffCommand, type StudioCommand } from "@ljuset/domain";
 import { AppearanceButton } from "@/components/Appearance";
 import { LanguageLink } from "@/components/LanguageLink";
 import Link from "next/link";
@@ -13,6 +13,15 @@ import { Homes } from "./Homes";
 import { Log } from "./Log";
 import { Profile } from "./Profile";
 import { Tasks } from "./Tasks";
+import { Client } from "./people/Client";
+import { Clients } from "./people/Clients";
+import { Invite } from "./people/Invite";
+import { More } from "./people/More";
+import { Outbox } from "./people/Outbox";
+import { Rules } from "./people/Rules";
+import { Security } from "./people/Security";
+import { ViewingMode } from "./people/ViewingMode";
+import { ViewingsDesk } from "./people/ViewingsDesk";
 import css from "./Studio.module.css";
 
 const Preview = lazy(() => import("./Preview"));
@@ -27,8 +36,9 @@ interface Props {
 }
 
 export function Studio({ gateway, view, href, here }: Props) {
-  const { t } = useStudioWords();
+  const { t, p } = useStudioWords();
   const { routes } = useWords();
+  const [circle, setCircle] = useState<Circle>();
   const [library, setLibrary] = useState<Library>();
   const [error, setError] = useState<StudioError["code"]>();
   const [said, setSaid] = useState("");
@@ -39,7 +49,9 @@ export function Studio({ gateway, view, href, here }: Props) {
   const load = useCallback(async () => {
     setError(undefined);
     try {
-      setLibrary(await gateway.load());
+      const [homes, people] = await Promise.all([gateway.load(), gateway.people()]);
+      setLibrary(homes);
+      setCircle(people);
     } catch (e) {
       setError(e instanceof StudioError && e.code !== "network" ? e.code : "load");
     }
@@ -68,8 +80,22 @@ export function Studio({ gateway, view, href, here }: Props) {
 
   const state = useMemo<StudioState | undefined>(
     () =>
-      library && {
+      library &&
+      circle && {
         library,
+        circle,
+        gateway,
+        me: circle.people.find((x) => x.id === gateway.me),
+        may: (part) => staffMay(circle.people.find((x) => x.id === gateway.me), part),
+        act: async (...commands: StaffCommand[]) =>
+          !!(await run(async () => {
+            for (const command of commands) setCircle(await gateway.act(command));
+            setSaid(t.saved);
+            return true;
+          })),
+        // Nothing is said when this fails: it is asked again in a moment.
+        refresh: () => gateway.people().then(setCircle, () => {}),
+        voice: (client, sound) => run(() => gateway.voice(client, sound)),
         drafts: drafts.current,
         busy,
         href,
@@ -94,7 +120,7 @@ export function Studio({ gateway, view, href, here }: Props) {
         },
         fetchNow: gateway.fetchNow && (async () => void (await run(async () => setLibrary(await gateway.fetchNow!())))),
       },
-    [library, busy, href, run, gateway, t],
+    [library, circle, busy, href, run, gateway, t],
   );
 
   useEffect(() => {
@@ -109,7 +135,7 @@ export function Studio({ gateway, view, href, here }: Props) {
   }, []);
 
   // "hem-<id>.pictures" is one home, opened at its pictures.
-  const [, kind = view, id = "", part] = /^(hem|visa)-([^.]+)(?:\.(\w+))?$/.exec(view) ?? [];
+  const [, kind = view, id = "", part] = /^(hem|visa|kund|visning)-([^.]+)(?:\.([\w-]+))?$/.exec(view) ?? [];
 
   /** A new view starts from its heading, for the eye and for a screen reader. */
   const shown = useRef(view);
@@ -125,14 +151,17 @@ export function Studio({ gateway, view, href, here }: Props) {
     } else main.current?.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true });
   }, [view, part, ready]);
 
-  const count = library ? tasksOf(library).length : 0;
+  const count = state ? (state.may("homes") ? tasksOf(state.library).length : 0) + deskOf(state).length : 0;
   const tabs = [
     ["", t.nav.tasks, count],
-    ["bostader", t.nav.homes, 0],
-    ["profil", t.nav.profile, 0],
-    ["hamtningar", t.nav.log, 0],
+    ...(!state || state.may("homes") ? ([["bostader", t.nav.homes, 0]] as const) : []),
+    ...(!state || state.may("clients") ? ([["kunder", p.nav.clients, 0]] as const) : []),
+    ...(!state || state.may("viewings") ? ([["visningar", p.nav.viewings, 0]] as const) : []),
+    ["mer", p.nav.more, 0],
   ] as const;
-  const current = kind === "hem" || kind === "ny" || kind === "fil" ? "bostader" : kind;
+  const under: Record<string, string> = { hem: "bostader", ny: "bostader", fil: "bostader", kund: "kunder", "bjud-in": "kunder", visning: "visningar", profil: "mer", hamtningar: "mer", utskick: "mer", regler: "mer", sakerhet: "mer" };
+  const current = under[kind] ?? kind;
+  const owner = isOwner(state?.me);
 
   if (state && kind === "visa") {
     return (
@@ -180,15 +209,28 @@ export function Studio({ gateway, view, href, here }: Props) {
         ) : (
           <StudioContext value={state}>
             {kind === "" && <Tasks />}
-            {kind === "bostader" && <Homes />}
-            {kind === "ny" && <HomeEditor key="ny" />}
-            {kind === "hem" && (records(state.library).some((r) => r.stored.listing.id === id) ? <HomeEditor key={view} id={id} part={part} /> : <Homes />)}
-            {kind === "fil" && <FileImport />}
-            {kind === "profil" && <Profile />}
-            {kind === "hamtningar" && <Log />}
+            {state.may("homes") && (
+              <>
+                {kind === "bostader" && <Homes />}
+                {kind === "ny" && <HomeEditor key="ny" />}
+                {kind === "hem" && (records(state.library).some((r) => r.stored.listing.id === id) ? <HomeEditor key={view} id={id} part={part} /> : <Homes />)}
+                {kind === "fil" && <FileImport />}
+                {kind === "profil" && <Profile />}
+                {kind === "hamtningar" && <Log />}
+              </>
+            )}
+            {kind === "kunder" && <Clients />}
+            {kind === "bjud-in" && <Invite />}
+            {kind === "kund" && (state.circle.people.some((x) => x.id === id) ? <Client key={id} id={id} /> : <Clients />)}
+            {kind === "visningar" && <ViewingsDesk />}
+            {kind === "visning" && <ViewingMode key={view} listingId={id} day={part ?? ""} />}
+            {kind === "mer" && <More />}
+            {kind === "utskick" && <Outbox />}
+            {kind === "regler" && owner && <Rules />}
+            {kind === "sakerhet" && <Security />}
           </StudioContext>
         )}
-        {state && gateway.leave && (
+        {state && gateway.leave && kind === "mer" && (
           <button type="button" className={css.leave} onClick={() => gateway.leave!().then(() => location.reload())}>
             {t.nav.leave}
           </button>
@@ -208,6 +250,12 @@ export function Studio({ gateway, view, href, here }: Props) {
     </div>
   );
 }
+
+/** What waits for Adam among the clients. An assistant is only told about what they may do something about. */
+export const deskOf = ({ circle, library, may, me }: Pick<StudioState, "circle" | "library" | "may" | "me">) => {
+  const draft = (id: string) => records(library).some((r) => r.stored.listing.id === id && r.state === "draft");
+  return deskTasks(clearDue(circle, new Date().toISOString()), new Date().toISOString(), draft).filter((x) => (x.kind === "follow-up" ? may("viewings") : x.kind === "preview-over" ? isOwner(me) : may("clients")));
+};
 
 /** The shape of the first view, so nothing jumps when the library arrives. */
 const Waiting = () => (

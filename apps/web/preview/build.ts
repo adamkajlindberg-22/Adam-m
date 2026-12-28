@@ -9,7 +9,7 @@ import { ENTRANCE, OVERRIDES_IN_ENGLISH } from "@ljuset/domain/overrides";
 import { texts } from "@ljuset/i18n";
 import { toParts } from "./parts";
 import { lightScript } from "../lib/light-script";
-import { buildPortal, englishOf, translatePortal, type Library, type Picture } from "@ljuset/domain";
+import { buildPortal, englishOf, shortPortal, translatePortal, type Library, type Picture } from "@ljuset/domain";
 
 const root = resolve(import.meta.dirname, "..");
 const out = join(root, "preview/dist");
@@ -33,8 +33,8 @@ await build({
   minify: true,
   target: ["chrome117", "safari17.4"],
   jsx: "automatic",
-  define: { "process.env.NEXT_PUBLIC_ASSET_BASE": '"./"', "process.env.NEXT_PUBLIC_PREVIEW": '"1"', "process.env.NODE_ENV": '"production"' },
-  alias: { "next/link": join(root, "preview/link.tsx"), "@": root },
+  define: { "process.env.NEXT_PUBLIC_ASSET_BASE": '"./"', "process.env.NEXT_PUBLIC_PREVIEW": '"1"', "process.env.NODE_ENV": '"production"', LINK_ADDRESS: JSON.stringify(process.env.LINK_ADDRESS ?? "") },
+  alias: { "next/link": join(root, "preview/link.tsx"), "next/navigation": join(root, "preview/navigation.ts"), "@": root },
   logLevel: "warning",
 });
 
@@ -70,7 +70,8 @@ const library: Library = { ...stored, media, documents: {} };
 const shown = buildPortal(library, ENTRANCE);
 for (const dir of ["fonts", "map", "vendor"]) await cp(join(root, "public", dir), join(out, dir), { recursive: true });
 const { say } = texts("sv");
-const both = { sv: shown, en: translatePortal(shown, englishOf(library, OVERRIDES_IN_ENGLISH)) };
+const short = shortPortal(shown);
+const both = { sv: short, en: translatePortal(short, englishOf(library, OVERRIDES_IN_ENGLISH)) };
 await writeFile(join(out, "portal.js"), `window.PORTAL=${JSON.stringify(both)}`);
 await writeFile(
   join(out, "index.html"),

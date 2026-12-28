@@ -1,6 +1,8 @@
 "use client";
 import { useId, useState, type ReactNode } from "react";
 import { editFact, factOf, factSpec, readFact, records, tasksOf, writeFact, type HomeRecord, type Task } from "@ljuset/domain";
+import { DeskItem, keyOfTask } from "./people/Desk";
+import { deskOf } from "./Studio";
 import { Thumb } from "./Thumb";
 import { useStudio, useStudioWords } from "./context";
 import { SourceLine } from "./Log";
@@ -8,15 +10,29 @@ import css from "./Studio.module.css";
 
 /** Everything only Adam can settle, home by home, with the answer right beside the question. */
 export function Tasks() {
-  const { library, href } = useStudio();
-  const { t } = useStudioWords();
-  const tasks = tasksOf(library);
+  const studio = useStudio();
+  const { library, href, may } = studio;
+  const { t, p } = useStudioWords();
+  const desk = deskOf(studio);
+  const tasks = may("homes") ? tasksOf(library) : [];
   const homes = records(library).filter((r) => tasks.some((x) => x.id === r.stored.listing.id));
   return (
     <>
-      <h1 tabIndex={-1}>{t.tasks.title(tasks.length)}</h1>
-      <SourceLine />
-      {tasks.length ? tasks.some((x) => x.kind === "question") && <p className="soft">{t.tasks.note}</p> : <p className="lead">{t.tasks.none}</p>}
+      <h1 tabIndex={-1}>{t.tasks.title(tasks.length + desk.length)}</h1>
+      {may("homes") && <SourceLine />}
+      {desk.length > 0 && (
+        <section className={css.people}>
+          <h2>{p.desk.title}</h2>
+          <ul className={css.here}>
+            {desk.map((x) => (
+              <li key={keyOfTask(x)}>
+                <DeskItem task={x} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {tasks.length + desk.length ? tasks.some((x) => x.kind === "question") && <p className="soft">{t.tasks.note}</p> : <p className="lead">{t.tasks.none}</p>}
       {homes.map((record) => {
         const { id, address } = record.stored.listing;
         return (

@@ -1,5 +1,5 @@
 import { readSource } from "@/lib/sync";
-import { sameSecret } from "@/lib/studio-session";
+import { sameSecret } from "@ljuset/server";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;

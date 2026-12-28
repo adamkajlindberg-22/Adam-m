@@ -1,4 +1,5 @@
-import { applyClient, applyStaff, dueToGo, emptyCircle, movedViewings, openHomes, same, tell, type Circle, type ClientCommand, type ClientRoom, type Library, type Message, type Person, type StaffCommand } from "@ljuset/domain";
+import { applyClient, applyStaff, dueToGo, emptyCircle, movedViewings, newId, openHomes, same, tell, type Circle, type ClientCommand, type ClientRoom, type Library, type Message, type Person, type StaffCommand } from "@ljuset/domain";
+import sharp from "sharp";
 import type { Db, Query } from "./db";
 import type { Files } from "./files";
 
@@ -206,4 +207,46 @@ export async function announceMoves(q: Query, before: Library, after: Library) {
   const at = now();
   const next = movedViewings(openHomes(before), openHomes(after), circle, at).reduce((c, m) => tell(c, m.personId, "viewing", at, { listingId: m.listingId }), circle);
   await saveCircle(q, circle, next);
+}
+
+/* ---- Files that belong to a person ---- */
+
+/** What a sound file from a phone or a browser begins with. Anything else is not taken in. */
+function soundType(b: Uint8Array): { type: string; end: string } | undefined {
+  const text = (from: number, to: number) => String.fromCharCode(...b.slice(from, to));
+  if (b[0] === 0x1a && b[1] === 0x45 && b[2] === 0xdf && b[3] === 0xa3) return { type: "audio/webm", end: "webm" };
+  if (text(4, 8) === "ftyp") return { type: "audio/mp4", end: "m4a" };
+  if (text(0, 4) === "OggS") return { type: "audio/ogg", end: "ogg" };
+  return undefined;
+}
+const keepFile = (q: Query, id: string, person: string, kind: "voice" | "picture", file: object) => q("insert into portal.person_files (id, user_id, kind, file) values ($1, $2, $3, $4::text::jsonb)", [id, person, kind, JSON.stringify(file)]);
+
+/** A spoken message from the Studio to one client. Gives back its name. */
+export async function addVoice(db: Db, files: Files, me: string, client: string, bytes: Uint8Array): Promise<string | undefined> {
+  const kind = soundType(bytes);
+  if (!kind) return undefined;
+  const id = newId();
+  const path = `private/${id}.${kind.end}`;
+  await db.as("portal_studio", async (q) => {
+    await keepFile(q, id, client, "voice", { path, type: kind.type });
+    await files.write(path, bytes);
+  }, me);
+  return id;
+}
+/** The client's own picture, upright, small enough for a page and without place or time. */
+export async function addOwnPicture(db: Db, files: Files, me: string, bytes: Uint8Array): Promise<{ file: string; width: number; height: number }> {
+  const { data, info } = await sharp(bytes, { limitInputPixels: 80e6 }).rotate().resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true }).webp({ quality: 74 }).toBuffer({ resolveWithObject: true });
+  const id = newId();
+  const path = `private/${id}.webp`;
+  await db.as("portal_person", async (q) => {
+    await keepFile(q, id, me, "picture", { path, type: "image/webp" });
+    await files.write(path, data);
+  }, me);
+  return { file: id, width: info.width, height: info.height };
+}
+export async function openPersonFile(db: Db, files: Files, id: string, me: string, staff: boolean) {
+  const ask = (role: "portal_person" | "portal_studio") => db.as(role, (q) => q<{ file: { path: string; type: string } }>("select file from portal.person_files where id = $1", [id]), me);
+  const [row] = (await ask("portal_person")).concat(staff ? await ask("portal_studio") : []);
+  const bytes = row && (await files.read(row.file.path));
+  return bytes && { bytes, type: row.file.type };
 }
