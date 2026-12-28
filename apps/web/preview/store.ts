@@ -22,6 +22,8 @@ export interface Assets {
 declare global {
   interface Window {
     claude?: { use(name: string): Promise<unknown> };
+    /** The way back to the overview, in the version that lies behind a lock on a page of its own. */
+    TRY_AT?: string;
   }
 }
 export const use = <T,>(name: string) => (window.claude ? window.claude.use(name).catch(() => null) : Promise.resolve(null)) as Promise<T | null>;

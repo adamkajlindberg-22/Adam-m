@@ -12,6 +12,7 @@
     "start": "next start",
     "typecheck": "next typegen && tsc --noEmit",
     "preview:build": "pnpm assets && tsx preview/build.ts",
+    "preview:pages": "tsx preview/pages/pack.ts",
     "e2e": "playwright test"
   },
   "dependencies": {

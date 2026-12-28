@@ -115,8 +115,16 @@ export class LinkPeople {
     const snap = await this.db.doc("studio/clients").get();
     const kept = snap.data()?.circle as Circle | undefined;
     const adam: Person = { id: ADAM, name: "Adam Lindberg", language: "sv", state: "active", roles: ["owner"], homes: [], notices: NO_NOTICES, createdAt: now() };
+    if (!kept && window.TRY_AT) return this.#made();
     // Someone kept before a kind of notice existed gets what a new client begins with.
     return kept ? { ...emptyCircle(), ...kept, people: kept.people.map((p) => ({ ...p, notices: noticesOf(p) })) } : { ...emptyCircle(), people: [adam] };
+  }
+  /** Where nobody else can write anything, the page begins with a made-up client who has something in every room. */
+  async #made(): Promise<Circle> {
+    const [{ demoCircle }, { TRY_CODES }] = await Promise.all([import("@ljuset/domain/demo"), import("@ljuset/domain/demo/codes")]);
+    const circle = plain(await demoCircle(this.#seen.all!.sv.homes, TRY_CODES));
+    await this.db.doc("studio/clients").set({ circle });
+    return circle;
   }
   /** Reads what is there, works on it and writes it back. */
   async change(work: (circle: Circle) => Circle): Promise<Circle> {

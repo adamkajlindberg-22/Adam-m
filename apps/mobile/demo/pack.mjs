@@ -69,7 +69,7 @@ try { history.replaceState(null, "", location.hash.startsWith("#/") ? location.h
 `,
 );
 if (framed) {
-  const codes = await readFile(resolve(import.meta.dirname, "../src/gateway/demo-codes.ts"), "utf8");
+  const codes = await readFile(resolve(import.meta.dirname, "../../../packages/domain/src/demo/codes.ts"), "utf8");
   const code = (name) => new RegExp(`${name}: "([a-z0-9]{26})"`).exec(codes)[1];
   await writeFile(join(to, "index.html"), (await readFile(resolve(import.meta.dirname, "frame.html"), "utf8")).replace('"KEY"', `"${code("key")}"`).replace('"VIEWING"', `"${code("viewing")}"`));
 }

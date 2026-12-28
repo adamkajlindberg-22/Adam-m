@@ -54,14 +54,22 @@ input:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 {
   // A phone that has just been picked up remembers nobody. How it looks and speaks is kept.
   const forget = () => { try { for (const k of Object.keys(localStorage)) if (/^app\.(?!settings)/.test(k)) localStorage.removeItem(k); } catch {} };
-  document.querySelector("fieldset").addEventListener("change", (e) => {
+  const hold = (code) => {
     forget();
     const next = document.createElement("iframe");
     next.title = "Appen";
     next.id = "app";
-    next.src = "./app.html" + (e.target.value ? "#/nyckel/" + e.target.value : "");
+    next.src = "./app.html" + (code ? "#/nyckel/" + code : "");
     document.getElementById("app").replaceWith(next);
-  });
+  };
+  document.querySelector("fieldset").addEventListener("change", (e) => hold(e.target.value));
+  // A link can say who is holding the phone, which is the only way to choose on a real one.
+  const asked = { "#kim": 1, "#visning": 2 }[location.hash];
+  if (asked) {
+    const box = document.querySelectorAll("fieldset input")[asked];
+    box.checked = true;
+    hold(box.value);
+  }
 }
 </script>
 </body>

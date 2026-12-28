@@ -9,6 +9,8 @@
     "./overrides": "./src/listings/overrides/index.ts",
     "./knowledge": "./src/knowledge/index.ts",
     "./areas": "./src/areas/index.ts",
+    "./demo": "./src/demo/circle.ts",
+    "./demo/codes": "./src/demo/codes.ts",
     "./texts": "./src/texts/index.ts"
   },
   "scripts": {
