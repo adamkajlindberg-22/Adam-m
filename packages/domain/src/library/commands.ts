@@ -1,4 +1,5 @@
 import { FACT_KEYS, FACTS, factSpec, withFacts, type FactKey, type FactValues } from "../listings/facts";
+import { TOPICS, type KnowledgeLayer } from "../knowledge/types";
 import type { Listing, ListingOverride, MediaItem } from "../listings/types";
 import { fail, flag, id, InputError, isRecord, list, map, number, object, oneOf, text, when, type Reader } from "./read";
 import { freeSlug, OWN, prune, type Library, type ProfileEdit, type StoredDocument, type StoredPicture } from "./library";
@@ -13,7 +14,9 @@ export type StudioCommand =
   | { do: "own"; id: string; facts: FactValues; edit: ListingOverride }
   | { do: "profile"; profile: ProfileEdit }
   | { do: "picture"; id: string; picture: StoredPicture }
-  | { do: "document"; id: string; document: StoredDocument };
+  | { do: "document"; id: string; document: StoredDocument }
+  /** Adam's own answers, rates and words about the areas. */
+  | { do: "guide"; guide: KnowledgeLayer };
 
 
 const slugOf = (text: string) =>
@@ -32,6 +35,8 @@ export function applyCommand(library: Library, command: StudioCommand, now: stri
       return { ...library, documents: { ...library.documents, [command.id]: command.document } };
     case "profile":
       return { ...library, profile: command.profile };
+    case "guide":
+      return { ...library, guide: command.guide };
     case "edit": {
       const known = library.stores.some((s) => s.listings.some((l) => l.listing.id === command.edit.id));
       if (!known) throw new InputError("edit.id");
@@ -134,6 +139,20 @@ const readProfile = object(
   ["set", "quotes"],
 );
 
+const both = object({ sv: words, en: words }, ["sv", "en"]);
+const asked = object({ sv: list(label, 20), en: list(label, 20) }, ["sv", "en"]);
+const link: Reader<string> = (v, p) => (typeof v === "string" && v.length <= 1000 && /^https:\/\/[^\s]+$/.test(v) ? v : fail(p));
+const readSource = object({ publisher: label, title: label, url: link, published: when, checkedAt: when }, ["publisher", "title", "url", "checkedAt"]);
+const readGuide: Reader<KnowledgeLayer> = object(
+  {
+    entries: list(object({ id, topic: oneOf(...TOPICS), title: both, answer: both, detail: both, questions: asked, source: readSource, more: list(readSource, 5), validFrom: when, checkEveryDays: number(1, 3650) }, ["id", "topic", "title", "answer", "detail", "questions", "checkEveryDays"]), 200),
+    hidden: list(id, 400),
+    rates: list(object({ key: id, value: number(-1e9, 1e10), unit: label, validFrom: when, validTo: when, source: readSource }, ["key", "value", "unit", "source"]), 200),
+    areas: map(both, 20),
+  },
+  ["entries", "hidden", "rates", "areas"],
+);
+
 /** Turns a request body into a command, or throws an InputError that names the field. */
 export function readCommand(body: unknown): StudioCommand {
   const input = isRecord(body) ? body : fail("body");
@@ -144,6 +163,8 @@ export function readCommand(body: unknown): StudioCommand {
       return { do: "own", id: id(input.id, "id"), facts: factValues(true)(input.facts, "facts"), edit: readEdit(input.edit, "edit") };
     case "profile":
       return { do: "profile", profile: readProfile(input.profile, "profile") };
+    case "guide":
+      return { do: "guide", guide: readGuide(input.guide, "guide") };
     // A picture or a document comes as a file and gets its sizes from the server, never as a command from outside.
     default:
       return fail("do");

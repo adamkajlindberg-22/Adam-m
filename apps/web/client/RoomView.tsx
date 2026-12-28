@@ -11,6 +11,7 @@ import { Photo } from "@/components/Photo";
 import { routes as base } from "@/lib/routes";
 import { useMe } from "./me";
 import { VoicePlayer } from "./Voice";
+import { Wishes } from "./Wishes";
 import { useClientWords } from "./words";
 import css from "./Client.module.css";
 
@@ -120,6 +121,8 @@ export function RoomView({ portal, now }: { portal: Cards; now: string }) {
             <p className="soft">{t.room.viewingsNone}</p>
           )}
         </section>
+
+        {person.roles.some((r) => r !== "seller") && <Wishes homes={portal.homes} />}
 
         <Questions homes={portal.homes} />
 

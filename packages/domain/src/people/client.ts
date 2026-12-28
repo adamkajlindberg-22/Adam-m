@@ -1,9 +1,10 @@
 import { fail, flag, id, InputError, isRecord, list, number, object, oneOf, text, type Reader } from "../library/read";
+import { AREA_KEYS } from "../areas/near";
 import type { Lead } from "../leads/gateway";
 import { newId } from "./code";
 import { mayReadHome } from "./rights";
 import { isPhone, KEY_HOURS_AFTER_USE, newPerson, NO_NOTICES, readChecks, readEmail, readFile, readPhone } from "./staff";
-import { CHANNELS, NOTICES, type Circle, type ClientQuestion, type Diary, type Feedback, type Key, type Notices, type Person, type SellerConsent, type Visit } from "./types";
+import { CHANNELS, NOTICES, type Circle, type ClientQuestion, type Diary, type Feedback, type Key, type Notices, type Person, type Plan, type SellerConsent, type TalkTurn, type Visit, type Wish } from "./types";
 
 /** All that a signed-in client can do. Everything is about themselves, and the database holds them to that. */
 export type ClientCommand =
@@ -11,7 +12,14 @@ export type ClientCommand =
   | { do: "sign-up"; id: string; listingId: string; viewingId: string; start?: string }
   | { do: "cancel"; visitId: string }
   | { do: "feedback"; visitId: string; interest: Feedback["interest"]; text?: string }
-  | { do: "ask"; id: string; listingId?: string; kind: ClientQuestion["kind"]; text: string }
+  /** With `talkId` the talk with the concierge goes along, and Adam can read it from then on. */
+  | { do: "ask"; id: string; listingId?: string; kind: ClientQuestion["kind"]; text: string; talkId?: string }
+  | { do: "wish"; wish: Omit<Wish, "personId" | "createdAt"> }
+  | { do: "drop-wish"; id: string }
+  | { do: "plan"; plan: Omit<Plan, "id"> }
+  | { do: "ai"; yes: boolean }
+  /** One talk, or all of them. */
+  | { do: "forget-talk"; id?: string }
   | { do: "settings"; name: string; email?: string; phone?: string; language: Person["language"]; notices: Notices; marketing: boolean }
   | { do: "consent"; id: string; listingId: string; says: SellerConsent["says"]; name: string; text: string; version: string };
 
@@ -48,8 +56,26 @@ export function applyClient(circle: Circle, me: string, command: ClientCommand, 
       if (!visit.checkedInAt) fail("visitId");
       return { ...circle, feedback: put(circle.feedback, { id: visit.id, personId: me, interest: command.interest, ...(command.text?.trim() ? { text: command.text } : {}), at: now }) };
     }
-    case "ask":
-      return { ...circle, questions: [...circle.questions, { id: command.id, personId: me, ...(command.listingId ? { listingId: command.listingId } : {}), kind: command.kind, text: command.text, at: now }] };
+    case "ask": {
+      const talks = command.talkId ? circle.talks.map((t) => (t.id === command.talkId && t.personId === me ? { ...t, sharedAt: now } : t)) : circle.talks;
+      return { ...circle, talks, questions: [...circle.questions, { id: command.id, personId: me, ...(command.listingId ? { listingId: command.listingId } : {}), kind: command.kind, text: command.text, at: now }] };
+    }
+    case "wish": {
+      const old = circle.wishes.find((w) => w.id === command.wish.id);
+      if (old && old.personId !== me) fail("wish.id");
+      if (!old && circle.wishes.length >= MOST_WISHES) fail("wish");
+      return { ...circle, wishes: put(circle.wishes, { ...command.wish, personId: me, createdAt: old?.createdAt ?? now }) };
+    }
+    case "drop-wish":
+      return { ...circle, wishes: circle.wishes.filter((w) => !(w.id === command.id && w.personId === me)) };
+    case "plan":
+      return { ...circle, plans: put(circle.plans, { ...command.plan, id: me }) };
+    case "ai": {
+      const { aiAt: _a, ...rest } = person;
+      return { ...circle, people: put(circle.people, command.yes ? { ...rest, aiAt: person.aiAt ?? now } : rest) };
+    }
+    case "forget-talk":
+      return { ...circle, talks: circle.talks.filter((t) => t.personId !== me || (command.id !== undefined && t.id !== command.id)) };
     case "settings": {
       const { do: _d, marketing, ...told } = command;
       const { email: _e, phone: _p, marketingAt, ...rest } = person;
@@ -61,6 +87,15 @@ export function applyClient(circle: Circle, me: string, command: ClientCommand, 
       return { ...circle, consents: [...circle.consents, { ...answer, personId: me, how: "portal", at: now }] };
     }
   }
+}
+
+export const MOST_WISHES = 10;
+/** Puts one more turn in a talk, or begins one. Only the portal's own code calls this, never a request from outside. */
+export function addTurn(circle: Circle, me: string, talkId: string, turn: TalkTurn): Circle {
+  const old = circle.talks.find((t) => t.id === talkId);
+  if (old && old.personId !== me) return fail("talkId");
+  const listingId = old?.listingId ?? turn.answer.listingId;
+  return { ...circle, talks: put(circle.talks, { id: talkId, personId: me, ...(listingId ? { listingId } : {}), startedAt: old?.startedAt ?? turn.at, ...(old?.sharedAt ? { sharedAt: old.sharedAt } : {}), turns: [...(old?.turns ?? []), turn] }) };
 }
 
 export type Door = "open" | "ask-name" | "unknown" | "spent" | "expired" | "paused";
@@ -127,7 +162,12 @@ const COMMANDS: { [K in ClientCommand["do"]]: Reader<unknown> } = {
   "sign-up": object({ do: label, id, listingId: id, viewingId: label, start: label }, ["id", "listingId", "viewingId"]),
   cancel: object({ do: label, visitId: id }, ["visitId"]),
   feedback: object({ do: label, visitId: id, interest: oneOf("yes", "maybe", "no"), text: text(4000) }, ["visitId", "interest"]),
-  ask: object({ do: label, id, listingId: id, kind: oneOf("question", "viewing"), text: filled(4000) }, ["id", "kind", "text"]),
+  ask: object({ do: label, id, listingId: id, kind: oneOf("question", "viewing"), text: filled(4000), talkId: id }, ["id", "kind", "text"]),
+  wish: object({ do: label, wish: object({ id, areas: list(oneOf(...AREA_KEYS), 5), rooms: number(1, 20), livingArea: number(1, 1000), price: number(1, 1e9), fee: number(1, 1e6), elevator: flag, outdoor: flag }, ["id", "areas"]) }, ["wish"]),
+  "drop-wish": object({ do: label, id }, ["id"]),
+  plan: object({ do: label, plan: object({ saved: list(id, 60), numbers: object({ down: number(0, 1e9), interest: number(0, 30), buyers: number(1, 4) }, []), places: list(object({ name: filled(80), lat: number(-90, 90), lng: number(-180, 180) }, ["name", "lat", "lng"]), 5) }, ["saved", "places"]) }, ["plan"]),
+  ai: object({ do: label, yes: flag }, ["yes"]),
+  "forget-talk": object({ do: label, id }, []),
   settings: object({ do: label, name: filled(120), email: readEmail, phone: readPhone, language: oneOf("sv", "en"), notices: object(Object.fromEntries(NOTICES.map((n) => [n, channels])) as Record<keyof Notices, typeof channels>, [...NOTICES]), marketing: flag }, ["name", "language", "notices", "marketing"]),
   consent: object({ do: label, id, listingId: id, says: oneOf("yes", "no"), name: filled(120), text: text(4000), version: label }, ["id", "listingId", "says", "name", "text", "version"]),
 };

@@ -2,12 +2,14 @@
 import Link from "next/link";
 import type { AgentView } from "@ljuset/domain";
 import { chooseKind } from "@/lib/lead-kind";
+import { knowledgeTexts } from "@ljuset/i18n/knowledge";
 import { useWords } from "@/lib/words";
 import { AppearanceChoice } from "./Appearance";
 import css from "./Footer.module.css";
 
 export function Footer({ agent, syncedAt }: { agent?: AgentView; syncedAt?: string }) {
-  const { say, format, routes } = useWords();
+  const { say, format, routes, locale } = useWords();
+  const know = knowledgeTexts(locale).nav;
   return (
     <footer className={css.footer} data-light="night">
       <div className={css.top}>
@@ -29,6 +31,9 @@ export function Footer({ agent, syncedAt }: { agent?: AgentView; syncedAt?: stri
         </address>
         <nav aria-label={say.nav.footer}>
           <Link href={routes.homes}>{say.nav.homes}</Link>
+          <Link href={routes.areas}>{know.areas}</Link>
+          <Link href={routes.calculators}>{know.calculators}</Link>
+          <Link href={routes.ask}>{know.ask}</Link>
           <Link href={routes.agent}>{say.nav.agent}</Link>
           <Link href={routes.saved}>{say.nav.saved}</Link>
           <Link href={routes.key} onClick={() => chooseKind("valuation")}>

@@ -27,9 +27,9 @@ const run = (role: Role, text: string) => db.as(role, (q) => q(text), role === "
 const refused = (role: Role, text: string) => expect(run(role, text), `${role}: ${text}`).rejects.toThrow(/permission denied|row-level security/);
 const touchesNothing = async (role: Role, text: string) => expect(await run(role, `${text} returning 1`), `${role}: ${text}`).toEqual([]);
 
-const inner = ["stores", "listings", "listing_overrides", "profile", "media", "documents", "translations", "sync_runs", "audit_log"];
+const inner = ["stores", "listings", "listing_overrides", "profile", "media", "documents", "translations", "sync_runs", "audit_log", "guide", "knowledge_sources", "document_reads", "document_pages"];
 /** The tables of stage 3. `people.test.ts` tries to get at every one of them from the wrong side. */
-const PEOPLE_TABLES = ["applications", "attempts", "attendances", "challenges", "client_cards", "diaries", "document_access", "feedback", "invitations", "memberships", "messages", "observations", "passkeys", "person_files", "previews", "published_homes", "questions", "roles", "room_homes", "rooms", "second_factors", "seller_consents", "sessions", "settings", "users"];
+const PEOPLE_TABLES = ["applications", "attempts", "attendances", "challenges", "client_cards", "diaries", "document_access", "feedback", "invitations", "memberships", "messages", "observations", "passkeys", "person_files", "previews", "published_homes", "questions", "roles", "room_homes", "rooms", "second_factors", "seller_consents", "sessions", "settings", "users", "conversations", "conversation_turns", "saved_searches", "plans", "ai_usage"];
 
 describe("the database", () => {
   it("has row level security on every table, and none that this test has missed", async () => {

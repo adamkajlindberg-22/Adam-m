@@ -12,7 +12,8 @@
     "test": "vitest run",
     "typecheck": "pnpm -r --parallel typecheck",
     "e2e": "pnpm --filter @ljuset/web e2e",
-    "portal": "pnpm --filter @ljuset/server portal"
+    "portal": "pnpm --filter @ljuset/server portal",
+    "quality": "pnpm --filter @ljuset/server quality"
   },
   "devDependencies": {
     "typescript": "7.1.2",

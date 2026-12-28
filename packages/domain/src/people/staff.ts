@@ -32,7 +32,7 @@ export type StaffCommand =
   | { do: "preview"; preview: Omit<Preview, "from" | "consentId" | "stoppedAt"> }
   | { do: "stop-preview"; id: string };
 
-export const NO_NOTICES: Person["notices"] = { room: [], answer: [], viewing: [], preview: [] };
+export const NO_NOTICES: Person["notices"] = { room: [], answer: [], viewing: [], preview: [], match: [] };
 const DAY = 86_400_000;
 const later = (now: string, ms: number) => new Date(Date.parse(now) + ms).toISOString();
 
@@ -42,7 +42,7 @@ const find = <T extends { id: string }>(all: T[], wanted: string, path: string):
 export function newPerson(personId: string, contact: Contact, role: Exclude<Role, "owner">, now: string): Person {
   // Whoever left an e-mail address or a number asked to be reached there about the homes. Marketing is something else.
   const by = contact.email ? (["email"] as const) : contact.phone ? (["sms"] as const) : [];
-  return { id: personId, ...contact, state: "active", roles: [role], homes: [], notices: { room: [...by], answer: [...by], viewing: [...by], preview: role === "member" ? [...by] : [] }, createdAt: now };
+  return { id: personId, ...contact, state: "active", roles: [role], homes: [], notices: { room: [...by], answer: [...by], viewing: [...by], preview: role === "member" ? [...by] : [], match: [...by] }, createdAt: now };
 }
 
 /** Leaves a message in the way the client has chosen. No choice, no message. */
@@ -204,6 +204,9 @@ export function forget(circle: Circle, personId: string): Circle {
     observations: circle.observations.filter((o) => !visits.has(o.id)),
     questions: not(circle.questions),
     messages: not(circle.messages),
+    talks: not(circle.talks),
+    wishes: not(circle.wishes),
+    plans: circle.plans.filter((p) => p.id !== personId),
     consents: circle.consents.map(({ personId: who, ...c }) => (who && who !== personId ? { ...c, personId: who } : c)),
     previews: circle.previews.map((p) => ({ ...p, chosen: p.chosen.filter((c) => c !== personId) })),
   };
@@ -267,7 +270,7 @@ const COMMANDS: { [K in StaffCommand["do"]]: Reader<unknown> } = {
   "follow-up": object({ do: label, visitId: id, text: words }, ["visitId"]),
   answer: object({ do: label, id, text: filled(4000) }, ["id", "text"]),
   application: object({ do: label, id, handled: (v, p) => (typeof v === "boolean" ? v : fail(p)) }, ["id", "handled"]),
-  rules: object({ do: label, rules: object({ approvedAt: when, preview: object({ days: number(1, 60) }, ["days"]), keep: object({ viewing: months, client: months, application: months }, []) }, []) }, ["rules"]),
+  rules: object({ do: label, rules: object({ approvedAt: when, preview: object({ days: number(1, 60) }, ["days"]), keep: object({ viewing: months, client: months, application: months }, []), ai: object({ monthly: number(0, 1e6) }, ["monthly"]) }, []) }, ["rules"]),
   consent: object({ do: label, consent: object({ id, listingId: id, name: filled(120), says: oneOf("yes", "no"), how: label, text: words, version: label, at: when }, ["id", "listingId", "name", "says", "text", "version", "at"]) }, ["consent"]),
   preview: object({ do: label, preview: object({ id, listingId: id, until: when, chosen: list(id, 200) }, ["id", "listingId", "until", "chosen"]) }, ["preview"]),
   "stop-preview": object({ do: label, id }, ["id"]),

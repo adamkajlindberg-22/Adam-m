@@ -7,14 +7,22 @@
   },
   "scripts": {
     "portal": "tsx src/cli.ts",
+    "quality": "tsx src/quality.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "1.25.0",
+    "@ljuset/concierge": "workspace:*",
     "@ljuset/domain": "workspace:*",
+    "@ljuset/i18n": "workspace:*",
+    "@napi-rs/canvas": "1.2.1",
     "@simplewebauthn/server": "14.2.1",
+    "@tesseract.js-data/swe": "1.0.0",
     "pdf-lib": "1.17.1",
     "postgres": "4.4.0",
-    "sharp": "0.35.6"
+    "sharp": "0.35.6",
+    "tesseract.js": "7.0.0",
+    "unpdf": "3.1.0"
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.6.4",

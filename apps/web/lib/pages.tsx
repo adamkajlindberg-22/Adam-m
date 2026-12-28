@@ -11,7 +11,14 @@ import { HomesView } from "@/views/HomesView";
 import { HomeView } from "@/views/HomeView";
 import { StudioGate } from "@/studio/Gate";
 import { SavedView } from "@/views/SavedView";
-import { cardsOf } from "@ljuset/domain";
+import { AreasView, type AreaFigures } from "@/views/AreasView";
+import { AreaView } from "@/views/AreaView";
+import { AskView } from "@/views/ask/AskView";
+import { CalculatorsView } from "@/views/CalculatorsView";
+import { cardsOf, lendingRulesOn, saleRulesOn } from "@ljuset/domain";
+import { AREA_FACTS, COUNTRY, isCompulsory, knownPlaces, PLACE_SOURCE, SCHOOL_SOURCE } from "@ljuset/domain/areas";
+import { knowledgeTexts } from "@ljuset/i18n/knowledge";
+import { AREA_IDS, AREAS, type AreaId } from "./areas";
 import { factorsOf, openOwn, peekKey, worksHere } from "@ljuset/server";
 import { clientTexts } from "@ljuset/i18n/client";
 import { AccountView } from "@/client/AccountView";
@@ -28,6 +35,9 @@ import { currentSession, hasAccounts, staffSession, studioExists } from "./sessi
 import { database } from "./server";
 import { Words } from "./words";
 
+interface AreaProps {
+  params: Promise<{ area: string }>;
+}
 interface SlugProps {
   params: Promise<{ slug: string }>;
 }
@@ -41,6 +51,8 @@ export function pagesFor(locale: Locale) {
   const { say } = texts(locale);
   const words = clientTexts(locale);
   const routes = routesFor(locale);
+  const know = knowledgeTexts(locale);
+  const today = () => new Date().toISOString().slice(0, 10);
   /** Whoever is signed in as a client, with everything the portal has about them. */
   const mine = async () => {
     const session = await currentSession().catch(() => undefined);
@@ -91,7 +103,39 @@ export function pagesFor(locale: Locale) {
     },
     start: { Page: async () => <EntranceView portal={cardsOf(await getPortal(locale))} /> },
     homes: { metadata: { title: say.homes.title } satisfies Metadata, Page: async () => <HomesView portal={cardsOf(await getPortalForMe(locale))} /> },
-    saved: { metadata: { title: say.saved.title } satisfies Metadata, Page: async () => <SavedView portal={cardsOf(await getPortalForMe(locale))} /> },
+    saved: {
+      metadata: { title: know.compare.title } satisfies Metadata,
+      Page: async () => {
+        const portal = await getPortalForMe(locale);
+        return <SavedView portal={cardsOf(portal)} rules={lendingRulesOn(today(), portal.guide?.rates)} known={knownPlaces()} />;
+      },
+    },
+    calculators: {
+      metadata: { title: know.buy.title, description: know.buy.text } satisfies Metadata,
+      Page: async () => {
+        const portal = await getPortalForMe(locale);
+        return <CalculatorsView portal={cardsOf(portal)} lending={lendingRulesOn(today(), portal.guide?.rates)} sale={saleRulesOn(today(), portal.guide?.rates)} />;
+      },
+    },
+    areas: {
+      metadata: { title: know.areas.title, description: know.areas.text } satisfies Metadata,
+      Page: async () => <AreasView portal={cardsOf(await getPortal(locale))} figures={Object.fromEntries(AREA_IDS.map((id) => [id, AREA_FACTS[id].metrics])) as AreaFigures} />,
+    },
+    area: {
+      generateMetadata: async ({ params }: AreaProps): Promise<Metadata> => {
+        const { area } = await params;
+        return area in AREAS ? { title: say.agentPage.areaNames[area as AreaId] } : {};
+      },
+      Page: async ({ params }: AreaProps) => {
+        const { area } = await params;
+        if (!Object.hasOwn(AREAS, area)) notFound();
+        const id = area as AreaId;
+        const portal = await getPortal(locale);
+        const facts = AREA_FACTS[id];
+        return <AreaView portal={cardsOf(portal)} page={{ id, facts: { ...facts, schools: facts.schools.filter(isCompulsory) }, country: COUNTRY, schoolSource: SCHOOL_SOURCE, placeSource: PLACE_SOURCE, words: portal.guide?.areas[id]?.[locale] }} />;
+      },
+    },
+    ask: { metadata: { title: know.nav.ask } satisfies Metadata, Page: async () => <AskView portal={cardsOf(await getPortalForMe(locale))} /> },
     agent: { metadata: { title: say.agent } satisfies Metadata, Page: async () => <AgentPage portal={cardsOf(await getPortal(locale))} /> },
     studio: {
       metadata: { title: studioTexts(locale).title } satisfies Metadata,
@@ -111,9 +155,9 @@ export function pagesFor(locale: Locale) {
       Page: async ({ params }: SlugProps) => {
         const { home, next } = await findHome(params);
         if (!home) notFound();
-        const { agent, syncedAt } = await getPortalForMe(locale);
+        const { agent, syncedAt, guide } = await getPortalForMe(locale);
         const circle = await mine();
-        const page = <HomeView home={home} next={next && { slug: next.slug, address: next.address, hero: next.hero, heroFocus: next.heroFocus }} agent={agent} syncedAt={syncedAt} now={new Date().toISOString()} />;
+        const page = <HomeView home={home} next={next && { slug: next.slug, address: next.address, hero: next.hero, heroFocus: next.heroFocus }} agent={agent} syncedAt={syncedAt} now={new Date().toISOString()} rates={guide?.rates} />;
         return circle ? <Me initial={circle}>{page}</Me> : page;
       },
     },

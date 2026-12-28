@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import { CHANNELS, isPhone, NOTICES, type AgentView, type Notices } from "@ljuset/domain";
+import { knowledgeTexts } from "@ljuset/i18n/knowledge";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { localize, routes as base } from "@/lib/routes";
@@ -130,6 +131,8 @@ export function AccountView({ agent, syncedAt }: { agent?: AgentView; syncedAt?:
           )}
         </form>
 
+        <Talks />
+
         <section className={css.part}>
           <h2>{words.ways}</h2>
           {gateway.passkeys ? <Ways passkeys={gateway.passkeys} /> : <p className="soft">{words.linkOnly}</p>}
@@ -158,6 +161,55 @@ export function AccountView({ agent, syncedAt }: { agent?: AgentView; syncedAt?:
       </main>
       <Footer agent={agent} syncedAt={syncedAt} />
     </>
+  );
+}
+
+/** Whether an AI may read the questions, and the talks so far. */
+function Talks() {
+  const { locale, routes } = useClientWords();
+  const k = knowledgeTexts(locale).ask;
+  const { person, circle, send, busy } = useMe();
+  const [sure, setSure] = useState(false);
+  const [gone, setGone] = useState(false);
+  return (
+    <section className={css.part}>
+      <h2>{k.account}</h2>
+      <label className={css.check}>
+        <input type="checkbox" checked={!!person?.aiAt} disabled={busy} onChange={(e) => send({ do: "ai", yes: e.target.checked })} />
+        <span>
+          {k.consent.on} <small>{k.consent.text}</small>
+        </span>
+      </label>
+      <p className="soft">{k.consent.onText}</p>
+      {circle.talks.length > 0 ? (
+        <>
+          <p>
+            {k.accountText}{" "}
+            <Link href={routes.ask} className="quiet">
+              {k.talk.old}
+            </Link>
+          </p>
+          {sure ? (
+            <div className={css.sure}>
+              <p role="alert">{k.talk.sure}</p>
+              <p className={css.acts}>
+                <button type="button" className={css.second} disabled={busy} onClick={async () => (await send({ do: "forget-talk" })) && (setGone(true), setSure(false))}>
+                  {k.talk.yes}
+                </button>
+                <button type="button" className={css.small} onClick={() => setSure(false)}>
+                  {k.talk.no}
+                </button>
+              </p>
+            </div>
+          ) : (
+            <button type="button" className={css.small} onClick={() => setSure(true)}>
+              {k.removeAll}
+            </button>
+          )}
+        </>
+      ) : null}
+      <p role="status">{gone && !circle.talks.length ? k.removedAll : ""}</p>
+    </section>
   );
 }
 

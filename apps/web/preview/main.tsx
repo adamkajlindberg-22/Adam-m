@@ -16,7 +16,7 @@ import { EntranceView } from "@/views/EntranceView";
 import { HomesView } from "@/views/HomesView";
 import { HomeView } from "@/views/HomeView";
 import { Message } from "@/views/Message";
-import { SavedView } from "@/views/SavedView";
+import { AREAS } from "@/lib/areas";
 import "@/app/globals.css";
 import { hashOf, isStudio, parseHash } from "./hash";
 import Link from "./link";
@@ -27,6 +27,8 @@ import type { Shown } from "./parts";
 import { database, isOwner, type Db } from "./store";
 
 const StudioDoor = lazy(() => import("./StudioDoor"));
+const Know = lazy(() => import("./Know"));
+const knows = (page: string) => ["fraga", "kalkyler", "sparade", "omraden"].includes(page) || Object.hasOwn(AREAS, page);
 
 declare global {
   interface Window {
@@ -49,6 +51,8 @@ const guestGateway: ClientGateway = {
   leave: shut,
   removeAll: shut,
   file: () => "",
+  askState: async () => "off",
+  ask: shut,
   go: (href) => void (location.hash = hashOf(href)),
 };
 document.head.append(Object.assign(document.createElement("style"), { textContent: fontCss + themeCss() }));
@@ -123,7 +127,7 @@ function Owned({ people, ...rest }: { people: LinkPeople; page: string; section?
 
 function Pages({ portal, db, people, asking, page, section, onHash }: { portal: Portal; db: Db | null | undefined; people?: LinkPeople; asking?: boolean; page: string; section?: string; onHash: (hash: string) => void }) {
   const { who } = useMe();
-  const { say, routes } = useWords();
+  const { say, routes, locale } = useWords();
   const places = useRef(new Map<string, number>());
   /** A click opens a page from the top; Back returns to where one was. */
   const clicked = useRef(false);
@@ -169,11 +173,17 @@ function Pages({ portal, db, people, asking, page, section, onHash }: { portal: 
     );
   }
   if (home >= 0) {
-    return <HomeView key={page} home={portal.homes[home]!} next={portal.homes[(home + 1) % portal.homes.length]} agent={portal.agent} syncedAt={portal.syncedAt} now={now} />;
+    return <HomeView key={page} home={portal.homes[home]!} next={portal.homes[(home + 1) % portal.homes.length]} agent={portal.agent} syncedAt={portal.syncedAt} now={now} rates={portal.guide?.rates} />;
   }
   if (page === "start" || page === "nyckeln") return <EntranceView portal={cards} />;
   if (page === "bostader") return <HomesView portal={cards} />;
-  if (page === "sparade") return <SavedView portal={cards} />;
+  if (knows(page)) {
+    return (
+      <Suspense fallback={<main id="innehall" className={css.asking} aria-busy="true" />}>
+        <Know page={page} portal={cards} guide={portal.guide} locale={locale} />
+      </Suspense>
+    );
+  }
   if (page === "adam") return <AgentPage portal={cards} />;
   if (asking && !people && (page.startsWith("nyckel-") || page === "mitt-rum" || page === "konto")) return <main id="innehall" className={css.asking} aria-busy="true" data-light="night" />;
   if (page.startsWith("nyckel-")) return people ? <LinkKey key={page} people={people} code={page.slice(7)} /> : <KeyView page={{ code: "", door: "unknown" }} />;

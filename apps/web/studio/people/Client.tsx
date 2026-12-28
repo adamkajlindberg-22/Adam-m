@@ -1,6 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
-import { EMAIL, hashCode, isOwner, isPhone, KEY_DAYS, keyState, newCode, newId, sameContact, STAFF_PARTS, zonedTime, type ClientCard, type ClientRoom, type HomeLink, type Person, type Role } from "@ljuset/domain";
+import { EMAIL, hashCode, isOwner, isPhone, KEY_DAYS, keyState, newCode, newId, sameContact, STAFF_PARTS, zonedTime, type ClientCard, type ClientQuestion, type ClientRoom, type HomeLink, type Person, type Role } from "@ljuset/domain";
 import { useStudio, useStudioWords } from "../context";
 import { Thumb } from "../Thumb";
 import { Answer } from "./Desk";
@@ -281,9 +281,37 @@ function Questions({ id }: { id: string }) {
               <p className="soft">{[format.date(new Date(q.at)), homes.address(q.listingId)].filter(Boolean).join(", ")}</p>
               <p>{q.text}</p>
               {q.answer ? <p className={css.said}>{q.answer}</p> : <Answer question={q} />}
+              <SentTalk question={q} />
             </div>
           </li>
         ))}
+      </ul>
+    </details>
+  );
+}
+
+/** What the client and the portal said to each other, up to the moment it was sent. The database gives Adam no more than that. */
+function SentTalk({ question: q }: { question: ClientQuestion }) {
+  const { circle } = useStudio();
+  const { p } = useStudioWords();
+  const talk = circle.talks.find((x) => x.personId === q.personId && x.sharedAt === q.at);
+  if (!talk) return null;
+  return (
+    <details>
+      <summary>{p.card.talk}</summary>
+      <ul className={css.lines}>
+        {talk.turns
+          .filter((x) => x.at <= talk.sharedAt!)
+          .map((x) => (
+            <li key={x.id}>
+              <div className={css.stackTight}>
+                <p>
+                  <strong>{x.question}</strong>
+                </p>
+                <p className="soft">{x.answer.text.replace(/\s*\[\d+\]/g, "")}</p>
+              </div>
+            </li>
+          ))}
       </ul>
     </details>
   );

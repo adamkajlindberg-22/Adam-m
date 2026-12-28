@@ -1,3 +1,5 @@
+import type { AssociationReport } from "../association/types";
+import type { KnowledgeLayer } from "../knowledge/types";
 import { factOf, FACT_KEYS, withFacts, type FactKey, type FactValue, type FactValues } from "../listings/facts";
 import { reconcile, type Store, type StoredListing, type SyncReport } from "../listings/reconcile";
 import type { SourceSnapshot } from "../listings/source";
@@ -31,6 +33,10 @@ export interface StoredDocument {
   size: number;
   /** Says which version of the source's file this is. */
   hash: string;
+  /** The version whose text the portal has read. Another hash than above means that it must be read again. */
+  read?: string;
+  /** What an annual report says in figures. */
+  report?: AssociationReport;
 }
 
 /** Words from a client. Shown only with a date on which the client said yes. */
@@ -60,6 +66,10 @@ export interface Library {
   documents: Record<string, StoredDocument>;
   english: Record<string, string>;
   runs: SyncRun[];
+  /** Adam's own answers, rates and words about the areas, on top of what the portal came with. */
+  guide?: KnowledgeLayer;
+  /** Pages that no longer say what an answer builds on, with the sentences that are gone. */
+  changed?: { url: string; checkedAt: string; lost: string[] }[];
 }
 
 export const emptyLibrary = (): Library => ({ stores: [], edits: [], media: {}, documents: {}, english: {}, runs: [] });

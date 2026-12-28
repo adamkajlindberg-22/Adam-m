@@ -1,7 +1,7 @@
 import { applyCommand, type Library, type StudioCommand } from "@ljuset/domain";
 import type { Db } from "./db";
 import { loadLibrary, lock, publish, saveLibrary } from "./library";
-import { announceMoves } from "./people";
+import { announce } from "./people";
 
 /** Adam's own id. He is made by the database itself, and there is only one. */
 export const ADAM_ID = "adam";
@@ -19,7 +19,7 @@ export const runCommand = (db: Db, command: StudioCommand, person = ADAM_ID): Pr
       await saveLibrary(q, before, after, "adam");
       if (command.do !== "picture" && command.do !== "document") {
         await publish(q, after);
-        await announceMoves(q, before, after);
+        await announce(q, before, after);
       }
       return loadLibrary(q);
     },

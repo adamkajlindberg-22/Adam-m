@@ -1,0 +1,391 @@
+[
+ {
+  "key": "amortisation-above-50",
+  "value": 0.01,
+  "unit": "share",
+  "validFrom": "2026-04-01",
+  "source": {
+   "publisher": "Konsumenternas bank och finansbyrå",
+   "title": "Nya amorteringsregler",
+   "url": "https://konsumenternasbankochfinansbyra.se/arkiv---nyheter-bloggar-och-poddar/nyheter/2026/mars/nya-amorteringsregler",
+   "published": "2026-03-30",
+   "checkedAt": "2026-12-28"
+  }
+ },
+ {
+  "key": "amortisation-above-70",
+  "value": 0.02,
+  "unit": "share",
+  "validFrom": "2026-04-01",
+  "source": {
+   "publisher": "Konsumenternas bank och finansbyrå",
+   "title": "Nya amorteringsregler",
+   "url": "https://konsumenternasbankochfinansbyra.se/arkiv---nyheter-bloggar-och-poddar/nyheter/2026/mars/nya-amorteringsregler",
+   "published": "2026-03-30",
+   "checkedAt": "2026-12-28"
+  }
+ },
+ {
+  "key": "average-mortgage-rate",
+  "value": 2.86,
+  "unit": "percent",
+  "validFrom": "2026-10-01",
+  "source": {
+   "publisher": "SCB",
+   "title": "Finansmarknadsstatistik, oktober 2026",
+   "url": "https://www.scb.se/hitta-statistik/statistik-efter-amne/finansmarknad/finansmarknadsstatistik/finansmarknadsstatistik/pong/statistiknyhet/finansmarknadsstatistik-oktober-2026",
+   "published": "2026-11-26",
+   "checkedAt": "2026-12-28"
+  }
+ },
+ {
+  "key": "capital-gains-tax-rate",
+  "value": 0.22,
+  "unit": "share",
+  "source": {
+   "publisher": "Skatteverket",
+   "title": "Försäljning av bostadsrätt",
+   "url": "https://www.skatteverket.se/privat/fastigheterochbostad/forsaljningavbostad/raknautvinstforlustochskatt/forsaljningavbostadsratt.4.233f91f71260075abe8800033855.html",
+   "published": "2026-12-22",
+   "checkedAt": "2026-12-28"
+  }
+ },
+ {
+  "key": "debt-per-m2-high-min",
+  "value": 10000,
+  "unit": "SEK",
+  "source": {
+   "publisher": "Bostadsrätterna",
+   "title": "Knepen som ger dig koll på föreningens finanser",
+   "url": "https://www.bostadsratterna.se/nyheter/artiklar/2023/knepen-som-ger-dig-koll-pa-foreningens-finanser",
+   "published": "2023-04-25",
+   "checkedAt": "2026-12-28"
+  }
+ },
+ {
+  "key": "debt-per-m2-low-max",
+  "value": 5000,
+  "unit": "SEK",
+  "source": {
+   "publisher": "Bostadsrätterna",
+   "title": "Knepen som ger dig koll på föreningens finanser",
+   "url": "https://www.bostadsratterna.se/nyheter/artiklar/2023/knepen-som-ger-dig-koll-pa-foreningens-finanser",
+   "published": "2023-04-25",
+   "checkedAt": "2026-12-28"
+  }
+ },
+ {
+  "key": "debt-per-m2-very-high-min",
+  "value": 15000,
+  "unit": "SEK",
+  "source": {
+   "publisher": "Bostadsrätterna",
+   "title": "Knepen som ger dig koll på föreningens finanser",
+   "url": "https://www.bostadsratterna.se/nyheter/artiklar/2023/knepen-som-ger-dig-koll-pa-foreningens-finanser",
+   "published": "2023-04-25",
+   "checkedAt": "2026-12-28"
+  }
+ },
+ {
+  "key": "deferral-max",
+  "value": 3000000,
+  "unit": "SEK",
+  "source": {
+   "publisher": "Skatteverket",
+   "title": "Slutligt uppskov",
+   "url": "https://www.skatteverket.se/privat/fastigheterochbostad/forsaljningavbostad/uppskov/slutligtuppskov.4.5c281c7015abecc2e2018bd.html",
+   "published": "2026-09-22",
+   "checkedAt": "2026-12-28"
+  }
+ },
+ {
+  "key": "deferral-min-gain",
+  "value": 50000,
+  "unit": "SEK",
+  "source": {
+   "publisher": "Skatteverket",
+   "title": "Slutligt uppskov",
+   "url": "https://www.skatteverket.se/privat/fastigheterochbostad/forsaljningavbostad/uppskov/slutligtuppskov.4.5c281c7015abecc2e2018bd.html",
+   "published": "2026-09-22",
+   "checkedAt": "2026-12-28"
+  }
+ },
+ {
+  "key": "energy-declaration-years",
+  "value": 10,
+  "unit": "years",
+  "source": {
+   "publisher": "Boverket",
+   "title": "Om energideklarationer",
+   "url": "https://www.boverket.se/sv/energideklaration/energideklaration/",
+   "checkedAt": "2026-12-28"
+  }
+ },
+ {
+  "key": "improvement-yearly-minimum",
+  "value": 5000,
+  "unit": "SEK",
+  "source": {
+   "publisher": "Skatteverket",
+   "title": "Försäljning av bostadsrätt",
+   "url": "https://www.skatteverket.se/privat/fastigheterochbostad/forsaljningavbostad/raknautvinstforlustochskatt/forsaljningavbostadsratt.4.233f91f71260075abe8800033855.html",
+   "published": "2026-12-22",
+   "checkedAt": "2026-12-28"
+  }
+ },
+ {
+  "key": "interest-deduction-high",
+  "value": 0.3,
+  "unit": "share",
+  "source": {
+   "publisher": "Skatteverket",
+   "title": "Belopp och procent, inkomstår 2027",
+   "url": "https://www.skatteverket.se/privat/skatter/beloppochprocent/2027",
+   "published": "2026-12-18",
+   "checkedAt": "2026-12-28"
+  }
+ },
+ {
+  "key": "interest-deduction-limit",
+  "value": 100000,
+  "unit": "SEK",
+  "source": {
+   "publisher": "Skatteverket",
+   "title": "Belopp och procent, inkomstår 2027",
+   "url": "https://www.skatteverket.se/privat/skatter/beloppochprocent/2027",
+   "published": "2026-12-18",
+   "checkedAt": "2026-12-28"
+  }
+ },
+ {
+  "key": "interest-deduction-low",
+  "value": 0.21,
+  "unit": "share",
+  "source": {
+   "publisher": "Skatteverket",
+   "title": "Belopp och procent, inkomstår 2027",
+   "url": "https://www.skatteverket.se/privat/skatter/beloppochprocent/2027",
+   "published": "2026-12-18",
+   "checkedAt": "2026-12-28"
+  }
+ },
+ {
+  "key": "loan-to-value-extension",
+  "value": 0.8,
+  "unit": "share",
+  "validFrom": "2026-04-01",
+  "source": {
+   "publisher": "Regeringen (Finansdepartementet)",
+   "title": "Nya lagändringar ska ge fler möjlighet att äga sin bostad",
+   "url": "https://arkiv.regeringen.se/pressmeddelanden/2026/03/nya-lagandringar-ska-ge-fler-mojlighet-att-aga-sin-bostad/",
+   "published": "2026-03-05",
+   "checkedAt": "2026-12-28"
+  }
+ },
+ {
+  "key": "loan-to-value-purchase",
+  "value": 0.9,
+  "unit": "share",
+  "validFrom": "2026-04-01",
+  "source": {
+   "publisher": "Regeringen (Finansdepartementet)",
+   "title": "Nya lagändringar ska ge fler möjlighet att äga sin bostad",
+   "url": "https://arkiv.regeringen.se/pressmeddelanden/2026/03/nya-lagandringar-ska-ge-fler-mojlighet-att-aga-sin-bostad/",
+   "published": "2026-03-05",
+   "checkedAt": "2026-12-28"
+  }
+ },
+ {
+  "key": "loss-deductible-share",
+  "value": 0.5,
+  "unit": "share",
+  "source": {
+   "publisher": "Skatteverket",
+   "title": "Försäljning av bostadsrätt",
+   "url": "https://www.skatteverket.se/privat/fastigheterochbostad/forsaljningavbostad/raknautvinstforlustochskatt/forsaljningavbostadsratt.4.233f91f71260075abe8800033855.html",
+   "published": "2026-12-22",
+   "checkedAt": "2026-12-28"
+  }
+ },
+ {
+  "key": "mortgage-deed-duty-share",
+  "value": 0.02,
+  "unit": "share",
+  "source": {
+   "publisher": "Lantmäteriet",
+   "title": "Stämpelskatt och avgifter",
+   "url": "https://www.lantmateriet.se/sv/fastighet-och-mark/kopa-aga-salja-eller-ge-bort/Stampelskatt-och-avgifter/",
+   "checkedAt": "2026-12-28"
+  }
+ },
+ {
+  "key": "policy-rate",
+  "value": 2.0,
+  "unit": "percent",
+  "validFrom": "2026-12-23",
+  "source": {
+   "publisher": "Sveriges Riksbank",
+   "title": "Styrräntan oförändrad på 2 procent",
+   "url": "https://www.riksbank.se/sv/press-och-publicerat/nyheter-och-pressmeddelanden/pressmeddelanden/2026/styrrantan-oforandrad-pa-2-procent/",
+   "published": "2026-12-16",
+   "checkedAt": "2026-12-28"
+  }
+ },
+ {
+  "key": "price-base-amount-2026",
+  "value": 59200,
+  "unit": "SEK",
+  "validFrom": "2026-01-01",
+  "validTo": "2026-12-31",
+  "source": {
+   "publisher": "SCB",
+   "title": "Prisbasbeloppet för år 2027",
+   "url": "https://www.scb.se/hitta-statistik/statistik-efter-amne/priser-och-ekonomiska-tendenser/priser/konsumentprisindex-kpi/pong/statistiknyhet/prisbasbeloppet-for-ar-2027/",
+   "published": "2026-07-15",
+   "checkedAt": "2026-12-28"
+  }
+ },
+ {
+  "key": "price-base-amount-2027",
+  "value": 59600,
+  "unit": "SEK",
+  "validFrom": "2027-01-01",
+  "validTo": "2027-12-31",
+  "source": {
+   "publisher": "SCB",
+   "title": "Prisbasbeloppet för år 2027",
+   "url": "https://www.scb.se/hitta-statistik/statistik-efter-amne/priser-och-ekonomiska-tendenser/priser/konsumentprisindex-kpi/pong/statistiknyhet/prisbasbeloppet-for-ar-2027/",
+   "published": "2026-07-15",
+   "checkedAt": "2026-12-28"
+  }
+ },
+ {
+  "key": "property-fee-cap-house",
+  "value": 10824,
+  "unit": "SEK",
+  "validFrom": "2027-01-01",
+  "source": {
+   "publisher": "Skatteverket",
+   "title": "Belopp och procent, inkomstår 2027",
+   "url": "https://www.skatteverket.se/privat/skatter/beloppochprocent/2027",
+   "published": "2026-12-18",
+   "checkedAt": "2026-12-28"
+  }
+ },
+ {
+  "key": "property-fee-share-house",
+  "value": 0.0075,
+  "unit": "share",
+  "source": {
+   "publisher": "Skatteverket",
+   "title": "Belopp och procent, inkomstår 2027",
+   "url": "https://www.skatteverket.se/privat/skatter/beloppochprocent/2027",
+   "published": "2026-12-18",
+   "checkedAt": "2026-12-28"
+  }
+ },
+ {
+  "key": "radon-reference-level",
+  "value": 200,
+  "unit": "Bq/m3",
+  "source": {
+   "publisher": "Strålsäkerhetsmyndigheten",
+   "title": "Frågor och svar om radon",
+   "url": "https://www.stralsakerhetsmyndigheten.se/omraden/radon/fragor-och-svar-om-radon/",
+   "checkedAt": "2026-12-28"
+  }
+ },
+ {
+  "key": "repair-years",
+  "value": 5,
+  "unit": "years",
+  "source": {
+   "publisher": "Skatteverket",
+   "title": "Försäljning av bostadsrätt",
+   "url": "https://www.skatteverket.se/privat/fastigheterochbostad/forsaljningavbostad/raknautvinstforlustochskatt/forsaljningavbostadsratt.4.233f91f71260075abe8800033855.html",
+   "published": "2026-12-22",
+   "checkedAt": "2026-12-28"
+  }
+ },
+ {
+  "key": "rot-max",
+  "value": 50000,
+  "unit": "SEK",
+  "source": {
+   "publisher": "Skatteverket",
+   "title": "Så fungerar rotavdraget",
+   "url": "https://www.skatteverket.se/privat/fastigheterochbostad/rotarbeteochrutarbete/safungerarrotavdraget.4.5947400c11f47f7f9dd80004014.html",
+   "published": "2026-12-16",
+   "checkedAt": "2026-12-28"
+  }
+ },
+ {
+  "key": "rot-share",
+  "value": 0.3,
+  "unit": "share",
+  "source": {
+   "publisher": "Skatteverket",
+   "title": "Så fungerar rotavdraget",
+   "url": "https://www.skatteverket.se/privat/fastigheterochbostad/rotarbeteochrutarbete/safungerarrotavdraget.4.5947400c11f47f7f9dd80004014.html",
+   "published": "2026-12-16",
+   "checkedAt": "2026-12-28"
+  }
+ },
+ {
+  "key": "saving-per-m2-good-max",
+  "value": 300,
+  "unit": "SEK",
+  "source": {
+   "publisher": "Bostadsrätterna",
+   "title": "Knepen som ger dig koll på föreningens finanser",
+   "url": "https://www.bostadsratterna.se/nyheter/artiklar/2023/knepen-som-ger-dig-koll-pa-foreningens-finanser",
+   "published": "2023-04-25",
+   "checkedAt": "2026-12-28"
+  }
+ },
+ {
+  "key": "saving-per-m2-good-min",
+  "value": 200,
+  "unit": "SEK",
+  "source": {
+   "publisher": "Bostadsrätterna",
+   "title": "Knepen som ger dig koll på föreningens finanser",
+   "url": "https://www.bostadsratterna.se/nyheter/artiklar/2023/knepen-som-ger-dig-koll-pa-foreningens-finanser",
+   "published": "2023-04-25",
+   "checkedAt": "2026-12-28"
+  }
+ },
+ {
+  "key": "second-hand-fee-max-share-of-price-base-amount",
+  "value": 0.1,
+  "unit": "share",
+  "source": {
+   "publisher": "Sveriges riksdag",
+   "title": "Bostadsrättslag (1991:614), ändrad t.o.m. SFS 2026:1931",
+   "url": "https://www.riksdagen.se/sv/dokument-och-lagar/dokument/svensk-forfattningssamling/bostadsrattslag-1991614_sfs-1991-614/",
+   "checkedAt": "2026-12-28"
+  }
+ },
+ {
+  "key": "stamp-duty-share",
+  "value": 0.015,
+  "unit": "share",
+  "source": {
+   "publisher": "Lantmäteriet",
+   "title": "Stämpelskatt och avgifter",
+   "url": "https://www.lantmateriet.se/sv/fastighet-och-mark/kopa-aga-salja-eller-ge-bort/Stampelskatt-och-avgifter/",
+   "checkedAt": "2026-12-28"
+  }
+ },
+ {
+  "key": "title-registration-fee",
+  "value": 825,
+  "unit": "SEK",
+  "source": {
+   "publisher": "Lantmäteriet",
+   "title": "Stämpelskatt och avgifter",
+   "url": "https://www.lantmateriet.se/sv/fastighet-och-mark/kopa-aga-salja-eller-ge-bort/Stampelskatt-och-avgifter/",
+   "checkedAt": "2026-12-28"
+  }
+ }
+]

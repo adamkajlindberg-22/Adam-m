@@ -6,7 +6,8 @@ A private home portal for one estate agent: website now, iOS and Android app on 
 | --- | --- |
 | `apps/web` | The website (Next.js) |
 | `apps/mobile` | The app's foundation (Expo) |
-| `packages/domain` | Listings, the library in layers, sun and light, lending rules, leads. No framework code |
+| `packages/domain` | Listings, the library in layers, sun and light, lending and tax rules, knowledge, areas, leads. No framework code |
+| `packages/concierge` | Finds the sources for a question and keeps an answer to them, with or without an AI |
 | `packages/server` | The database, the reading of the agent's profile, files and the `portal` command |
 | `packages/design` | Colours for four lights, type and motion, shared by web and app |
 | `packages/i18n` | All texts and number formats, Swedish and English. The Studio's words are a part of their own |
@@ -29,6 +30,9 @@ pnpm dev
 | `pnpm portal migrate` | Builds the database, or brings it up to date |
 | `pnpm portal sync` | Reads the agent's profile now, and prints what waits for the agent and what lacks English |
 | `pnpm portal seed` | Puts in our own first layer once: rooms, floor plans, translations and questions |
+| `pnpm portal read` | Reads the text of documents that are new or changed, page by page, and scanned pages as pictures |
+| `pnpm portal check` | Asks the sources of the knowledge whether they still say what our answers build on |
+| `pnpm quality` | Says what measuring the answers would cost. With `--run` it does it, and needs a key |
 | `pnpm portal dump <file>` | Writes the whole library to a file, for the browser tests and the private test link |
 | `pnpm portal reset [e-mail]` | Takes away passkeys, codes and sessions, for the agent or an assistant who has lost a phone |
 
@@ -99,6 +103,31 @@ viewings and documents, enters homes by hand or from a file, edits the profile a
 Set `SITE_URL` on the real site: passkeys belong to that address. `PLAIN_HTTP=1` lets the browser tests keep cookies
 without https, and must never be set anywhere else.
 
+## Knowledge
+
+- **Rules and rates** (`domain/src/finance/rates.json`) each have a source, the day they were checked and the day they
+  apply from. What the agent writes under Kunskap in the Studio lies on top, so a new rate needs no code.
+- **Answers** (`domain/src/knowledge/entries.json`) are our own words with a source, a day and how often to look again.
+  `portal check` compares the sources with short quotes in `server/knowledge/quotes.json` and flags what has changed.
+- **Areas** (`domain/src/areas/areas.json`) hold public figures with place, period and source. They are never put in
+  order by crime.
+- **Documents** are read on the server, page by page. Names and addresses of board members are left out.
+- **The association check** reads the key figures of the annual report and explains them. It gives no grade.
+
+### The concierge
+
+1. `boundOf` settles what it never does, before any AI is asked: the seller's lowest price, other clients, bids, promises.
+2. `gather` finds the sources in code. The shelf holds only what this reader may see, so there is no secret to give away.
+3. With `CONCIERGE_API_KEY`, the client's own yes and money left in the agent's monthly budget, an AI writes the answer
+   from those sources. `guard.ts` withholds every sentence with a figure that no source holds.
+4. Without any one of the three, the sources' own words are the answer.
+
+The agent sees a talk only when the client has sent it. A client can download and delete it.
+
+`packages/concierge/quality` holds 100 questions and 30 attacks written by someone who had not seen the code, and the last
+measurement. `quality.test.ts` fails when the model, the instructions or the knowledge has changed since. The report there
+now was made without the AI service, so **run `pnpm quality --run` before clients are let in**.
+
 ## Languages
 
 Swedish pages live at `/…` and English ones at `/en/…`, from the two route folders `app/(sv)` and `app/en`. Both hold
@@ -133,7 +162,8 @@ that disappears, a home entered by hand. It builds a database of its own on the 
 skipped without it.
 
 The specs for pages and tools let in a made-up client first (`e2e/member.ts`), because visitors only get the short version.
-It needs `DATABASE_URL`, and is forgotten again afterwards. `e2e/people.spec.ts` walks the whole way from invitation and QR
+It needs `DATABASE_URL`, and is forgotten again afterwards. `e2e/guide.spec.ts` follows a rate, an area text, a budget and a
+talk from the Studio to the client. `e2e/people.spec.ts` walks the whole way from invitation and QR
 sign to a deleted account, on a slowed-down line.
 
 ## Private test link
@@ -141,7 +171,9 @@ sign to a deleted account, on a slowed-down line.
 `pnpm --filter @ljuset/web preview:build` packs the same pages into `apps/web/preview/dist`, a folder that needs no
 server, and the rows of its data store into `.data/link`.
 
-- The link declares `db` with the rules in `preview/parts.ts`, `assets`, `microphone` and `downloads`.
+- The link declares `db` with the rules in `preview/parts.ts`, `assets`, `microphone`, `downloads`, `sample` and
+  `dictation`. Declare them before new files that use them are put in.
+- `sample` lets the concierge use the viewer's own Claude account, which asks first. The portal itself uses the key.
 - `studio/*` holds the library and only the link's owner can read it. `shown/*` is what visitors read.
 - The page itself writes `studio/own`, `studio/edits`, `studio/profile` and `shown/*`. Before a new snapshot is written,
   read those three rows, because they hold what the agent has done in the link since. Never write `studio/clients` and

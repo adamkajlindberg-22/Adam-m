@@ -1,3 +1,4 @@
+import type { KnowledgeLayer } from "../knowledge/types";
 import type { Agent } from "../listings/source";
 import type { Locked } from "../people/rights";
 import type { ListingDocument, PresentedListing, RoomScene } from "../listings/types";
@@ -70,4 +71,6 @@ export interface Portal {
   agent?: AgentView;
   entrance?: EntranceView;
   syncedAt?: string;
+  /** What Adam has added to the knowledge base. Open to all, since it is general. */
+  guide?: KnowledgeLayer;
 }

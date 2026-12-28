@@ -18,17 +18,22 @@ export async function loadLibrary(q: Query): Promise<Library> {
       'edits', (select coalesce(jsonb_agg(edit order by listing_id), '[]') from portal.listing_overrides),
       'profile', (select edit from portal.profile),
       'media', (select coalesce(jsonb_object_agg(id, picture), '{}') from portal.media),
-      'documents', (select coalesce(jsonb_object_agg(id, file), '{}') from portal.documents),
+      'documents', (select coalesce(jsonb_object_agg(d.id, d.file || case when r.hash = d.file->>'hash' then jsonb_strip_nulls(jsonb_build_object('read', r.hash, 'report', r.report)) else '{}' end), '{}')
+        from portal.documents d left join portal.document_reads r on r.document_id = d.id),
+      'guide', (select edit from portal.guide),
+      'changed', (select jsonb_agg(jsonb_build_object('url', url, 'checkedAt', portal.iso(checked_at), 'lost', lost) order by url) from portal.knowledge_sources where not ok),
       'english', (select coalesce(jsonb_object_agg(swedish, english), '{}') from portal.translations),
       'runs', (select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('id', id, 'source', source, 'startedBy', started_by, 'startedAt', portal.iso(started_at),
         'finishedAt', portal.iso(finished_at), 'status', status, 'report', report, 'failedFiles', failed_files, 'error', error)) order by started_at desc), '[]')
         from (select * from portal.sync_runs order by started_at desc limit 30) recent)
     ) as library`);
-  const { listings, stores, profile, ...rest } = row!.library;
+  const { listings, stores, profile, guide, changed, ...rest } = row!.library;
   return {
     ...emptyLibrary(),
     ...rest,
     ...(profile ? { profile } : {}),
+    ...(guide ? { guide } : {}),
+    ...(changed ? { changed } : {}),
     stores: stores.map((s) => ({ ...s, listings: listings.filter((l) => l.source === s.source).map(({ source: _s, ...l }) => l) })),
   };
 }
@@ -62,13 +67,17 @@ export async function saveLibrary(q: Query, before: Library, after: Library, own
   if (after.profile && after.profile !== before.profile) {
     await q("insert into portal.profile (edit) values ($1::text::jsonb) on conflict (only_one) do update set edit = excluded.edit, updated_at = now()", [json(after.profile)]);
   }
+  if (after.guide && after.guide !== before.guide) {
+    await q("insert into portal.guide (edit) values ($1::text::jsonb) on conflict (only_one) do update set edit = excluded.edit, updated_at = now()", [json(after.guide)]);
+  }
   for (const [id, picture] of Object.entries(after.media)) {
     if (same(before.media[id], picture)) continue;
     const change = owner === "source" ? "do update set picture = excluded.picture" : "do nothing";
     await q(`insert into portal.media (id, owner, picture) values ($1, $2, $3::text::jsonb) on conflict (id) ${change}`, [id, owner, json(picture)]);
   }
-  for (const [id, file] of Object.entries(after.documents)) {
-    if (same(before.documents[id], file)) continue;
+  for (const [id, { read: _r, report: _s, ...file }] of Object.entries(after.documents)) {
+    // What has been read out of a file is written by `readDocuments`, never here.
+    if (before.documents[id]?.hash === file.hash && before.documents[id]?.path === file.path) continue;
     await q(`insert into portal.documents (id, file) values ($1, $2::text::jsonb) on conflict (id) ${owner === "source" ? "do update set file = excluded.file" : "do nothing"}`, [id, json(file)]);
   }
 }

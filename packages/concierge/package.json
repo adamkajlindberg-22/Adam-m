@@ -1,0 +1,18 @@
+{
+  "name": "@ljuset/concierge",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./words": "./src/words.ts",
+    "./quality": "./quality/measure.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@ljuset/domain": "workspace:*",
+    "@ljuset/i18n": "workspace:*"
+  }
+}

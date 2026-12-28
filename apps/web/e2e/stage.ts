@@ -28,7 +28,7 @@ export class Stage {
   #data = "";
   #next?: ChildProcess;
 
-  async open(port: number) {
+  async open(port: number, more: Record<string, string> = {}) {
     const server = process.env.TEST_DATABASE_URL!;
     this.#name = `portal_e2e_${port}`;
     const admin = postgres(server, { max: 1, onnotice: () => {} });
@@ -46,7 +46,7 @@ export class Stage {
     this.base = `http://localhost:${port}`;
     this.#next = spawn(process.execPath, [join(WEB, "node_modules/next/dist/bin/next"), "start", "-p", String(port)], {
       cwd: WEB,
-      env: { ...process.env, NEXT_DIST_DIR: this.#dist, DATABASE_URL: url, DATA_DIR: this.#data, STUDIO_KEY: KEY, CRON_SECRET: KEY, PORTAL_SECRET: `${KEY}-portalen`, SOURCE_ORIGIN: this.agency.origin },
+      env: { ...process.env, NEXT_DIST_DIR: this.#dist, DATABASE_URL: url, DATA_DIR: this.#data, STUDIO_KEY: KEY, CRON_SECRET: KEY, PORTAL_SECRET: `${KEY}-portalen`, SOURCE_ORIGIN: this.agency.origin, ...more },
       stdio: ["ignore", "ignore", "inherit"],
     });
     for (let i = 0; i < 100; i++) {

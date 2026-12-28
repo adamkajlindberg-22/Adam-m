@@ -16,6 +16,7 @@ const paths = {
   pause: "M8 5v14M16 5v14",
   again: "M5 12a7 7 0 1 0 2.300-5.200M5 4v4h4",
   print: "M7 9V4h10v5M7 17H4V9h16v8h-3M7 14h10v6H7z",
+  speak: "M12 4a2.500 2.500 0 0 1 2.500 2.500v5a2.500 2.500 0 0 1-5 0v-5A2.500 2.500 0 0 1 12 4ZM6.500 11.500a5.500 5.500 0 0 0 11 0M12 17v3M9 20h6",
   expand: "M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5",
 } as const;
 

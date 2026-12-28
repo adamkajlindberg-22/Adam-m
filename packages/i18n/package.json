@@ -7,7 +7,8 @@
     ".": "./src/index.ts",
     "./studio": "./src/studio.ts",
     "./client": "./src/client.ts",
-    "./people": "./src/people.ts"
+    "./people": "./src/people.ts",
+    "./knowledge": "./src/knowledge.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

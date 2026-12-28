@@ -10,6 +10,7 @@ export function More() {
   const list = [
     ...(may("homes") ? [["profil", t.profile.title, words.profileText], ["hamtningar", t.log.title, words.logText]] : []),
     ...(may("clients") || may("viewings") ? [["utskick", words.outbox, words.outboxText]] : []),
+    ...(may("homes") ? [["kunskap", words.knowledge, words.knowledgeText]] : []),
     ...(isOwner(me) ? [["regler", words.rules, words.rulesText]] : []),
     ["sakerhet", words.security, words.securityText],
   ] as [string, string, string][];

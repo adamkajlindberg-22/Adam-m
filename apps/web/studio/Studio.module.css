@@ -265,3 +265,7 @@
   .one { grid-template-columns: minmax(0, 1fr); justify-items: start; }
   .portal { font-size: 0.9375rem; }
 }
+/* The same words in two languages, beside each other as soon as there is room. */
+.sheetForm:has(> .pair) { width: 100%; max-width: 56rem; }
+.pair { display: grid; gap: 1rem 1.5rem; width: 100%; }
+@media (min-width: 40rem) { .pair { grid-template-columns: 1fr 1fr; } }

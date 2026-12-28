@@ -2,6 +2,7 @@
 .over { position: absolute; inset: 0 0 auto; z-index: 5; color: #fff; }
 .brand { font: 400 1.75rem/1 var(--serif); letter-spacing: -0.01em; text-decoration: none; padding-block: 0.625rem; white-space: nowrap; margin-inline-end: auto; }
 .nav { display: none; align-items: center; gap: clamp(1.25rem, 2.6vw, 2.5rem); }
+.nav a, .key { white-space: nowrap; }
 .nav a { padding-block: 0.625rem; text-decoration: underline; text-decoration-color: transparent; text-underline-offset: 0.4em; text-decoration-thickness: 1px; transition: text-decoration-color var(--quick) ease; }
 .nav a:hover { text-decoration-color: currentColor; }
 .switches { display: flex; align-items: center; gap: clamp(0rem, 1vw, 0.75rem); }
@@ -17,13 +18,13 @@
 .sheet fieldset { margin-top: 1.5rem; }
 .sheet nav { margin-block: auto; }
 .sheet li + li { border-top: 1px solid var(--line); }
-.sheet li a { display: block; padding-block: 0.8rem; font: 400 clamp(2.5rem, min(13vw, 8.5svh), 4.5rem)/1 var(--serif); letter-spacing: -0.02em; text-decoration: none; }
+.sheet li a { display: block; padding-block: clamp(0.5rem, 1.2svh, 0.8rem); font: 400 clamp(2rem, min(11vw, 6.6svh), 4rem)/1 var(--serif); letter-spacing: -0.02em; text-decoration: none; }
 @keyframes sheet { from { opacity: 0; } }
 
 @media (max-width: 47.99rem) { .header { gap: 0; } }
 /* On a tablet the button to Adam matters more than a row of links, so the links stay in the menu. */
 @media (min-width: 48rem) { .key { display: block; } }
-@media (min-width: 64rem) {
+@media (min-width: 70rem) {
   .nav { display: flex; }
   .menu { display: none; }
 }

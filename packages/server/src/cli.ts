@@ -3,15 +3,17 @@
  *   migrate            builds the database, or brings it up to date
  *   seed [folder]      puts in Adam's layer from the repository, and translations and questions from a private folder
  *   sync               reads Adam's profile now
- *   dump <file>        writes the whole library to a file, for the private test link
+ *   read               reads the text of documents that are new or changed
+ *   check              asks the sources whether they still say what our answers build on
+ *   dump <file>        writes the whole library to a file, and the documents' words to pages.json beside it, for the private test link
  *   reset [e-mail]     takes away the passkeys, codes and sessions of Adam or an assistant who has lost their phone
  */
 import { existsSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
-import { join, resolve } from "node:path";
-import { buildPortal, englishOf, tasksOf, untranslated, type ListingOverride } from "@ljuset/domain";
+import { dirname, join, resolve } from "node:path";
+import { buildPortal, englishOf, tasksOf, untranslated, type DocumentPage, type ListingOverride } from "@ljuset/domain";
 import { ENTRANCE, LISTING_OVERRIDES, OVERRIDES_IN_ENGLISH } from "@ljuset/domain/overrides";
-import { ADAM, ADAM_ID, connect, DATA_DIR, diskFiles, maklarringenSource, openLibrary, syncOnce, type Query } from "./index";
+import { ADAM, ADAM_ID, checkSources, connect, DATA_DIR, diskFiles, maklarringenSource, openLibrary, readDocuments, syncOnce, type Query } from "./index";
 import { lock, publish, loadLibrary } from "./library";
 import { resetFactors } from "./door";
 import { migrate } from "./migrate";
@@ -55,9 +57,23 @@ try {
       if (result.status === "failed") process.exitCode = 1;
       break;
     }
-    case "dump":
-      await writeFile(resolve(process.env.INIT_CWD ?? ".", argument!), JSON.stringify(await openLibrary(db)));
+    case "read":
+      for (let left = 1; left > 0; ) {
+        const result = await readDocuments({ db, files: diskFiles(DATA_DIR) });
+        for (const d of result.read) console.log(`${d.pages} pages`, d.name, d.error ?? "");
+        left = result.read.length ? result.left : 0;
+      }
       break;
+    case "check":
+      for (const s of await checkSources({ db, today: new Date().toISOString().slice(0, 10), most: 200 })) console.log(s.ok ? "same" : "changed", s.url, ...s.lost.map((x) => `\n  gone: ${x}`));
+      break;
+    case "dump": {
+      const file = resolve(process.env.INIT_CWD ?? ".", argument!);
+      await writeFile(file, JSON.stringify(await openLibrary(db)));
+      const pages = await db.as("portal_studio", (q) => q<{ id: string; pages: DocumentPage[] }>("select document_id as id, jsonb_agg(jsonb_build_object('page', page, 'text', text, 'scanned', scanned) order by page) as pages from portal.document_pages where text <> '' group by 1 order by 1"), ADAM_ID);
+      await writeFile(join(dirname(file), "pages.json"), JSON.stringify(Object.fromEntries(pages.map((p) => [p.id, p.pages]))));
+      break;
+    }
     case "reset": {
       const [person] = argument
         ? await db.as("portal_studio", (q) => q<{ id: string }>("select u.id from portal.users u join portal.roles r on r.user_id = u.id where u.email = $1 and r.role in ('owner', 'assistant')", [argument.toLowerCase()]), ADAM_ID)
@@ -68,7 +84,7 @@ try {
       break;
     }
     default:
-      throw new Error("Say migrate, seed, sync, dump or reset");
+      throw new Error("Say migrate, seed, sync, read, check, dump or reset");
   }
 } finally {
   await db.close();

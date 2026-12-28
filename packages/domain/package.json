@@ -6,9 +6,12 @@
   "exports": {
     ".": "./src/index.ts",
     "./maklarringen": "./src/listings/maklarringen.ts",
-    "./overrides": "./src/listings/overrides/index.ts"
+    "./overrides": "./src/listings/overrides/index.ts",
+    "./knowledge": "./src/knowledge/index.ts",
+    "./areas": "./src/areas/index.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"
-  }
+  },
+  "sideEffects": false
 }

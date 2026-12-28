@@ -117,6 +117,7 @@ export function PortalMap({ points, active, onSelect, interactive, besideCard, a
   const map = useRef<MapLibre>(null);
   const library = useRef<typeof import("maplibre-gl")>(null);
   const markers = useRef(new Map<string, { marker: Marker; name: HTMLElement }>());
+  const moved = useRef(false);
   const near = useNear(box);
   const reduced = useReducedMotion();
   const light: Light = useLight()?.phase ?? "day";
@@ -182,6 +183,7 @@ export function PortalMap({ points, active, onSelect, interactive, besideCard, a
       gone = true;
       made?.remove();
       map.current = null;
+      moved.current = false;
       pins.clear();
     };
   }, [near]);
@@ -225,8 +227,12 @@ export function PortalMap({ points, active, onSelect, interactive, besideCard, a
     const m = map.current;
     if (!m || state !== "ready" || flat) return;
     const p = points.find((x) => x.id === active);
+    // The map was made with everything in view. Flying there again would only cost the phone work.
+    const there = !moved.current && !p && !area;
+    moved.current = true;
     if (areas) {
       m.setFilter("area", chosen(area));
+      if (there) return;
       const [w, s, e, n] = area ? AREAS[area].bounds : WHOLE;
       const camera = m.cameraForBounds([w, s, e, n], { padding: area ? 28 : 0, pitch: 0, bearing: 0 });
       if (camera) m.flyTo({ ...camera, pitch: 0, bearing: 0, duration: reduced ? 0 : 1800, essential: true });
@@ -239,7 +245,7 @@ export function PortalMap({ points, active, onSelect, interactive, besideCard, a
       const view = { center: [p.lng, p.lat] as [number, number], zoom: 14.6, pitch: 58, bearing: -18, offset };
       if (reduced) m.easeTo({ ...view, duration: 0 });
       else m.flyTo({ ...view, duration: 2600, curve: 1.5, essential: true });
-    } else m.fitBounds(bounds(points) ?? MAP_AREA, { padding: 70, pitch: 30, bearing: 0, duration: reduced ? 0 : 1800 });
+    } else if (!there) m.fitBounds(bounds(points) ?? MAP_AREA, { padding: 70, pitch: 30, bearing: 0, duration: reduced ? 0 : 1800 });
   }, [active, points, reduced, state, besideCard, flat, areas, area]);
 
   useEffect(() => {

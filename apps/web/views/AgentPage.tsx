@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import { useMemo, useState } from "react";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
@@ -10,7 +11,8 @@ import type { Cards, HomeSummary } from "@ljuset/domain";
 import { BOOLI_PROFILE } from "./entrance/AgentScene";
 import { BOOKING_URL } from "./entrance/KeyScene";
 import { AREA_IDS, AREAS, type AreaId } from "@/lib/areas";
-import { routes } from "@/lib/routes";
+import { routes as base } from "@/lib/routes";
+import { knowledgeTexts } from "@ljuset/i18n/knowledge";
 import { useWords } from "@/lib/words";
 import css from "./AgentPage.module.css";
 
@@ -22,7 +24,7 @@ export function AgentPage({ portal }: { portal: Cards }) {
   const t = say.agentPage;
   return (
     <>
-      <Header here={routes.agent} />
+      <Header here={base.agent} />
       <main id="innehall">
         <section className={css.intro}>
           {agent?.portrait && <Photo picture={agent.portrait} sizes="(min-width: 48rem) 38vw, 100vw" priority className={css.portrait} />}
@@ -87,7 +89,7 @@ export function AgentPage({ portal }: { portal: Cards }) {
 
 /** The five municipalities, as a list that moves the map. */
 function Areas({ homes }: { homes: HomeSummary[] }) {
-  const { say } = useWords();
+  const { say, routes, locale } = useWords();
   const t = say.agentPage;
   const [area, setArea] = useState<AreaId>();
   const points = useMemo(() => homes.flatMap((h) => (h.position ? [{ id: h.id, label: "", ...h.position }] : [])), [homes]);
@@ -104,6 +106,11 @@ function Areas({ homes }: { homes: HomeSummary[] }) {
                   {t.areaNames[id]}
                 </button>
                 {here > 0 && <span>{t.homesHere(here)}</span>}
+                {area === id && (
+                  <Link href={routes.area(id)} className="quiet">
+                    {knowledgeTexts(locale).areas.see(AREAS[id].name)}
+                  </Link>
+                )}
               </li>
             );
           })}

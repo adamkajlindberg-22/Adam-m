@@ -104,7 +104,7 @@
 .field textarea:focus-visible { box-shadow: 0 0 0 1px var(--ink); }
 .field [aria-invalid="true"] { border-color: var(--error); }
 .error { color: var(--error); font-size: 0.9375rem; }
-.second, .chooser { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 3rem; padding: 0.5rem 1.375rem; border: 1px solid currentColor; font-weight: 550; line-height: 1.25; text-align: center; cursor: pointer; transition: background-color var(--quick) ease, color var(--quick) ease; }
+.second, .chooser { position: relative; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; min-height: 3rem; padding: 0.5rem 1.375rem; border: 1px solid currentColor; font-weight: 550; line-height: 1.25; text-align: center; cursor: pointer; transition: background-color var(--quick) ease, color var(--quick) ease; }
 :is(.second, .chooser):hover { background: var(--ink); color: var(--ground); }
 .chooser input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 0; }
 .chooser:focus-within { outline: 2px solid var(--ink); outline-offset: 4px; }
@@ -130,3 +130,11 @@
   .sale article .view { margin-inline-end: 0; }
 }
 @media print { .pass { display: none; } }
+
+/* What a client is looking for */
+.wish { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.75rem; width: 100%; }
+.wheres { display: flex; flex-wrap: wrap; gap: 0.25rem 1.75rem; }
+.wheres legend { width: 100%; padding: 0; margin-bottom: 0.25rem; color: var(--ink-soft); font-size: 0.9375rem; }
+.wheres label { display: inline-flex; align-items: center; gap: 0.625rem; min-height: 2.75rem; cursor: pointer; }
+.wheres input { flex: none; width: 1.375rem; height: 1.375rem; margin: 0; }
+.lines p a { text-underline-offset: 0.3em; text-decoration-thickness: 1px; text-decoration-color: var(--accent); }

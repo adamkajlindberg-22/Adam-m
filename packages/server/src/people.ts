@@ -1,4 +1,4 @@
-import { applyClient, applyStaff, dueToGo, emptyCircle, movedViewings, newId, openHomes, same, tell, type Circle, type ClientCommand, type ClientRoom, type Library, type Message, type Person, type StaffCommand } from "@ljuset/domain";
+import { applyClient, applyStaff, dueToGo, emptyCircle, fits, movedViewings, newId, openHomes, same, tell, type Circle, type ClientCommand, type ClientRoom, type Library, type Message, type Person, type StaffCommand, type Talk } from "@ljuset/domain";
 import sharp from "sharp";
 import type { Db, Query } from "./db";
 import type { Files } from "./files";
@@ -36,7 +36,7 @@ export async function write(q: Query, table: string, key: string, before: Row | 
 
 /* ---- Reading ---- */
 
-const peopleSql = (where = "true") => `(select coalesce(jsonb_agg(jsonb_strip_nulls('{"language":"sv","notices":{"room":[],"answer":[],"viewing":[],"preview":[]}}'::jsonb || u.data || jsonb_build_object(
+const peopleSql = (where = "true") => `(select coalesce(jsonb_agg(jsonb_strip_nulls('{"language":"sv","notices":{"room":[],"answer":[],"viewing":[],"preview":[],"match":[]}}'::jsonb || u.data || jsonb_build_object(
     'id', u.id, 'name', u.name, 'email', u.email, 'phone', u.phone, 'state', u.state, 'createdAt', portal.iso(u.created_at), 'seenAt', portal.iso(u.seen_at),
     'roles', (select coalesce(jsonb_agg(r.role order by r.role), '[]') from portal.roles r where r.user_id = u.id),
     'parts', (select to_jsonb(r.parts) from portal.roles r where r.user_id = u.id and r.role = 'assistant'),
@@ -52,6 +52,9 @@ const SHARED = {
   feedback: "(select coalesce(jsonb_agg(answer || jsonb_build_object('id', attendance_id, 'personId', user_id, 'at', portal.iso(at))), '[]') from portal.feedback)",
   questions: agg("'id', id, 'personId', user_id, 'listingId', listing_id, 'kind', kind, 'text', text, 'at', portal.iso(at), 'answer', answer, 'answeredAt', portal.iso(answered_at)", "questions", "at, id"),
   consents: agg("'id', id, 'listingId', listing_id, 'personId', user_id, 'name', name, 'says', says, 'how', how, 'text', text, 'version', version, 'at', portal.iso(at)", "seller_consents", "at, id"),
+  talks: `(select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('id', c.id, 'personId', c.user_id, 'listingId', c.listing_id, 'startedAt', portal.iso(c.started_at), 'sharedAt', portal.iso(c.shared_at)))
+      || jsonb_build_object('turns', (select coalesce(jsonb_agg(x.turn || jsonb_build_object('id', x.id, 'at', portal.iso(x.at)) order by x.at, x.id), '[]') from portal.conversation_turns x where x.conversation_id = c.id)) order by c.started_at, c.id), '[]') from portal.conversations c)`,
+  wishes: "(select coalesce(jsonb_agg(wish || jsonb_build_object('id', id, 'personId', user_id, 'createdAt', portal.iso(created_at)) order by created_at, id), '[]') from portal.saved_searches)",
   rules: "(select coalesce((select rules from portal.settings), '{}'))",
 };
 const STAFF = {
@@ -67,6 +70,7 @@ const STAFF = {
 const PERSON = {
   ...SHARED,
   people: peopleSql(),
+  plans: "(select coalesce(jsonb_agg(plan || jsonb_build_object('id', user_id)), '[]') from portal.plans)",
   diaries: "(select coalesce(jsonb_agg(diary || jsonb_build_object('id', attendance_id, 'personId', user_id)), '[]') from portal.diaries)",
   // Who else was let in early is nobody's business but Adam's.
   previews: agg("'id', id, 'listingId', listing_id, 'from', portal.iso(from_at), 'until', portal.iso(until_at), 'chosen', case when portal.me() = any (chosen) then jsonb_build_array(portal.me()) else '[]' end, 'consentId', consent_id, 'stoppedAt', portal.iso(stopped_at)", "previews", "from_at, id"),
@@ -96,8 +100,8 @@ export async function loadForDoor(q: Query, hash: string, signedIn?: string): Pr
 
 const ROWS = {
   users: (p: Person): Row => {
-    const { language, notices, marketingAt, leavingAt } = p;
-    return { id: p.id, name: p.name, email: p.email, phone: p.phone, state: p.state, data: json({ language, notices, marketingAt, leavingAt }), created_at: time(p.createdAt) };
+    const { language, notices, marketingAt, aiAt, leavingAt } = p;
+    return { id: p.id, name: p.name, email: p.email, phone: p.phone, state: p.state, data: json({ language, notices, marketingAt, aiAt, leavingAt }), created_at: time(p.createdAt) };
   },
   invitations: (k: Circle["keys"][number]): Row => ({ id: k.id, kind: k.kind, user_id: k.personId, listing_id: k.listingId, code_hash: k.hash, data: json({ greeting: k.greeting, code: k.code, viewingId: k.viewingId }), created_at: time(k.createdAt), expires_at: time(k.expiresAt), used_at: time(k.usedAt), revoked_at: time(k.revokedAt) }),
   client_cards: (c: Circle["cards"][number]): Row => ({ user_id: c.id, card: json(c) }),
@@ -109,6 +113,9 @@ const ROWS = {
   applications: ({ id, at, handledAt, ...form }: Circle["applications"][number]): Row => ({ id, form: json(form), at: time(at), handled_at: time(handledAt) }),
   seller_consents: (c: Circle["consents"][number]): Row => ({ id: c.id, listing_id: c.listingId, user_id: c.personId, name: c.name, says: c.says, how: c.how, text: c.text, version: c.version, at: time(c.at) }),
   previews: (p: Circle["previews"][number]): Row => ({ id: p.id, listing_id: p.listingId, from_at: time(p.from), until_at: time(p.until), chosen: list(p.chosen), consent_id: p.consentId, stopped_at: time(p.stoppedAt) }),
+  conversations: (t: Talk): Row => ({ id: t.id, user_id: t.personId, listing_id: t.listingId, started_at: time(t.startedAt), shared_at: time(t.sharedAt) }),
+  saved_searches: ({ id, personId, createdAt, ...wish }: Circle["wishes"][number]): Row => ({ id, user_id: personId, wish: json(wish), created_at: time(createdAt) }),
+  plans: ({ id, ...plan }: Circle["plans"][number]): Row => ({ user_id: id, plan: json(plan) }),
   messages: ({ id, personId, kind, at, sentAt, ...message }: Message): Row => ({ id, user_id: personId, kind, message: json(message), at: time(at), sent_at: time(sentAt) }),
 };
 /** A new row leaves out what nobody has said, so that a role never needs the right to a column it does not use. */
@@ -145,6 +152,16 @@ export async function saveCircle(q: Query, before: Circle, after: Circle) {
   await save("observations", "attendance_id", before.observations, after.observations, ROWS.observations);
   await save("questions", "id", before.questions, after.questions, ROWS.questions);
   await save("applications", "id", before.applications, after.applications, ROWS.applications);
+  await save("conversations", "id", before.talks, after.talks, ROWS.conversations);
+  for (const t of after.talks) {
+    const had = new Set(before.talks.find((x) => x.id === t.id)?.turns.map((x) => x.id));
+    for (const { id, at, ...turn } of t.turns) if (!had.has(id)) await write(q, "conversation_turns", "", undefined, { id, conversation_id: t.id, user_id: t.personId, turn: json(turn), at: time(at) });
+  }
+  await save("saved_searches", "id", before.wishes, after.wishes, ROWS.saved_searches);
+  await save("plans", "user_id", before.plans, after.plans, ROWS.plans);
+  const gone = <T extends { id: string }>(was: T[], now: T[]) => (was === now ? [] : was.filter((x) => !now.some((y) => y.id === x.id)).map((x) => x.id));
+  for (const id of gone(before.talks, after.talks)) await q("delete from portal.conversations where id = $1", [id]);
+  for (const id of gone(before.wishes, after.wishes)) await q("delete from portal.saved_searches where id = $1", [id]);
   await save("seller_consents", "id", before.consents, after.consents, ROWS.seller_consents);
   await save("previews", "id", before.previews, after.previews, ROWS.previews);
   await save("messages", "id", before.messages, after.messages, ROWS.messages);
@@ -199,14 +216,19 @@ export async function forgetPerson(db: Db, me: string, who: string, files?: File
   await Promise.all(paths.map(({ path }) => files?.remove(path)));
 }
 
-/** Tells those who have signed up for a viewing that has got a new time. */
-export async function announceMoves(q: Query, before: Library, after: Library) {
+/** Tells those who have signed up for a viewing that has got a new time, and those whose search fits a home that has just come out. */
+export async function announce(q: Query, before: Library, after: Library) {
+  const known = new Set(openHomes(before).map((h) => h.id));
+  const fresh = openHomes(after).filter((h) => !known.has(h.id));
   const [due] = await q("select 1 as one from portal.attendances where checked_in_at is null and cancelled_at is null and (start_at is null or start_at > now()) limit 1");
-  if (!due) return;
+  if (!due && !fresh.length) return;
   const circle = await loadForStaff(q);
   const at = now();
-  const next = movedViewings(openHomes(before), openHomes(after), circle, at).reduce((c, m) => tell(c, m.personId, "viewing", at, { listingId: m.listingId }), circle);
-  await saveCircle(q, circle, next);
+  const news = [
+    ...movedViewings(openHomes(before), openHomes(after), circle, at).map((m) => ({ ...m, kind: "viewing" as const })),
+    ...fresh.flatMap((h) => [...new Set(circle.wishes.filter((w) => fits({ ...h, roomCount: h.rooms }, w)).map((w) => w.personId))].map((personId) => ({ personId, listingId: h.id, kind: "match" as const }))),
+  ];
+  await saveCircle(q, circle, news.reduce((c, m) => tell(c, m.personId, m.kind, at, { listingId: m.listingId }), circle));
 }
 
 /* ---- Files that belong to a person ---- */

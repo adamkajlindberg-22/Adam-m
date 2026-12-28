@@ -38,8 +38,8 @@ export function buildPortal(library: Library, entrance: Entrance, shown: Present
         {
           ...facts,
           documents: l.documents.flatMap((d) => {
-            const path = library.documents[d.id]?.path;
-            if (path) return [{ ...d, url: path.startsWith("/") ? path : `/dokument/${path}`, own: true }];
+            const kept = library.documents[d.id];
+            if (kept) return [{ ...d, url: kept.path.startsWith("/") ? kept.path : `/dokument/${kept.path}`, own: true, ...(kept.read === kept.hash ? { read: true, ...(kept.report ? { report: { ...kept.report, documentId: d.id } } : {}) } : {}) }];
             return d.url ? [d] : [];
           }),
           hero,
@@ -53,7 +53,7 @@ export function buildPortal(library: Library, entrance: Entrance, shown: Present
     .sort((a, b) => ORDER[a.status] - ORDER[b.status] || a.address.localeCompare(b.address, "sv"));
 
   const imported = library.stores.find((s) => s.source !== OWN);
-  return { homes, syncedAt: imported?.syncedAt, agent: buildAgent(library), entrance: buildEntrance(homes, pictures, entrance) };
+  return { homes, syncedAt: imported?.syncedAt, agent: buildAgent(library), entrance: buildEntrance(homes, pictures, entrance), ...(library.guide ? { guide: library.guide } : {}) };
 }
 
 function buildAgent({ stores, media, profile }: Library): AgentView | undefined {

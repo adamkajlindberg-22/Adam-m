@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { type AgentView, type Home, lendingRulesOn, newId, upcomingViewings } from "@ljuset/domain";
+import { type AgentView, type Home, type KnowledgeLayer, lendingRulesOn, newId, upcomingViewings } from "@ljuset/domain";
 import { Altered } from "@/components/Altered";
 import { Area } from "@/components/Area";
 import { Footer } from "@/components/Footer";
@@ -19,13 +19,16 @@ import { useClientWords } from "@/client/words";
 import { jump } from "@/lib/jump";
 import { chooseKind } from "@/lib/lead-kind";
 import { routes as base } from "@/lib/routes";
-import { Calculator } from "./home/Calculator";
+import { AskBox } from "./home/AskBox";
+import { AssociationCheck, reportOf } from "./home/AssociationCheck";
 import { CopyLink } from "./home/CopyLink";
 import { Film } from "./home/Film";
 import { PrintButton } from "./home/PrintButton";
 import { SectionLinks } from "./home/SectionLinks";
 import { SunPath } from "./home/SunPath";
 import { Walk } from "./home/Walk";
+import { BuyCalculator } from "./know/BuyCalculator";
+import { knowledgeTexts } from "@ljuset/i18n/knowledge";
 import { useWords } from "@/lib/words";
 import css from "./HomeView.module.css";
 
@@ -43,10 +46,12 @@ interface Props {
   syncedAt?: string;
   /** Decided once on the server, so page and browser agree on which viewings are still ahead. */
   now: string;
+  /** Rates that Adam has put above the portal's own. */
+  rates?: KnowledgeLayer["rates"];
 }
 
-export function HomeView({ home: h, next, agent, syncedAt, now }: Props) {
-  const { say, format, routes } = useWords();
+export function HomeView({ home: h, next, agent, syncedAt, now, rates }: Props) {
+  const { say, format, routes, locale } = useWords();
   const { circle } = useMe();
   const { t: words } = useClientWords();
   /** The latest time this client stood in the home. */
@@ -61,6 +66,7 @@ export function HomeView({ home: h, next, agent, syncedAt, now }: Props) {
     ...(hasHouse(h) ? [{ id: "huset", label: t.sections.house }] : []),
     ...(h.association || h.documents.length ? [{ id: "foreningen", label: h.association ? t.sections.association : t.documents.title }] : []),
     ...(hasPlace(h) ? [{ id: "laget", label: t.sections.place }] : []),
+    ...(h.locked ? [] : [{ id: "fraga", label: knowledgeTexts(locale).nav.ask }]),
     { id: "visning", label: t.sections.viewing },
   ];
 
@@ -137,10 +143,11 @@ export function HomeView({ home: h, next, agent, syncedAt, now }: Props) {
         <Walk rooms={h.walk} plan={h.plan} short={!!h.locked} />
         {h.locked && <Ajar home={h} />}
         {visit && <Pass key={visit.id} visit={visit} />}
-        <Money home={h} now={now} />
+        <Money home={h} now={now} rates={rates} />
         {hasHouse(h) && <House home={h} />}
-        {(h.association || h.documents.length > 0) && <Association home={h} />}
+        {(h.association || h.documents.length > 0) && <Association home={h} now={now} rates={rates} />}
         {hasPlace(h) && <Place home={h} now={now} />}
+        {!h.locked && <AskBox home={h} />}
         <Viewing home={h} agent={agent} now={now} />
         {next && (
           <Link href={routes.home(next.slug)} className={css.next}>
@@ -184,7 +191,7 @@ function Facts({ home: h }: { home: Home }) {
   );
 }
 
-function Money({ home: h, now }: { home: Home; now: string }) {
+function Money({ home: h, now, rates }: { home: Home; now: string; rates?: KnowledgeLayer["rates"] }) {
   const { say, format } = useWords();
   const t = say.home;
   const extras = h.mandatoryExtras.reduce((sum, e) => sum + e.monthly, 0);
@@ -239,7 +246,7 @@ function Money({ home: h, now }: { home: Home; now: string }) {
         </Row>
         <Row label={t.money.share}>{h.shareInAssociation && format.percent(h.shareInAssociation / 100, 3)}</Row>
       </dl>
-      <Calculator home={h} rules={lendingRulesOn(now.slice(0, 10))} />
+      <BuyCalculator home={h} rules={lendingRulesOn(now.slice(0, 10), rates)} title={t.calculator.title} />
     </section>
   );
 }
@@ -290,7 +297,7 @@ function House({ home: h }: { home: Home }) {
   );
 }
 
-function Association({ home: h }: { home: Home }) {
+function Association({ home: h, now, rates }: { home: Home; now: string; rates?: KnowledgeLayer["rates"] }) {
   const { say, format } = useWords();
   const t = say.home;
   const a = h.association ?? {};
@@ -318,6 +325,7 @@ function Association({ home: h }: { home: Home }) {
           )}
         </Row>
       </dl>
+      {reportOf(h) && <AssociationCheck home={h} today={now.slice(0, 10)} rates={rates} />}
       {texts.length > 0 && (
         <div className={css.folds}>
           {texts.map((k) => (

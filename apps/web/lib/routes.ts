@@ -10,6 +10,10 @@ export function routesFor(locale: Locale) {
     homes: to("/bostader"),
     home: (slug: string) => to(`/bostader/${slug}`),
     saved: to("/sparade"),
+    calculators: to("/kalkyler"),
+    areas: to("/omraden"),
+    area: (id: string) => to(`/omraden/${id}`),
+    ask: to("/fraga"),
     agent: to("/adam"),
     key: to("/#nyckeln"),
     /** A personal key or a viewing's code. */

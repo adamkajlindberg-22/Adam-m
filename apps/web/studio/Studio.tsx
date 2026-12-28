@@ -1,5 +1,6 @@
 "use client";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { entriesToCheck } from "@ljuset/domain/knowledge";
 import { clearDue, deskTasks, isOwner, records, staffMay, tasksOf, type Circle, type Draft, type Library, type StaffCommand, type StudioCommand } from "@ljuset/domain";
 import { AppearanceButton } from "@/components/Appearance";
 import { LanguageLink } from "@/components/LanguageLink";
@@ -11,6 +12,7 @@ import { FileImport } from "./FileImport";
 import { HomeEditor } from "./HomeEditor";
 import { Homes } from "./Homes";
 import { Log } from "./Log";
+import { Knowledge } from "./Knowledge";
 import { Profile } from "./Profile";
 import { Tasks } from "./Tasks";
 import { Client } from "./people/Client";
@@ -151,7 +153,7 @@ export function Studio({ gateway, view, href, here }: Props) {
     } else main.current?.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true });
   }, [view, part, ready]);
 
-  const count = state ? (state.may("homes") ? tasksOf(state.library).length : 0) + deskOf(state).length : 0;
+  const count = state ? (state.may("homes") ? tasksOf(state.library).length + entriesToCheck(state.library, new Date().toISOString().slice(0, 10)).length : 0) + deskOf(state).length : 0;
   const tabs = [
     ["", t.nav.tasks, count],
     ...(!state || state.may("homes") ? ([["bostader", t.nav.homes, 0]] as const) : []),
@@ -159,7 +161,7 @@ export function Studio({ gateway, view, href, here }: Props) {
     ...(!state || state.may("viewings") ? ([["visningar", p.nav.viewings, 0]] as const) : []),
     ["mer", p.nav.more, 0],
   ] as const;
-  const under: Record<string, string> = { hem: "bostader", ny: "bostader", fil: "bostader", kund: "kunder", "bjud-in": "kunder", visning: "visningar", profil: "mer", hamtningar: "mer", utskick: "mer", regler: "mer", sakerhet: "mer" };
+  const under: Record<string, string> = { hem: "bostader", ny: "bostader", fil: "bostader", kund: "kunder", "bjud-in": "kunder", visning: "visningar", profil: "mer", hamtningar: "mer", utskick: "mer", kunskap: "mer", regler: "mer", sakerhet: "mer" };
   const current = under[kind] ?? kind;
   const owner = isOwner(state?.me);
 
@@ -212,6 +214,7 @@ export function Studio({ gateway, view, href, here }: Props) {
             {state.may("homes") && (
               <>
                 {kind === "bostader" && <Homes />}
+                {kind === "kunskap" && <Knowledge />}
                 {kind === "ny" && <HomeEditor key="ny" />}
                 {kind === "hem" && (records(state.library).some((r) => r.stored.listing.id === id) ? <HomeEditor key={view} id={id} part={part} /> : <Homes />)}
                 {kind === "fil" && <FileImport />}

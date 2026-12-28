@@ -1,5 +1,6 @@
 "use client";
-import { ClientError, type ClientGateway, type Passkey, type Who } from "./gateway";
+import type { TalkTurn } from "@ljuset/domain";
+import { ClientError, type AiState, type ClientGateway, type Passkey, type Who } from "./gateway";
 
 const codes: Record<number, ClientError["code"]> = { 400: "input", 401: "closed", 404: "closed", 413: "large", 415: "file", 429: "wait" };
 /** `also` are answers other than success that say something the page shows. */
@@ -72,6 +73,25 @@ export const serverGateway: ClientGateway = {
   async removeAll() {
     await ask("/api/me?all", { method: "DELETE" });
     changed();
+  },
+  askState: async () => ((await (await ask("/api/ask")).json()) as { state: AiState }).state,
+  async ask(asked, tell, signal) {
+    const res = await ask("/api/ask", { ...json(asked), signal });
+    const reader = res.body!.pipeThrough(new TextDecoderStream()).getReader();
+    let rest = "";
+    for (;;) {
+      const { value, done } = await reader.read().catch(() => ({ value: undefined, done: true }) as const);
+      rest += value ?? "";
+      const lines = rest.split("\n");
+      rest = lines.pop()!;
+      for (const line of lines) {
+        const event = JSON.parse(line) as Parameters<typeof tell>[0] | { type: "kept"; turn: TalkTurn; state: AiState } | { type: "failed"; why: "wait" | "network" };
+        if (event.type === "kept") return { turn: event.turn, state: event.state };
+        if (event.type === "failed") throw new ClientError(event.why);
+        tell(event);
+      }
+      if (done) throw new ClientError("network");
+    }
   },
   // A whole new page, so that nothing the last one knew about someone else is left.
   go: (href) => location.assign(href),

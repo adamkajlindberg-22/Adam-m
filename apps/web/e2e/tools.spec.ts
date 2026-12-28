@@ -80,12 +80,13 @@ test("the calculator follows the rules in force", async ({ page }) => {
   const price = page.getByRole("textbox", { name: "Pris" });
   await price.fill("3000000");
   await down.fill("300000");
+  await page.getByRole("textbox", { name: "Ränta, procent" }).fill("3");
   // 2 700 000 at 3 % is 6 750 a month, and 2 % amortisation is 4 500.
   const part = (name: string) => page.locator("dl > div", { has: page.locator("dt", { hasText: new RegExp(`^${name}$`) }) }).locator("dd");
   await expect(part("Ränta")).toHaveText(/6\s750\skr/);
   await expect(part("Amortering")).toHaveText(/4\s500\skr/);
   await down.fill("200000");
-  await expect(page.getByText("Bolånetaket är 90 procent")).toBeVisible();
+  await expect(page.getByText(/Bolånetaket är 90\s%/)).toBeVisible();
   await down.fill("1500000");
   await expect(part("Amortering")).toHaveText(/^0\skr/);
 });
@@ -119,7 +120,7 @@ test("saved homes can be compared, also after a reload", async ({ page }) => {
   for (const l of listings.slice(0, 2)) await page.getByRole("button", { name: `Spara ${l.address}` }).click();
   await page.goto("/sparade");
   await expect(page.locator("thead a")).toHaveCount(2);
-  const note = page.getByRole("textbox", { name: new RegExp(listings[1]!.address) });
+  const note = page.getByRole("textbox", { name: `Dina anteckningar om ${listings[1]!.address}` });
   await note.fill("Mät väggen i vardagsrummet");
   await page.getByRole("button", { name: `Ta bort ${listings[0]!.address}` }).click();
   await page.reload();

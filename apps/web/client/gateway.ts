@@ -1,4 +1,6 @@
-import type { Circle, ClientCommand, Diary, Guest, Lead } from "@ljuset/domain";
+import type { Circle, ClientCommand, Diary, Guest, Lead, TalkTurn } from "@ljuset/domain";
+import type { Event } from "@ljuset/concierge";
+import type { Locale } from "@ljuset/i18n";
 
 export type Who = "none" | "client" | "staff";
 export type KeyResult = "open" | "ask-name" | "unknown" | "spent" | "expired" | "paused" | "wait";
@@ -20,11 +22,26 @@ export interface ClientGateway {
   exportAll(): Promise<void>;
   leave(): Promise<void>;
   removeAll(): Promise<void>;
+  /** Whether an AI writes the answers right now, and if not, why. */
+  askState(): Promise<AiState>;
+  /** One question to the concierge. Its words come as they are written, and the whole turn when it is done. */
+  ask(asked: Asked, tell: (event: Event) => void, signal: AbortSignal): Promise<{ turn: TalkTurn; state: AiState }>;
+  /** Speech to text, where the browser's own is not the right way. */
+  dictate?: Dictate;
   /** Opens another page after something has changed who is signed in. */
   go(href: string): void;
   /** Missing in the test link, which has no address of its own to tie a passkey to. */
   passkeys?: PasskeyGateway;
 }
+export type AiState = "on" | "no-consent" | "off" | "spent" | "enough";
+export interface Asked {
+  talkId: string;
+  question: string;
+  here?: string;
+  locale: Locale;
+}
+/** Starts listening and gives back what stops it. */
+export type Dictate = (o: { locale: Locale; heard(text: string, final: boolean): void; ended(failed: boolean): void }) => () => void;
 export interface PasskeyGateway {
   possible(): boolean;
   list(): Promise<Passkey[]>;

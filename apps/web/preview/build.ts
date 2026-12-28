@@ -9,7 +9,7 @@ import { ENTRANCE, OVERRIDES_IN_ENGLISH } from "@ljuset/domain/overrides";
 import { texts } from "@ljuset/i18n";
 import { toParts } from "./parts";
 import { lightScript } from "../lib/light-script";
-import { buildPortal, englishOf, shortPortal, translatePortal, type Library, type Picture } from "@ljuset/domain";
+import { buildPortal, englishOf, shortPortal, translatePortal, type DocumentPage, type Library, type Picture } from "@ljuset/domain";
 
 const root = resolve(import.meta.dirname, "..");
 const out = join(root, "preview/dist");
@@ -82,7 +82,7 @@ await writeFile(
 <title>${say.brand}, ${say.agent}</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<meta name="claude:search" content="Testversion av bostadsportalen Ljuset hemma för fastighetsmäklaren Adam Lindberg. Visar ${portal.homes.length} bostäder med annonskort, objektssidor, planritningar, film genom rummen, karta, månadskalkyl och jämförelse. Ägaren öppnar Studion i samma länk: bostäder, bilder, kunder, nycklar, visningsläge och regler, och kan se portalen med en påhittad kunds ögon. Finns på svenska och engelska, i ljust och mörkt läge eller i ett ljus som följer dagen i Stockholm.">
+<meta name="claude:search" content="Testversion av bostadsportalen Ljuset hemma för fastighetsmäklaren Adam Lindberg. Visar ${portal.homes.length} bostäder med objektssidor, film, planritningar och karta, kalkyler för köp och försäljning, Föreningskollen, jämförelse, fem områden med statistik och en AI-concierge som svarar med källa. Ägaren öppnar Studion i samma länk: bostäder, bilder, kunder, visningsläge, kunskap och regler, och kan se portalen med en påhittad kunds ögon. Finns på svenska och engelska, i ljust och mörkt läge.">
 <script>${lightScript}</script>
 <link rel="stylesheet" href="./app.css">
 <script src="./portal.js"></script>
@@ -96,7 +96,10 @@ await writeFile(
 `,
 );
 /** What goes into the link's data store, one file per row. Written there by hand, see the README. */
+const words: Record<string, DocumentPage[]> = await json("pages.json");
 const rows: Record<string, object> = {
+  "studio/reads": { reads: Object.fromEntries(Object.entries(stored.documents).flatMap(([id, d]) => (d.read && d.read === d.hash ? [[id, d.report ? { report: { ...d.report, documentId: id } } : {}]] : []))) },
+  ...Object.fromEntries(Object.entries(words).map(([id, pages]) => [`studio/pages-${id}`, { pages }])),
   ...Object.fromEntries(Object.entries(toParts(library)).map(([part, row]) => [`studio/${part}`, row])),
   "shown/sv": { portal: both.sv },
   "shown/en": { portal: both.en },

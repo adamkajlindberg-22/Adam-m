@@ -1,3 +1,4 @@
+import type { AssociationReport } from "../association/types";
 import type { FactKey, FactValues } from "./facts";
 
 /**
@@ -39,6 +40,10 @@ export interface ListingDocument {
   changedAt?: string;
   /** The address is our own copy, which opens even when the source is down. */
   own?: boolean;
+  /** The portal has read the text of this very version, so the concierge can search it. */
+  read?: boolean;
+  /** The key figures, when this is an annual report that the portal has read. */
+  report?: AssociationReport;
 }
 
 export type ListingStatus = "coming" | "for-sale" | "bidding" | "reserved" | "sold" | "withdrawn";

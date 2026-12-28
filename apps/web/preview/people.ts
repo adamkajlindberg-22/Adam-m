@@ -1,7 +1,8 @@
-import { applyClient, applyLead, applyStaff, buildPortal, clearDue, emptyCircle, englishOf, hashCode, heldHomes, isCode, isStaff, movedViewings, newCode, newId, NO_NOTICES, onlyFor, openHomes, openKey, portalFor, shortPortal, tell, translatePortal, tryKey, type Circle, type Library, type Person, type Portal } from "@ljuset/domain";
+import { addTurn, applyClient, applyLead, applyStaff, buildPortal, clearDue, emptyCircle, englishOf, hashCode, heldHomes, isCode, isStaff, movedViewings, newCode, newId, NO_NOTICES, onlyFor, openHomes, openKey, portalFor, shortPortal, tell, translatePortal, tryKey, type Circle, type AssociationReport, type Library, type Person, type Portal } from "@ljuset/domain";
 import { ENTRANCE, OVERRIDES_IN_ENGLISH } from "@ljuset/domain/overrides";
 import type { Locale } from "@ljuset/i18n";
-import { ClientError, type ClientGateway } from "@/client/gateway";
+import { ClientError, type AiState, type ClientGateway, type Dictate } from "@/client/gateway";
+import type { Sample } from "./concierge";
 import type { KeyPage } from "@/client/KeyView";
 import { routesFor } from "@/lib/routes";
 import { StudioError, type StudioGateway } from "@/studio/gateway";
@@ -30,6 +31,39 @@ export interface Seen {
   sounds: number;
 }
 
+/** Where Claude cannot be asked, that can take a minute to become clear. Nobody waits that long. */
+const soon = <T,>(what: Promise<T | null>) => Promise.race([what.then((x) => x ?? undefined), new Promise<undefined>((done) => setTimeout(() => done(undefined), 4000))]);
+
+type Reads = Record<string, { report?: AssociationReport }>;
+interface Dictation {
+  start(): Promise<unknown>;
+  stop(): Promise<unknown>;
+  onPartial(heard: (o: { text: string }) => void): (() => void) | void;
+  onFinal(heard: (o: { text: string }) => void): (() => void) | void;
+  onState(changed: (o: { state: string; reason?: string }) => void): (() => void) | void;
+}
+/** Speech to text by the link viewer. It listens to one question at a time, and is asked straight from the click. */
+function dictateWith(d: Dictation): Dictate {
+  let now: Parameters<Dictate>[0] | undefined;
+  let said = "";
+  const end = (failed: boolean) => {
+    now?.ended(failed);
+    now = undefined;
+  };
+  d.onPartial(({ text }) => now?.heard(`${said} ${text}`.trim(), false));
+  d.onFinal(({ text }) => {
+    said = `${said} ${text}`.trim();
+    now?.heard(said, true);
+  });
+  d.onState(({ state }) => state === "idle" && end(false));
+  return (o) => {
+    now = o;
+    said = "";
+    d.start().catch(() => end(true));
+    return () => void d.stop().catch(() => end(true));
+  };
+}
+
 /**
  * Everything about people in the private test link. The rules are the same as on the server, but here one owner plays
  * every part, and nobody else can read or write a single row of it. That is why real clients have no place in it.
@@ -38,6 +72,10 @@ export class LinkPeople {
   #seen: Seen;
   #listeners = new Set<() => void>();
   #sounds = new Map<string, string>();
+  /** The documents whose words are in the store, with what the annual reports say in figures. */
+  #reads: Reads = {};
+  #sample = use<Sample>("sample");
+  #refused = false;
   constructor(readonly db: Db) {
     this.#seen = { view: ADAM, circle: emptyCircle(), open: new Set(), sounds: 0 };
     try {
@@ -57,12 +95,17 @@ export class LinkPeople {
   }
 
   async load() {
-    this.takeIn(await storeGateway(this.db).load());
+    void use<Dictation>("dictation").then((d) => d && (this.client.dictate = dictateWith(d)));
+    const [library, reads] = await Promise.all([storeGateway(this.db).load(), this.db.doc("studio/reads").get().catch(() => undefined)]);
+    this.#reads = (reads?.data()?.reads as Reads | undefined) ?? {};
+    this.takeIn(library);
     await this.people();
   }
   takeIn(library: Library) {
     const open = buildPortal(library, ENTRANCE);
-    const sv = { ...open, homes: [...open.homes, ...buildPortal(library, ENTRANCE, heldHomes(library)).homes] };
+    const homes = [...open.homes, ...buildPortal(library, ENTRANCE, heldHomes(library)).homes];
+    const read = <D extends { id: string }>(d: D) => (this.#reads[d.id] ? { ...d, read: true, ...this.#reads[d.id] } : d);
+    const sv = { ...open, homes: homes.map((h) => ({ ...h, documents: h.documents.map(read) })) };
     this.#seen = { ...this.#seen, open: new Set(open.homes.map((h) => h.id)), all: { sv, en: translatePortal(sv, englishOf(library, OVERRIDES_IN_ENGLISH)) } };
     this.#tell();
   }
@@ -229,7 +272,29 @@ export class LinkPeople {
       this.#tell();
       location.hash = hashOf(href);
     },
+    askState: async () => this.#askState(await soon(this.#sample)),
+    ask: async (asked, tell, signal) => {
+      const { view, circle } = this.#seen;
+      const sample = await soon(this.#sample);
+      const { answer } = await import("./concierge");
+      const turn = await answer({
+        db: this.db,
+        portal: this.portal(asked.locale)!,
+        talk: circle.talks.find((t) => t.id === asked.talkId && t.personId === view),
+        asked,
+        sample: this.#askState(sample) === "on" ? sample : undefined,
+        onRefused: () => void (this.#refused = true),
+        tell,
+        signal,
+      });
+      await this.change((c) => addTurn(c, view, asked.talkId, plain(turn)));
+      return { turn, state: this.#askState(sample) };
+    },
   };
+  #askState(sample: Sample | undefined): AiState {
+    const { view, circle } = this.#seen;
+    return !sample || this.#refused ? "off" : circle.people.find((p) => p.id === view)?.aiAt ? "on" : "no-consent";
+  }
 
   studio(): StudioGateway {
     const homes = storeGateway(this.db);

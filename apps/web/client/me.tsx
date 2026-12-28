@@ -1,6 +1,7 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
-import { emptyCircle, type Circle, type ClientCommand, type Person } from "@ljuset/domain";
+import { addTurn, emptyCircle, type Circle, type ClientCommand, type Person, type TalkTurn } from "@ljuset/domain";
+import { usePlanKeeper } from "@/lib/plan-keeper";
 import { ClientError, type ClientGateway, type Who } from "./gateway";
 import { serverGateway } from "./server";
 
@@ -16,9 +17,11 @@ export interface MeState {
   /** Resolves to true when it is saved. */
   send(command: ClientCommand): Promise<boolean>;
   run<T>(work: () => Promise<T>): Promise<T | undefined>;
+  /** Puts an answer that has already been kept into what the page shows. */
+  answered(talkId: string, turn: TalkTurn): void;
 }
 const nothing = emptyCircle();
-const Context = createContext<MeState>({ who: "none", circle: nothing, gateway: serverGateway, busy: false, send: async () => false, run: async () => undefined });
+const Context = createContext<MeState>({ who: "none", circle: nothing, gateway: serverGateway, busy: false, send: async () => false, run: async () => undefined, answered: () => {} });
 export const useMe = () => useContext(Context);
 
 /** Pages made for one person bring what is known about them. The others ask when the header knows that someone is signed in. */
@@ -61,7 +64,9 @@ export function Me({ gateway = serverGateway, initial, children }: { gateway?: C
       })),
     [run, gateway],
   );
+  const answered = useCallback((talkId: string, turn: TalkTurn) => setCircle((c) => (c?.people[0] ? addTurn(c, c.people[0].id, talkId, turn) : c)), []);
   const seen = known || who === "client" ? circle : undefined;
-  const value = useMemo<MeState>(() => ({ who: known && who === "none" ? "client" : who, person: seen?.people[0], circle: seen ?? nothing, gateway, busy, error, send, run }), [who, known, seen, gateway, busy, error, send, run]);
+  usePlanKeeper(seen?.people[0], seen?.plans[0], send);
+  const value = useMemo<MeState>(() => ({ who: known && who === "none" ? "client" : who, person: seen?.people[0], circle: seen ?? nothing, gateway, busy, error, send, run, answered }), [who, known, seen, gateway, busy, error, send, run, answered]);
   return <Context value={value}>{children}</Context>;
 }

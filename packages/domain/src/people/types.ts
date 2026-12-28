@@ -1,3 +1,4 @@
+import type { AreaKey } from "../areas/near";
 import type { LeadKind } from "../leads/gateway";
 import type { DocumentAccess } from "../listings/types";
 
@@ -13,7 +14,7 @@ export interface HomeLink {
   as: "viewing" | "seller" | "buyer";
 }
 
-export const NOTICES = ["room", "answer", "viewing", "preview"] as const;
+export const NOTICES = ["room", "answer", "viewing", "preview", "match"] as const;
 export type Notice = (typeof NOTICES)[number];
 /** Push comes with the app in stage 7. */
 export const CHANNELS = ["email", "sms"] as const;
@@ -35,6 +36,8 @@ export interface Person {
   notices: Notices;
   /** Asked for by itself. An account never requires it. */
   marketingAt?: string;
+  /** When the client agreed that questions to the concierge go to an AI service. Without it the sources answer alone. */
+  aiAt?: string;
   createdAt: string;
   seenAt?: string;
 }
@@ -130,6 +133,56 @@ export interface ClientQuestion {
   answer?: string;
   answeredAt?: string;
 }
+
+/** One question to the concierge and its answer, with the sources as they were then. */
+export interface TalkTurn {
+  id: string;
+  question: string;
+  answer: Answered;
+  at: string;
+}
+/** As the concierge gave it. Kept whole, so that an old talk looks as it did. */
+export interface Answered {
+  text: string;
+  sources: { kind: string; title: string; publisher?: string; url?: string; page?: number; date?: string; scanned?: boolean; listingId?: string; documentId?: string; ref: string }[][];
+  parts: unknown[];
+  next?: unknown;
+  by: "ai" | "sources";
+  listingId?: string;
+  withheld?: number;
+}
+export interface Talk {
+  id: string;
+  personId: string;
+  listingId?: string;
+  startedAt: string;
+  /** When the client sent it to Adam. What is said afterwards stays with the client. */
+  sharedAt?: string;
+  turns: TalkTurn[];
+}
+
+/** What a client is looking for. Whoever sees a home that fits is told, if they want to be. */
+export interface Wish {
+  id: string;
+  personId: string;
+  areas: AreaKey[];
+  rooms?: number;
+  livingArea?: number;
+  price?: number;
+  fee?: number;
+  elevator?: boolean;
+  outdoor?: boolean;
+  createdAt: string;
+}
+/** `id` is the client. */
+export interface Plan {
+  id: string;
+  /** Saved homes, by id. */
+  saved: string[];
+  numbers?: { down?: number; interest?: number; buyers?: number };
+  /** Somewhere to measure from, such as work. */
+  places: { name: string; lat: number; lng: number }[];
+}
 /** A form sent by someone who has no account. */
 export interface Application {
   id: string;
@@ -175,9 +228,11 @@ export interface Rules {
   preview?: { days: number };
   /** Months a person or a form is kept after the last sign of life. */
   keep?: { viewing?: number; client?: number; application?: number };
+  /** The most the AI may cost in a calendar month, in kronor. Without it no AI is asked at all. */
+  ai?: { monthly: number };
 }
 
-export type MessageKind = "signin" | "room" | "answer" | "viewing" | "preview" | "followup";
+export type MessageKind = "match" | "signin" | "room" | "answer" | "viewing" | "preview" | "followup";
 /** What would go out by e-mail or text message. Kept in the test version, where nothing is sent. */
 export interface Message {
   id: string;
@@ -207,10 +262,13 @@ export interface Circle {
   consents: SellerConsent[];
   previews: Preview[];
   messages: Message[];
+  talks: Talk[];
+  wishes: Wish[];
+  plans: Plan[];
   rules: Rules;
 }
 export const emptyCircle = (): Circle => ({
-  people: [], cards: [], keys: [], rooms: [], visits: [], diaries: [], feedback: [], observations: [], questions: [], applications: [], consents: [], previews: [], messages: [], rules: {},
+  people: [], cards: [], keys: [], rooms: [], visits: [], diaries: [], feedback: [], observations: [], questions: [], applications: [], consents: [], previews: [], messages: [], talks: [], wishes: [], plans: [], rules: {},
 });
 
 /** Who may open a document, from the widest circle to the narrowest. */
