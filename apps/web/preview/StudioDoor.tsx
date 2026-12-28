@@ -3,7 +3,7 @@ import { routes } from "@/lib/routes";
 import { useStudioWords } from "@/studio/context";
 import { Studio } from "@/studio/Studio";
 import css from "@/studio/Studio.module.css";
-import { hashOf, nameOf, viewOf } from "./hash";
+import { hashOf, isStudio, nameOf, parseHash, viewOf } from "./hash";
 import { ADAM, type LinkPeople } from "./people";
 import { isOwner, type Db } from "./store";
 import { useWords } from "@/lib/words";
@@ -28,7 +28,7 @@ export default function StudioDoor({ db, people, page }: { db: Db | null | undef
   // The Studio is Adam's own, so he stops borrowing a client's eyes when he steps into it.
   const staff = people?.who() === "staff";
   useEffect(() => {
-    if (people && !staff) people.look(ADAM);
+    if (people && !staff && isStudio(parseHash(location.hash).page)) people.look(ADAM);
   }, [people, staff]);
   const gateway = useMemo(() => (staff ? people.studio() : undefined), [people, staff]);
   const href = useMemo(() => (view: string) => `${hashOf(locale === "en" ? "/en/studio" : "/studio")}${view ? `-${nameOf(view)}` : ""}`, [locale]);

@@ -59,19 +59,21 @@ function App() {
   const [db, setDb] = useState<Db | null>();
   const [portals, setPortals] = useState(window.PORTAL);
   const [people, setPeople] = useState<LinkPeople>();
-  useEffect(() => void database().then(setDb), []);
+  /** True until it is clear whether the owner is looking, so that a key is not turned away while the link asks. */
+  const [asking, setAsking] = useState(true);
+  useEffect(() => void database().then((found) => (setDb(found), found || setAsking(false))), []);
   /** The page opens with the homes as they were when the link was made, and then takes in what Adam has changed. */
   useEffect(() => {
     if (!db) return;
     isOwner(db).then(
       async (yes) => {
-        if (!yes) return;
+        if (!yes) return setAsking(false);
         const mine = new LinkPeople(db);
         await mine.load();
         document.documentElement.dataset.owner = "";
         startTransition(() => setPeople(mine));
       },
-      () => {},
+      () => setAsking(false),
     );
     const stops = (["sv", "en"] as const).map((l) =>
       db.doc(`shown/${l}`).onSnapshot(
@@ -93,7 +95,7 @@ function App() {
         <Owned people={people} page={page} section={section} onHash={setHash} />
       ) : (
         <Me gateway={guestGateway}>
-          <Pages portal={portals[locale]} db={db} page={page} section={section} onHash={setHash} />
+          <Pages portal={portals[locale]} db={db} asking={asking} page={page} section={section} onHash={setHash} />
         </Me>
       )}
     </Words>
@@ -119,7 +121,7 @@ function Owned({ people, ...rest }: { people: LinkPeople; page: string; section?
   );
 }
 
-function Pages({ portal, db, people, page, section, onHash }: { portal: Portal; db: Db | null | undefined; people?: LinkPeople; page: string; section?: string; onHash: (hash: string) => void }) {
+function Pages({ portal, db, people, asking, page, section, onHash }: { portal: Portal; db: Db | null | undefined; people?: LinkPeople; asking?: boolean; page: string; section?: string; onHash: (hash: string) => void }) {
   const { who } = useMe();
   const { say, routes } = useWords();
   const places = useRef(new Map<string, number>());
@@ -173,6 +175,7 @@ function Pages({ portal, db, people, page, section, onHash }: { portal: Portal; 
   if (page === "bostader") return <HomesView portal={cards} />;
   if (page === "sparade") return <SavedView portal={cards} />;
   if (page === "adam") return <AgentPage portal={cards} />;
+  if (asking && !people && (page.startsWith("nyckel-") || page === "mitt-rum" || page === "konto")) return <main id="innehall" className={css.asking} aria-busy="true" data-light="night" />;
   if (page.startsWith("nyckel-")) return people ? <LinkKey key={page} people={people} code={page.slice(7)} /> : <KeyView page={{ code: "", door: "unknown" }} />;
   if (page === "logga-in" || ((page === "mitt-rum" || page === "konto") && who !== "client")) return <SignInView />;
   if (page === "mitt-rum") return <RoomView portal={cards} now={now} />;

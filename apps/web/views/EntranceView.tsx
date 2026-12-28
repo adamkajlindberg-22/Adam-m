@@ -11,7 +11,14 @@ import { HomesView } from "./HomesView";
 
 export function EntranceView({ portal }: { portal: Cards }) {
   const { entrance, agent, syncedAt } = portal;
-  if (!entrance) return <HomesView portal={portal} here={routes.start} />;
+  // Every button to Adam leads here, so the form stands even when the homes of the entrance are sold.
+  if (!entrance) {
+    return (
+      <HomesView portal={portal} here={routes.start}>
+        <KeyScene />
+      </HomesView>
+    );
+  }
   return (
     <>
       <main id="innehall">

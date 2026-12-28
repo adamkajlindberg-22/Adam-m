@@ -159,7 +159,7 @@ function CheckIn({ busy, onEnter }: { busy: boolean; onEnter: (guest: { name: st
       <label className={css.check}>
         <input type="checkbox" name="marketing" />
         <span>
-          {say.form.marketing} <small>{say.form.marketingNote}</small>
+          {say.form.marketing} <small>{t.account.marketingText}</small>
         </span>
       </label>
       <button type="submit" className="action" disabled={busy}>

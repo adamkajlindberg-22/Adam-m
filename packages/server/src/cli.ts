@@ -4,6 +4,7 @@
  *   seed [folder]      puts in Adam's layer from the repository, and translations and questions from a private folder
  *   sync               reads Adam's profile now
  *   dump <file>        writes the whole library to a file, for the private test link
+ *   reset [e-mail]     takes away the passkeys, codes and sessions of Adam or an assistant who has lost their phone
  */
 import { existsSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
@@ -12,6 +13,7 @@ import { buildPortal, englishOf, tasksOf, untranslated, type ListingOverride } f
 import { ENTRANCE, LISTING_OVERRIDES, OVERRIDES_IN_ENGLISH } from "@ljuset/domain/overrides";
 import { ADAM, ADAM_ID, connect, DATA_DIR, diskFiles, maklarringenSource, openLibrary, syncOnce, type Query } from "./index";
 import { lock, publish, loadLibrary } from "./library";
+import { resetFactors } from "./door";
 import { migrate } from "./migrate";
 
 const url = process.env.DATABASE_URL;
@@ -56,8 +58,17 @@ try {
     case "dump":
       await writeFile(resolve(process.env.INIT_CWD ?? ".", argument!), JSON.stringify(await openLibrary(db)));
       break;
+    case "reset": {
+      const [person] = argument
+        ? await db.as("portal_studio", (q) => q<{ id: string }>("select u.id from portal.users u join portal.roles r on r.user_id = u.id where u.email = $1 and r.role in ('owner', 'assistant')", [argument.toLowerCase()]), ADAM_ID)
+        : [{ id: ADAM_ID }];
+      if (!person) throw new Error("No one who works here has that address");
+      await resetFactors(db, person.id);
+      console.log("Signed out everywhere. The next sign-in asks for a new second factor.");
+      break;
+    }
     default:
-      throw new Error("Say migrate, seed, sync or dump");
+      throw new Error("Say migrate, seed, sync, dump or reset");
   }
 } finally {
   await db.close();

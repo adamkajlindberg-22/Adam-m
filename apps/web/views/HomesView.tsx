@@ -19,7 +19,7 @@ const filters = {
 type Filter = keyof typeof filters;
 
 /** Also stands in for the entrance when its homes are gone, so it is told which page it is. */
-export function HomesView({ portal, here = base.homes }: { portal: Cards; here?: string }) {
+export function HomesView({ portal, here = base.homes, children }: { portal: Cards; here?: string; children?: React.ReactNode }) {
   const { say, routes } = useWords();
   const { homes } = portal;
   const [filter, setFilter] = useState<Filter>("all");
@@ -74,6 +74,7 @@ export function HomesView({ portal, here = base.homes }: { portal: Cards; here?:
             ))}
           </div>
         )}
+        {children}
       </main>
       <Footer agent={portal.agent} syncedAt={portal.syncedAt} />
     </>
