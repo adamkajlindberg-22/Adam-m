@@ -1,7 +1,8 @@
-import { applyClient, applyStaff, dueToGo, emptyCircle, fits, movedViewings, newId, openHomes, same, tell, type Circle, type ClientCommand, type ClientRoom, type Library, type Message, type Person, type StaffCommand, type Talk } from "@ljuset/domain";
+import { applyClient, applyStaff, dueToGo, emptyCircle, fits, InputError, mayAskAbout, movedViewings, newId, openHomes, records, same, tell, type Circle, type ClientCommand, type ClientRoom, type Library, type Message, type Person, type StaffCommand, type Talk } from "@ljuset/domain";
 import sharp from "sharp";
 import type { Db, Query } from "./db";
 import type { Files } from "./files";
+import { loadLibrary } from "./library";
 
 /* ---- Values with their type in the database. Always sent apart from the text. ---- */
 
@@ -45,6 +46,7 @@ const peopleSql = (where = "true") => `(select coalesce(jsonb_agg(jsonb_strip_nu
 const agg = (columns: string, table: string, order: string) => `(select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object(${columns})) order by ${order}), '[]') from portal.${table} t)`;
 const KEYS = "'id', id, 'kind', kind, 'hash', code_hash, 'personId', user_id, 'listingId', listing_id, 'greeting', data->>'greeting', 'code', data->>'code', 'viewingId', data->>'viewingId', 'createdAt', portal.iso(created_at), 'expiresAt', portal.iso(expires_at), 'usedAt', portal.iso(used_at), 'revokedAt', portal.iso(revoked_at)";
 const VISITS = "'id', id, 'personId', user_id, 'listingId', listing_id, 'viewingId', viewing_id, 'start', portal.iso(start_at), 'createdAt', portal.iso(created_at), 'checkedInAt', portal.iso(checked_in_at), 'cancelledAt', portal.iso(cancelled_at)";
+const REQUESTS = "'id', id, 'listingId', listing_id, 'pictures', pictures, 'at', portal.iso(asked_at)";
 const SHARED = {
   rooms: `(select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('id', r.user_id, 'greeting', r.greeting, 'homes',
       (select coalesce(jsonb_agg(h.words || jsonb_build_object('id', h.listing_id, 'addedAt', portal.iso(h.added_at)) order by h.place), '[]') from portal.room_homes h where h.user_id = r.user_id)))), '[]') from portal.rooms r)`,
@@ -52,6 +54,8 @@ const SHARED = {
   feedback: "(select coalesce(jsonb_agg(answer || jsonb_build_object('id', attendance_id, 'personId', user_id, 'at', portal.iso(at))), '[]') from portal.feedback)",
   questions: agg("'id', id, 'personId', user_id, 'listingId', listing_id, 'kind', kind, 'text', text, 'at', portal.iso(at), 'answer', answer, 'answeredAt', portal.iso(answered_at)", "questions", "at, id"),
   consents: agg("'id', id, 'listingId', listing_id, 'personId', user_id, 'name', name, 'says', says, 'how', how, 'text', text, 'version', version, 'at', portal.iso(at)", "seller_consents", "at, id"),
+  pictureRequests: agg(REQUESTS, "picture_requests", "asked_at, id"),
+  pictureAnswers: agg("'id', id, 'requestId', request_id, 'personId', user_id, 'name', name, 'says', says, 'notes', notes, 'text', text, 'version', version, 'at', portal.iso(at)", "picture_answers", "at, id"),
   talks: `(select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('id', c.id, 'personId', c.user_id, 'listingId', c.listing_id, 'startedAt', portal.iso(c.started_at), 'sharedAt', portal.iso(c.shared_at)))
       || jsonb_build_object('turns', (select coalesce(jsonb_agg(x.turn || jsonb_build_object('id', x.id, 'at', portal.iso(x.at)) order by x.at, x.id), '[]') from portal.conversation_turns x where x.conversation_id = c.id)) order by c.started_at, c.id), '[]') from portal.conversations c)`,
   wishes: "(select coalesce(jsonb_agg(wish || jsonb_build_object('id', id, 'personId', user_id, 'createdAt', portal.iso(created_at)) order by created_at, id), '[]') from portal.saved_searches)",
@@ -69,6 +73,8 @@ const STAFF = {
 };
 const PERSON = {
   ...SHARED,
+  // A version that is not out yet can only be seen by the seller, so it comes with the question and not from the library.
+  pictureRequests: agg(`${REQUESTS}, 'views', portal.asked_pictures(id)`, "picture_requests", "asked_at, id"),
   people: peopleSql(),
   plans: "(select coalesce(jsonb_agg(plan || jsonb_build_object('id', user_id)), '[]') from portal.plans)",
   diaries: "(select coalesce(jsonb_agg(diary || jsonb_build_object('id', attendance_id, 'personId', user_id)), '[]') from portal.diaries)",
@@ -112,6 +118,9 @@ const ROWS = {
   questions: (x: Circle["questions"][number]): Row => ({ id: x.id, user_id: x.personId, listing_id: x.listingId, kind: x.kind, text: x.text, at: time(x.at), answer: x.answer, answered_at: time(x.answeredAt) }),
   applications: ({ id, at, handledAt, ...form }: Circle["applications"][number]): Row => ({ id, form: json(form), at: time(at), handled_at: time(handledAt) }),
   seller_consents: (c: Circle["consents"][number]): Row => ({ id: c.id, listing_id: c.listingId, user_id: c.personId, name: c.name, says: c.says, how: c.how, text: c.text, version: c.version, at: time(c.at) }),
+  // When, and for a question by whom, are the database's own words.
+  picture_requests: (r: Circle["pictureRequests"][number]): Row => ({ id: r.id, listing_id: r.listingId, pictures: json(r.pictures) }),
+  picture_answers: (a: Circle["pictureAnswers"][number]): Row => ({ id: a.id, request_id: a.requestId, user_id: a.personId, name: a.name, says: a.says, notes: json(a.notes), text: a.text, version: a.version }),
   previews: (p: Circle["previews"][number]): Row => ({ id: p.id, listing_id: p.listingId, from_at: time(p.from), until_at: time(p.until), chosen: list(p.chosen), consent_id: p.consentId, stopped_at: time(p.stoppedAt) }),
   conversations: (t: Talk): Row => ({ id: t.id, user_id: t.personId, listing_id: t.listingId, started_at: time(t.startedAt), shared_at: time(t.sharedAt) }),
   saved_searches: ({ id, personId, createdAt, ...wish }: Circle["wishes"][number]): Row => ({ id, user_id: personId, wish: json(wish), created_at: time(createdAt) }),
@@ -163,6 +172,8 @@ export async function saveCircle(q: Query, before: Circle, after: Circle) {
   for (const id of gone(before.talks, after.talks)) await q("delete from portal.conversations where id = $1", [id]);
   for (const id of gone(before.wishes, after.wishes)) await q("delete from portal.saved_searches where id = $1", [id]);
   await save("seller_consents", "id", before.consents, after.consents, ROWS.seller_consents);
+  await save("picture_requests", "id", before.pictureRequests, after.pictureRequests, ROWS.picture_requests);
+  await save("picture_answers", "id", before.pictureAnswers, after.pictureAnswers, ROWS.picture_answers);
   await save("previews", "id", before.previews, after.previews, ROWS.previews);
   await save("messages", "id", before.messages, after.messages, ROWS.messages);
   if (before.rules !== after.rules) await q("update portal.settings set rules = $1::text::jsonb", [JSON.stringify(after.rules)]);
@@ -196,6 +207,10 @@ export async function openCircle(db: Db, me: string, files?: Files): Promise<Cir
 export const runStaff = (db: Db, me: string, command: StaffCommand): Promise<Circle> =>
   db.as("portal_studio", async (q) => {
     await oneAtATime(q);
+    if (command.do === "ask-pictures") {
+      const library = await loadLibrary(q, "adam");
+      if (!mayAskAbout(library, records(library).find((r) => r.stored.listing.id === command.listingId), command.pictures)) throw new InputError("command.pictures");
+    }
     const before = await loadForStaff(q);
     await saveCircle(q, before, applyStaff(before, command, me, now()));
     return loadForStaff(q);

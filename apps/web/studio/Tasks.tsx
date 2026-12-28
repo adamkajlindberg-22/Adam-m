@@ -6,6 +6,7 @@ import { deskOf } from "./Studio";
 import { Thumb } from "./Thumb";
 import { useStudio, useStudioWords } from "./context";
 import { SourceLine } from "./Log";
+import { workshopTexts } from "@ljuset/i18n/workshop";
 import css from "./Studio.module.css";
 
 /** Everything only Adam can settle, home by home, with the answer right beside the question. */
@@ -61,6 +62,7 @@ const keyOf = (task: Task) => `${task.kind}-${task.kind === "question" ? task.qu
 export function TaskItem({ task, record }: { task: Task; record: HomeRecord }) {
   const { t, fact, format, locale } = useStudioWords();
   const { send, busy, href } = useStudio();
+  const { outdated } = workshopTexts(locale);
   const { edit } = record;
   const { listing } = record.stored;
   const save = (next: typeof edit) => void send({ do: "edit", edit: next });
@@ -141,6 +143,23 @@ export function TaskItem({ task, record }: { task: Task; record: HomeRecord }) {
           <button type="button" className={css.second} disabled={busy} onClick={() => save({ ...edit, visibility: "hidden" })}>
             {t.tasks.twin.hide}
           </button>
+        </article>
+      );
+    case "versions":
+      return (
+        <article className={css.task}>
+          <h3>{outdated.title}</h3>
+          <p>{outdated.text}</p>
+          <ul className={css.wishes}>
+            {task.media.map((m) => (
+              <li key={m}>
+                <Thumb id={m} sizes="7.5rem" />
+                <a href={href(`bild-${listing.id}.${m}`)} className="quiet">
+                  {outdated.open}
+                </a>
+              </li>
+            ))}
+          </ul>
         </article>
       );
     case "pictures":

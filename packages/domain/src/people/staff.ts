@@ -1,5 +1,6 @@
 import { ACCESS_LEVELS, CHECKS, STAFF_PARTS, type Application, type Circle, type ClientCard, type ClientRoom, type HomeLink, type Key, type Message, type MessageKind, type Notice, type Observation, type Person, type Preview, type Role, type Rules, type SellerConsent, type StaffPart, type Visit } from "./types";
 import { fail, id, InputError, isRecord, list, number, object, oneOf, text, when, type Reader } from "../library/read";
+import type { AskedPicture } from "../pictures/approval";
 import { newId } from "./code";
 import { isOwner, lastConsent, staffMay } from "./rights";
 
@@ -29,6 +30,8 @@ export type StaffCommand =
   | { do: "application"; id: string; handled: boolean }
   | { do: "rules"; rules: Rules }
   | { do: "consent"; consent: SellerConsent }
+  /** Asks the sellers of a home to look through its pictures. */
+  | { do: "ask-pictures"; id: string; listingId: string; pictures: AskedPicture[] }
   | { do: "preview"; preview: Omit<Preview, "from" | "consentId" | "stoppedAt"> }
   | { do: "stop-preview"; id: string };
 
@@ -49,7 +52,7 @@ export function newPerson(personId: string, contact: Contact, role: Exclude<Role
 export function tell(circle: Circle, personId: string, kind: MessageKind, now: string, more: Pick<Message, "listingId" | "text"> = {}): Circle {
   const p = circle.people.find((x) => x.id === personId);
   if (p?.state !== "active") return circle;
-  const notice: Notice | undefined = kind === "signin" || kind === "followup" ? undefined : kind;
+  const notice: Notice | undefined = kind === "signin" || kind === "followup" || kind === "pictures" ? undefined : kind;
   const wanted = notice ? p.notices[notice] : p.email ? (["email"] as const) : (["sms"] as const);
   const messages = wanted.flatMap((channel): Message[] => {
     const to = channel === "email" ? p.email : p.phone;
@@ -168,6 +171,14 @@ export function applyStaff(circle: Circle, command: StaffCommand, by: string, no
     case "consent":
       mayAll();
       return { ...circle, consents: [...circle.consents, { ...command.consent, how: "paper" }] };
+    case "ask-pictures": {
+      may("homes");
+      const { id: requestId, listingId, pictures } = command;
+      if (circle.pictureRequests.some((r) => r.id === requestId)) fail("id");
+      if (!pictures.length) fail("pictures");
+      const next = { ...circle, pictureRequests: [...circle.pictureRequests, { id: requestId, listingId, pictures, at: now }] };
+      return next.people.filter((p) => p.homes.some((h) => h.id === listingId && h.as === "seller")).reduce((c, p) => tell(c, p.id, "pictures", now, { listingId }), next);
+    }
     case "preview": {
       mayAll();
       const { preview } = command;
@@ -208,6 +219,7 @@ export function forget(circle: Circle, personId: string): Circle {
     wishes: not(circle.wishes),
     plans: circle.plans.filter((p) => p.id !== personId),
     consents: circle.consents.map(({ personId: who, ...c }) => (who && who !== personId ? { ...c, personId: who } : c)),
+    pictureAnswers: circle.pictureAnswers.map(({ personId: who, ...a }) => (who && who !== personId ? { ...a, personId: who } : a)),
     previews: circle.previews.map((p) => ({ ...p, chosen: p.chosen.filter((c) => c !== personId) })),
   };
 }
@@ -272,6 +284,7 @@ const COMMANDS: { [K in StaffCommand["do"]]: Reader<unknown> } = {
   application: object({ do: label, id, handled: (v, p) => (typeof v === "boolean" ? v : fail(p)) }, ["id", "handled"]),
   rules: object({ do: label, rules: object({ approvedAt: when, preview: object({ days: number(1, 60) }, ["days"]), keep: object({ viewing: months, client: months, application: months }, []), ai: object({ monthly: number(0, 1e6) }, ["monthly"]) }, []) }, ["rules"]),
   consent: object({ do: label, consent: object({ id, listingId: id, name: filled(120), says: oneOf("yes", "no"), how: label, text: words, version: label, at: when }, ["id", "listingId", "name", "says", "text", "version", "at"]) }, ["consent"]),
+  "ask-pictures": object({ do: label, id, listingId: id, pictures: list(object({ id, version: id, alt: text(400), what: text(400) }, ["id"]), 200) }, ["id", "listingId", "pictures"]),
   preview: object({ do: label, preview: object({ id, listingId: id, until: when, chosen: list(id, 200) }, ["id", "listingId", "until", "chosen"]) }, ["preview"]),
   "stop-preview": object({ do: label, id }, ["id"]),
 };

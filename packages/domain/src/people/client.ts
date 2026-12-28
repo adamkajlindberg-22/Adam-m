@@ -1,10 +1,11 @@
-import { fail, flag, id, InputError, isRecord, list, number, object, oneOf, text, type Reader } from "../library/read";
+import { fail, flag, id, InputError, isRecord, list, map, number, object, oneOf, text, type Reader } from "../library/read";
 import { AREA_KEYS } from "../areas/near";
 import type { Lead } from "../leads/gateway";
+import { lastRequest } from "../pictures/approval";
 import { newId } from "./code";
 import { mayReadHome } from "./rights";
 import { isPhone, KEY_HOURS_AFTER_USE, newPerson, NO_NOTICES, readChecks, readEmail, readFile, readPhone } from "./staff";
-import { CHANNELS, NOTICES, type Circle, type ClientQuestion, type Diary, type Feedback, type Key, type Notices, type Person, type Plan, type SellerConsent, type TalkTurn, type Visit, type Wish } from "./types";
+import { CHANNELS, NOTICES, type Circle, type ClientQuestion, type Diary, type Feedback, type Key, type Notices, type Person, type PictureAnswer, type Plan, type SellerConsent, type TalkTurn, type Visit, type Wish } from "./types";
 
 /** All that a signed-in client can do. Everything is about themselves, and the database holds them to that. */
 export type ClientCommand =
@@ -21,7 +22,9 @@ export type ClientCommand =
   /** One talk, or all of them. */
   | { do: "forget-talk"; id?: string }
   | { do: "settings"; name: string; email?: string; phone?: string; language: Person["language"]; notices: Notices; marketing: boolean }
-  | { do: "consent"; id: string; listingId: string; says: SellerConsent["says"]; name: string; text: string; version: string };
+  | { do: "consent"; id: string; listingId: string; says: SellerConsent["says"]; name: string; text: string; version: string }
+  /** Yes to all the pictures, or what should be changed in some of them. */
+  | { do: "pictures"; id: string; requestId: string; says: PictureAnswer["says"]; name: string; notes: Record<string, string>; text: string; version: string };
 
 const put = <T extends { id: string }>(all: T[], one: T): T[] => (all.some((x) => x.id === one.id) ? all.map((x) => (x.id === one.id ? one : x)) : [...all, one]);
 
@@ -85,6 +88,17 @@ export function applyClient(circle: Circle, me: string, command: ClientCommand, 
       if (!person.homes.some((h) => h.id === command.listingId && h.as === "seller")) fail("listingId");
       const { do: _d, ...answer } = command;
       return { ...circle, consents: [...circle.consents, { ...answer, personId: me, how: "portal", at: now }] };
+    }
+    case "pictures": {
+      const { do: _d, ...answer } = command;
+      const request = circle.pictureRequests.find((r) => r.id === command.requestId) ?? fail("requestId");
+      if (!person.homes.some((h) => h.id === request.listingId && h.as === "seller")) fail("requestId");
+      // An answer to an old question would say yes to pictures that are not the ones that will be shown.
+      if (lastRequest(circle, request.listingId)?.id !== request.id) fail("requestId");
+      const asked = new Set(request.pictures.map((p) => p.id));
+      const notes = Object.fromEntries(Object.entries(command.notes).flatMap(([id, t]) => (t.trim() && asked.has(id) ? [[id, t.trim()]] : [])));
+      if ((command.says === "changes") !== Object.keys(notes).length > 0) fail("notes");
+      return { ...circle, pictureAnswers: [...circle.pictureAnswers, { ...answer, notes, personId: me, at: now }] };
     }
   }
 }
@@ -170,6 +184,7 @@ const COMMANDS: { [K in ClientCommand["do"]]: Reader<unknown> } = {
   "forget-talk": object({ do: label, id }, []),
   settings: object({ do: label, name: filled(120), email: readEmail, phone: readPhone, language: oneOf("sv", "en"), notices: object(Object.fromEntries(NOTICES.map((n) => [n, channels])) as Record<keyof Notices, typeof channels>, [...NOTICES]), marketing: flag }, ["name", "language", "notices", "marketing"]),
   consent: object({ do: label, id, listingId: id, says: oneOf("yes", "no"), name: filled(120), text: text(4000), version: label }, ["id", "listingId", "says", "name", "text", "version"]),
+  pictures: object({ do: label, id, requestId: id, says: oneOf("yes", "changes"), name: filled(120), notes: map(text(1000), 200), text: text(4000), version: label }, ["id", "requestId", "says", "name", "notes", "text", "version"]),
 };
 export function readClientCommand(body: unknown): ClientCommand {
   const input = isRecord(body) ? body : fail("body");

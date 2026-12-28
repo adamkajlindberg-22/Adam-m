@@ -10,6 +10,7 @@ export * from "./pictures/limits";
 export * from "./pictures/direction";
 export * from "./pictures/read";
 export * from "./pictures/versions";
+export * from "./pictures/approval";
 export * from "./finance/rates";
 export * from "./finance/monthly-cost";
 export * from "./finance/sale";

@@ -1,7 +1,10 @@
 import type { PresentedListing, Viewing } from "../listings/types";
 import { tryKey } from "./client";
 import { lastConsent, previewIsOn } from "./rights";
-import type { Application, Circle, ClientCard, ClientQuestion, Key, Person, Preview, Visit } from "./types";
+import type { Application, Circle, ClientCard, ClientQuestion, Key, Person, PictureAnswer, PictureRequest, Preview, Visit } from "./types";
+import type { Library } from "../library/library";
+import { records } from "../library/library";
+import { lastAnswer, lastRequest } from "../pictures/approval";
 
 /** Something about people that waits for Adam. */
 export type DeskTask =
@@ -9,7 +12,18 @@ export type DeskTask =
   | { kind: "question"; question: ClientQuestion; person: Person }
   | { kind: "next"; card: ClientCard; person: Person }
   | { kind: "follow-up"; listingId: string; day: string; count: number }
-  | { kind: "preview-over"; preview: Preview };
+  | { kind: "preview-over"; preview: Preview }
+  /** A seller has answered about the pictures of a home. */
+  | { kind: "pictures"; listingId: string; request: PictureRequest; answer: PictureAnswer };
+
+/** Answers from sellers that Adam has not taken care of yet. */
+export const pictureAnswers = (circle: Circle, library: Library): DeskTask[] =>
+  records(library).flatMap(({ stored, edit }): DeskTask[] => {
+    const listingId = stored.listing.id;
+    const request = lastRequest(circle, listingId);
+    const answer = request && lastAnswer(circle, request.id);
+    return answer && answer.id !== edit.seenAnswer ? [{ kind: "pictures", listingId, request, answer }] : [];
+  });
 
 export const dayOf = (iso: string) => new Date(iso).toLocaleDateString("sv-SE", { timeZone: "Europe/Stockholm" });
 export const sessionOf = (v: Visit) => `${v.listingId}.${dayOf(v.start ?? v.checkedInAt ?? v.createdAt)}`;

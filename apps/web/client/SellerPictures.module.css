@@ -1,0 +1,21 @@
+/* The seller looks through the pictures of the home before anyone else does. */
+.pictures { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+.pictures > :is(h3, p) { max-width: 44rem; }
+.pictures h3 { font-size: clamp(2rem, 4vw, 3rem); line-height: 1; }
+.pictures h4 { font: 400 1.625rem/1.15 var(--serif); margin-bottom: 0.5rem; }
+.said { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem; }
+.altered > p { max-width: 44rem; }
+.altered ul { display: grid; gap: 2.5rem; margin-top: 1.25rem; }
+.altered li { display: grid; gap: 0.75rem; max-width: 62rem; }
+.altered li > :first-child { margin-inline: calc(var(--gutter) * -1); width: auto; }
+.compare { position: relative; overflow: clip; }
+.wish { display: grid; gap: 0.375rem; justify-items: start; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.625rem; margin-top: 1rem; }
+.grid li { display: grid; align-content: start; gap: 0.5rem; }
+.grid li button { aspect-ratio: 3 / 2; }
+.grid li p { font-size: 0.9375rem; line-height: 1.45; padding-bottom: 0.5rem; overflow-wrap: anywhere; }
+.grid li[data-noted] button { outline: 2px solid var(--accent); outline-offset: 2px; }
+.note.note { min-height: 4rem; max-height: 9rem; }
+
+@media (min-width: 48rem) { .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 60rem) { .altered li > :first-child { margin-inline: 0; } }

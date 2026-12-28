@@ -84,6 +84,7 @@ export function onlyFor(circle: Circle, id: string, now: string): Circle {
   const me = circle.people.find((p) => p.id === id);
   const mine = <T extends { personId?: string }>(list: T[]) => list.filter((x) => x.personId === id);
   const sells = new Set(me?.homes.filter((h) => h.as === "seller").map((h) => h.id));
+  const requests = circle.pictureRequests.filter((r) => sells.has(r.listingId));
   return {
     people: me ? [me] : [],
     cards: [],
@@ -100,6 +101,8 @@ export function onlyFor(circle: Circle, id: string, now: string): Circle {
     wishes: mine(circle.wishes),
     plans: circle.plans.filter((p) => p.id === id),
     consents: circle.consents.filter((c) => sells.has(c.listingId)),
+    pictureRequests: requests,
+    pictureAnswers: circle.pictureAnswers.filter((a) => requests.some((r) => r.id === a.requestId)),
     previews: circle.previews.filter((p) => sells.has(p.listingId) || !!previewFor(circle, me, p.listingId, now)).map((p) => ({ ...p, chosen: p.chosen.includes(id) ? [id] : [] })),
     rules: circle.rules.preview ? { preview: circle.rules.preview } : {},
   };

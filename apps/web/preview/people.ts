@@ -1,4 +1,4 @@
-import { addTurn, applyClient, applyLead, applyStaff, buildPortal, clearDue, emptyCircle, englishOf, hashCode, heldHomes, isCode, isStaff, movedViewings, newCode, newId, NO_NOTICES, onlyFor, openHomes, openKey, portalFor, shortPortal, tell, translatePortal, tryKey, type Circle, type AssociationReport, type Library, type Person, type Portal } from "@ljuset/domain";
+import { addTurn, applyClient, askedViews, applyLead, applyStaff, buildPortal, clearDue, emptyCircle, englishOf, hashCode, heldHomes, isCode, isStaff, movedViewings, newCode, newId, NO_NOTICES, onlyFor, openHomes, openKey, portalFor, shortPortal, tell, translatePortal, tryKey, type Circle, type AssociationReport, type Library, type Person, type Portal } from "@ljuset/domain";
 import { ENTRANCE, OVERRIDES_IN_ENGLISH } from "@ljuset/domain/overrides";
 import type { Locale } from "@ljuset/i18n";
 import { ClientError, type AiState, type ClientGateway, type Dictate } from "@/client/gateway";
@@ -73,6 +73,7 @@ export class LinkPeople {
   #listeners = new Set<() => void>();
   #sounds = new Map<string, string>();
   /** The documents whose words are in the store, with what the annual reports say in figures. */
+  #library: Library | undefined;
   #reads: Reads = {};
   #sample = use<Sample>("sample");
   #refused = false;
@@ -102,6 +103,7 @@ export class LinkPeople {
     await this.people();
   }
   takeIn(library: Library) {
+    this.#library = library;
     const open = buildPortal(library, ENTRANCE);
     const homes = [...open.homes, ...buildPortal(library, ENTRANCE, heldHomes(library)).homes];
     const read = <D extends { id: string }>(d: D) => (this.#reads[d.id] ? { ...d, read: true, ...this.#reads[d.id] } : d);
@@ -135,6 +137,11 @@ export class LinkPeople {
       // It lasts as long as the page does.
     }
     if (!quietly) this.#tell();
+  }
+  /** What the one whose eyes are borrowed has of their own. A seller's pictures come with the question, as they do from the server. */
+  own(circle = this.#seen.circle): Circle {
+    const mine = onlyFor(circle, this.#seen.view, now());
+    return { ...mine, pictureRequests: mine.pictureRequests.map((r) => ({ ...r, views: this.#library ? askedViews(this.#library, r) : [] })) };
   }
   /** The pages as the one whose eyes are borrowed would see them. */
   portal(locale: Locale): Portal | undefined {
@@ -205,11 +212,11 @@ export class LinkPeople {
   client: ClientGateway = {
     who: () => this.who(),
     subscribe: this.subscribe,
-    me: async () => onlyFor(this.#seen.circle, this.#seen.view, now()),
+    me: async () => this.own(),
     send: async (command) => {
       const { view, open } = this.#seen;
       const circle = await this.change((c) => applyClient(c, view, command, (id) => open.has(id), now())).catch(() => Promise.reject(new ClientError("network")));
-      return onlyFor(circle, view, now());
+      return this.own(circle);
     },
     addPicture: async (file) => {
       const assets = await use<Assets>("assets");
@@ -260,7 +267,7 @@ export class LinkPeople {
     exportAll: async () => {
       const downloads = await use<{ save(file: { filename: string; data: string }): Promise<unknown> }>("downloads");
       if (!downloads) throw new ClientError("network");
-      await downloads.save({ filename: "ljuset-hemma.json", data: JSON.stringify(onlyFor(this.#seen.circle, this.#seen.view, now()), null, 2) });
+      await downloads.save({ filename: "ljuset-hemma.json", data: JSON.stringify(this.own(), null, 2) });
     },
     leave: async () => this.look(VISITOR, true),
     removeAll: async () => {

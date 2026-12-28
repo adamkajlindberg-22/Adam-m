@@ -11,16 +11,18 @@ import css from "./Gallery.module.css";
 const Open = createContext<(id: string) => void>(() => {});
 export const useGallery = () => useContext(Open);
 
+/** A slider only makes sense when both show the same thing. After a crop or a straightening the original is shown by itself. */
+export const canCompare = (p?: Picture): p is Picture => !!p?.altered?.original && Math.abs(p.altered.original.width / p.altered.original.height / (p.width / p.height) - 1) < 0.01;
+
 /** One viewer for all pictures of a home, in the order one walks through it. */
-export function Gallery({ pictures, children }: { pictures: Picture[]; children: ReactNode }) {
+export function Gallery({ pictures, children, foot }: { pictures: Picture[]; children: ReactNode; foot?: (picture: Picture) => ReactNode }) {
   const { say } = useWords();
   const dialog = useRef<HTMLDialogElement>(null);
   const [at, setAt] = useState<number>();
   const [original, setOriginal] = useState(false);
   const picture = at === undefined ? undefined : pictures[at];
   const first = picture?.altered?.original;
-  // A slider only makes sense when both show the same thing. After a crop or a straightening the original is shown by itself.
-  const alike = !!first && Math.abs(first.width / first.height / (picture.width / picture.height) - 1) < 0.01;
+  const alike = canCompare(picture);
   const comparing = original && alike;
   const shown = original && first && !alike ? first : picture;
   const altered = useAlteredWords()(picture);
@@ -46,7 +48,7 @@ export function Gallery({ pictures, children }: { pictures: Picture[]; children:
   useEffect(() => {
     if (at === undefined) return;
     const key = (e: KeyboardEvent) => {
-      if ((e.target as Element).matches("input")) return;
+      if ((e.target as Element).matches("input, textarea")) return;
       if (e.key === "ArrowRight") go(1);
       if (e.key === "ArrowLeft") go(-1);
     };
@@ -71,7 +73,7 @@ export function Gallery({ pictures, children }: { pictures: Picture[]; children:
             >
               {comparing ? (
                 <div className={css.both} style={{ "--ratio": picture.width / picture.height } as CSSProperties}>
-                  <Compare words={say.home.walk} before={<Photo picture={first} sizes="100vw" priority />} after={<Photo picture={picture} sizes="100vw" priority alt="" />} />
+                  <Compare words={say.home.walk} before={<Photo picture={first!} sizes="100vw" priority />} after={<Photo picture={picture} sizes="100vw" priority alt="" />} />
                 </div>
               ) : (
                 <Photo key={shown.id} picture={shown} sizes="100vw" priority />
@@ -90,6 +92,11 @@ export function Gallery({ pictures, children }: { pictures: Picture[]; children:
                     </button>
                   )}
                 </p>
+              )}
+              {foot && (
+                <div key={picture.id} className={css.foot}>
+                  {foot(picture)}
+                </div>
               )}
               <div className={css.buttons}>
                 <button type="button" onClick={() => go(-1)} aria-label={say.gallery.previous}>

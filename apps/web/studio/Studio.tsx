@@ -1,7 +1,7 @@
 "use client";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { entriesToCheck } from "@ljuset/domain/knowledge";
-import { clearDue, deskTasks, isOwner, records, staffMay, tasksOf, type Circle, type Draft, type Library, type StaffCommand, type StudioCommand } from "@ljuset/domain";
+import { clearDue, deskTasks, pictureAnswers, isOwner, records, staffMay, tasksOf, type Circle, type Draft, type Library, type StaffCommand, type StudioCommand } from "@ljuset/domain";
 import { AppearanceButton } from "@/components/Appearance";
 import { LanguageLink } from "@/components/LanguageLink";
 import Link from "next/link";
@@ -33,6 +33,9 @@ const Darkroom = lazy(() => import("./workshop/Darkroom").then((m) => ({ default
 const Director = lazy(() => import("./workshop/Director").then((m) => ({ default: m.Director })));
 const Series = lazy(() => import("./workshop/Series").then((m) => ({ default: m.Series })));
 
+/** Every view and the tab it lies under. */
+const UNDER: Record<string, string> = { hem: "bostader", bild: "bostader", serie: "bostader", regi: "bostader", text: "bostader", film: "bostader", ny: "bostader", fil: "bostader", kund: "kunder", "bjud-in": "kunder", visning: "visningar", profil: "mer", hamtningar: "mer", utskick: "mer", kunskap: "mer", regler: "mer", sakerhet: "mer" };
+const TABS = new Set(["", "bostader", "kunder", "visningar", "mer", "visa"]);
 const WORKSHOPS = new Set(["bild", "serie", "regi", "text", "film"]);
 
 interface Props {
@@ -157,7 +160,9 @@ export function Studio({ gateway, view, href, here }: Props) {
   }, []);
 
   // "hem-<id>.pictures" is one home, opened at its pictures.
-  const [, kind = view, id = "", part] = /^(hem|visa|bild|serie|regi|text|film|kund|visning)-([^.]+)(?:\.([\w-]+))?$/.exec(view) ?? [];
+  const [, asked = view, id = "", part] = /^(hem|visa|bild|serie|regi|text|film|kund|visning)-([^.]+)(?:\.([\w-]+))?$/.exec(view) ?? [];
+  // An address nobody knows leads to what there is to do.
+  const kind = asked in UNDER || TABS.has(asked) ? asked : "";
 
   /** A new view starts from its heading, for the eye and for a screen reader. */
   const shown = useRef(view);
@@ -168,6 +173,7 @@ export function Studio({ gateway, view, href, here }: Props) {
     scrollTo(0, 0);
     const at = part && document.getElementById(part);
     if (at) {
+      if (at instanceof HTMLDetailsElement) at.open = true;
       at.scrollIntoView({ block: "start" });
       at.querySelector("summary")?.focus({ preventScroll: true });
     } else main.current?.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true });
@@ -181,8 +187,7 @@ export function Studio({ gateway, view, href, here }: Props) {
     ...(!state || state.may("viewings") ? ([["visningar", p.nav.viewings, 0]] as const) : []),
     ["mer", p.nav.more, 0],
   ] as const;
-  const under: Record<string, string> = { hem: "bostader", bild: "bostader", serie: "bostader", regi: "bostader", text: "bostader", film: "bostader", ny: "bostader", fil: "bostader", kund: "kunder", "bjud-in": "kunder", visning: "visningar", profil: "mer", hamtningar: "mer", utskick: "mer", kunskap: "mer", regler: "mer", sakerhet: "mer" };
-  const current = under[kind] ?? kind;
+  const current = UNDER[kind] ?? kind;
   const owner = isOwner(state?.me);
   const known = (id: string) => !!state && records(state.library).some((r) => r.stored.listing.id === id);
 
@@ -285,7 +290,8 @@ export function Studio({ gateway, view, href, here }: Props) {
 /** What waits for Adam among the clients. An assistant is only told about what they may do something about. */
 export const deskOf = ({ circle, library, may, me }: Pick<StudioState, "circle" | "library" | "may" | "me">) => {
   const draft = (id: string) => records(library).some((r) => r.stored.listing.id === id && r.state === "draft");
-  return deskTasks(clearDue(circle, new Date().toISOString()), new Date().toISOString(), draft).filter((x) => (x.kind === "follow-up" ? may("viewings") : x.kind === "preview-over" ? isOwner(me) : may("clients")));
+  const answers = may("homes") ? pictureAnswers(circle, library) : [];
+  return answers.concat(deskTasks(clearDue(circle, new Date().toISOString()), new Date().toISOString(), draft).filter((x) => (x.kind === "follow-up" ? may("viewings") : x.kind === "preview-over" ? isOwner(me) : may("clients"))));
 };
 
 /** The shape of the first view, so nothing jumps when the library arrives. */

@@ -193,7 +193,7 @@ const sv = {
     text: "Testversionen skickar inget. Här ser du vad som skulle ha gått iväg, till vem och hur.",
     none: "Inget utskick ännu.",
     to: (to: string) => `Till ${to}`,
-    kinds: { signin: "Länk för att logga in", room: "Något nytt i rummet", answer: "Svar på en fråga", viewing: "Ändrad visning", preview: "Förhandsvisning öppnar", match: "Bostad som passar", followup: "Efter visningen" },
+    kinds: { pictures: "Bilder att godkänna", signin: "Länk för att logga in", room: "Något nytt i rummet", answer: "Svar på en fråga", viewing: "Ändrad visning", preview: "Förhandsvisning öppnar", match: "Bostad som passar", followup: "Efter visningen" },
     open: "Öppna länken",
   },
   rules: {
@@ -529,7 +529,7 @@ const en: PeopleWords = {
     text: "The test version sends nothing. Here you see what would have gone out, to whom and how.",
     none: "No messages yet.",
     to: (to) => `To ${to}`,
-    kinds: { signin: "Link to sign in", room: "Something new in the room", answer: "Answer to a question", viewing: "Changed viewing", preview: "A preview opens", match: "A home that fits", followup: "After the viewing" },
+    kinds: { pictures: "Pictures to approve", signin: "Link to sign in", room: "Something new in the room", answer: "Answer to a question", viewing: "Changed viewing", preview: "A preview opens", match: "A home that fits", followup: "After the viewing" },
     open: "Open the link",
   },
   rules: {

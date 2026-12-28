@@ -1,7 +1,7 @@
 "use client";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import {
-  isUntouched, labelOf, LIGHT_KEYS, refusalOf, joinLabels, records, same, stepsIn, tidy, versionsOf,
+  isUntouched, labelOf, LIGHT_KEYS, refusalOf, joinLabels, records, same, sellersOf, stepsIn, tidy, versionInUse, versionsOf,
   type Box, type HiddenKind, type Light, type ListingOverride, type Made, type ModelTool, type PictureVersion, type Recipe, type Shape, type Spot, type TextMark,
 } from "@ljuset/domain";
 import { autoLight, autoShape, develop, labelText, lensOf, skyOf, type Pixels } from "@ljuset/darkroom";
@@ -50,13 +50,17 @@ function useWork(key: string, start: Recipe) {
 }
 
 export function Darkroom({ homeId, id }: { homeId: string; id: string }) {
-  const { library, drafts, send, develop: make, busy, href, gateway } = useStudio();
+  const { library, circle, drafts, send, develop: make, busy, href, gateway } = useStudio();
   const { locale } = useStudioWords();
   const { darkroom: w } = workshopTexts(locale);
   const record = records(library).find((r) => r.stored.listing.id === homeId);
   const edit: ListingOverride = drafts.get(homeId)?.edit ?? record?.edit ?? { id: homeId };
   const used = edit.versions?.[id];
-  const shownNow = used ? library.versions[used] : undefined;
+  /** A version that waits for the seller is the one to go on with. */
+  const waiting = versionInUse(library, edit.waiting, id)?.id;
+  const shownNow = library.versions[waiting ?? used ?? ""];
+  const seller = sellersOf(circle, homeId)[0];
+  const [wait, setWait] = useState(!!waiting);
   const start = useMemo(() => shownNow?.recipe ?? {}, [shownNow]);
   const { recipe, set, undo, redo, done } = useWork(`${homeId}.${id}`, start);
   const [tool, setTool] = useState<Tool>("light");
@@ -88,15 +92,18 @@ export function Darkroom({ homeId, id }: { homeId: string; id: string }) {
     setChosen(undefined);
     setSaid("");
   };
-  const withVersion = (e: ListingOverride, version?: string): ListingOverride => {
+  /** Puts a version on the page, or lets it wait for the seller and leaves the page as it is. */
+  const withVersion = (e: ListingOverride, version?: string, waits?: boolean): ListingOverride => {
+    const { [id]: _w, ...others } = e.waiting ?? {};
+    if (waits && version) return { ...e, waiting: { ...others, [id]: version } };
     const { [id]: _old, ...rest } = e.versions ?? {};
-    return { ...e, versions: version ? { ...rest, [id]: version } : rest };
+    return { ...e, waiting: others, versions: version ? { ...rest, [id]: version } : rest };
   };
-  /** Shown at once. What is typed about the home but not saved stays as it is, and learns of the new picture. */
-  async function show(version?: string) {
+  /** Saved at once. What is typed about the home but not saved stays as it is, and learns of the new picture. */
+  async function show(version?: string, waits?: boolean) {
     const draft = drafts.get(homeId);
-    if (draft) drafts.set(homeId, { ...draft, edit: withVersion(draft.edit, version) });
-    return send({ do: "edit", edit: withVersion(record?.edit ?? { id: homeId }, version) });
+    if (draft) drafts.set(homeId, { ...draft, edit: withVersion(draft.edit, version, waits) });
+    return send({ do: "edit", edit: withVersion(record?.edit ?? { id: homeId }, version, waits) });
   }
   async function save() {
     const clean = tidy(recipe);
@@ -107,7 +114,8 @@ export function Darkroom({ homeId, id }: { homeId: string; id: string }) {
     const version = await make({ of: id, recipe: clean, title: name });
     if (!version) return;
     if (clean.made?.test) return void setSaid(w.test.saved);
-    if (await show(version)) done(), setSaid(w.kept);
+    const waits = wait && !!seller;
+    if (await show(version, waits)) done(), setSaid(waits ? w.keptWaiting : w.kept);
   }
 
   if (!record || !kept) return null;
@@ -119,7 +127,7 @@ export function Darkroom({ homeId, id }: { homeId: string; id: string }) {
     change: <ChangeTool of={id} recipe={recipe} set={set} chosen={chosen} setChosen={setChosen} say={setSaid} />,
     dusk: <DuskTool recipe={recipe} set={set} chosen={chosen} setChosen={setChosen} original={original} />,
     texts: <TextTool recipe={recipe} set={set} chosen={chosen} setChosen={setChosen} />,
-    versions: <VersionList of={id} used={used} onShow={(v) => void show(v?.id).then((ok) => { if (ok) { done(); set(() => v?.recipe ?? {}); } })} onWork={(v) => set(() => v.recipe)} />,
+    versions: <VersionList of={id} used={used} waiting={waiting} onShow={(v) => void show(v?.id).then((ok) => { if (ok) { done(); set(() => v?.recipe ?? {}); } })} onWork={(v) => set(() => v.recipe)} />,
   };
 
   return (
@@ -226,6 +234,12 @@ export function Darkroom({ homeId, id }: { homeId: string; id: string }) {
               </p>
             ) : (
               dirty && <p className="soft">{w.noLabel}</p>
+            )}
+            {seller && dirty && !isUntouched(tidy(recipe)) && (
+              <label className={studio.check}>
+                <input type="checkbox" checked={wait} onChange={(e) => setWait(e.target.checked)} />
+                <span>{w.waitForSeller}</span>
+              </label>
             )}
             <p role="status">{said}</p>
           </div>
@@ -676,7 +690,7 @@ function TextTool({ recipe, set, chosen, setChosen }: Choosing) {
 }
 
 /** Every version there is, with when, who and what. This is also the log of the picture. */
-function VersionList({ of, used, onShow, onWork }: { of: string; used?: string; onShow(v?: PictureVersion): void; onWork(v: PictureVersion): void }) {
+function VersionList({ of, used, waiting, onShow, onWork }: { of: string; used?: string; waiting?: string; onShow(v?: PictureVersion): void; onWork(v: PictureVersion): void }) {
   const { library, circle, busy } = useStudio();
   const { w, moment, locale } = useW();
   const all = versionsOf(library, of);
@@ -697,6 +711,7 @@ function VersionList({ of, used, onShow, onWork }: { of: string; used?: string; 
               {v.label && <p className={studio.flag}>{labelText(v.label, locale)}</p>}
               {v.test && <p className={studio.error}>{w.versions.test}</p>}
               {old && <p className={studio.error}>{w.versions.old}</p>}
+              {v.id === waiting && <p>{w.versions.waiting}</p>}
               <p className={studio.choices}>
                 {v.id === used && !old ? (
                   <b>{w.versions.shown}</b>

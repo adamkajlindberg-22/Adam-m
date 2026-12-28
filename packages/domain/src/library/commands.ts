@@ -80,6 +80,7 @@ export function applyCommand(library: Library, command: StudioCommand, now: stri
 const putEdit = (library: Library, edit: ListingOverride): Library => {
   const clean = prune(edit);
   for (const [of, used] of Object.entries(clean.versions ?? {})) if (library.versions[used]?.of !== of || library.versions[used]?.test) throw new InputError("edit.versions");
+  for (const [of, waits] of Object.entries(clean.waiting ?? {})) if (library.versions[waits]?.of !== of || library.versions[waits]?.test) throw new InputError("edit.waiting");
   for (const [format, film] of Object.entries(clean.films ?? {})) if (library.films[film]?.listingId !== clean.id || library.films[film]?.format !== format) throw new InputError("edit.films");
   if (clean.visibility === "open") {
     const own = library.stores.find((s) => s.source === OWN)?.listings.some((l) => l.listing.id === clean.id);
@@ -132,6 +133,8 @@ const readEdit = object(
     alt: map(label),
     altered: map(object({ what: label, originalId: id }, ["what"])),
     versions: map(id),
+    waiting: map(id),
+    seenAnswer: id,
     direction: readDirection,
     films: object({ tall: id, wide: id }, []),
     vouched: map(object({ how: label, at: when }, ["how", "at"])),

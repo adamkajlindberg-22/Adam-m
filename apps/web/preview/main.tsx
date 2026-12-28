@@ -1,7 +1,7 @@
 import { lazy, startTransition, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
 import { themeCss } from "@ljuset/design";
-import { cardsOf, onlyFor, testLeadGateway, type Portal } from "@ljuset/domain";
+import { cardsOf, testLeadGateway, type Portal } from "@ljuset/domain";
 import { texts, type Locale } from "@ljuset/i18n";
 import { fontCss } from "@/lib/font-css";
 import { AccountView } from "@/client/AccountView";
@@ -117,7 +117,7 @@ function Owned({ people, ...rest }: { people: LinkPeople; page: string; section?
     <>
       <Strip people={people} seen={seen} />
       <div className={css.pages}>
-        <Me key={seen.view} gateway={people.client} initial={client ? onlyFor(seen.circle, seen.view, new Date().toISOString()) : undefined}>
+        <Me key={seen.view} gateway={people.client} initial={client ? people.own() : undefined}>
           <Pages portal={portal} db={people.db} people={people} {...rest} />
         </Me>
       </div>

@@ -1,19 +1,22 @@
 "use client";
 import { useState } from "react";
 import type { ClientQuestion, DeskTask } from "@ljuset/domain";
+import { workshopTexts } from "@ljuset/i18n/workshop";
 import { useStudio, useStudioWords } from "../context";
 import { Field, useHomes } from "./common";
 import { inviteFrom } from "./Invite";
+import { PictureAnswer } from "../workshop/Approval";
 import css from "../Studio.module.css";
 
-export const keyOfTask = (x: DeskTask) => `${x.kind}-${x.kind === "application" ? x.application.id : x.kind === "question" ? x.question.id : x.kind === "next" ? x.card.id : x.kind === "preview-over" ? x.preview.id : x.listingId + x.day}`;
+export const keyOfTask = (x: DeskTask) => `${x.kind}-${x.kind === "application" ? x.application.id : x.kind === "question" ? x.question.id : x.kind === "next" ? x.card.id : x.kind === "preview-over" ? x.preview.id : x.kind === "pictures" ? x.answer.id : x.listingId + x.day}`;
 
 /** One thing a client is waiting for, with the answer right beside it. */
 export function DeskItem({ task: x }: { task: DeskTask }) {
   const { act, busy, href, circle } = useStudio();
-  const { p, format } = useStudioWords();
+  const { p, format, locale } = useStudioWords();
   const homes = useHomes();
   const words = p.desk;
+  const { approval } = workshopTexts(locale);
   switch (x.kind) {
     case "application": {
       const a = x.application;
@@ -88,6 +91,13 @@ export function DeskItem({ task: x }: { task: DeskTask }) {
           <a href={href(`visning-${x.listingId}.${x.day}`)} className={css.second}>
             {words.followGo}
           </a>
+        </article>
+      );
+    case "pictures":
+      return (
+        <article className={css.task}>
+          <h3>{approval.desk[x.answer.says](x.answer.name, homes.address(x.listingId))}</h3>
+          <PictureAnswer listingId={x.listingId} request={x.request} answer={x.answer} />
         </article>
       );
     case "preview-over":

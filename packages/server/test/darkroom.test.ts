@@ -2,10 +2,10 @@ import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { buildPortal, readCommand, readRecipe, RefusedError, versionInUse, type Recipe, type StudioCommand } from "@ljuset/domain";
+import { askedViews, buildPortal, picturesToAsk, readCommand, records, readRecipe, RefusedError, versionInUse, type Recipe, type StudioCommand } from "@ljuset/domain";
 import { ENTRANCE } from "@ljuset/domain/overrides";
 import { declaredIn } from "@ljuset/darkroom";
-import { addPicture, askModel, exportPictures, keepFilm, makeVersion, ModelError, openLibrary, runCommand, safePath, useFonts, type Files, type PictureModel } from "../src/index";
+import { addPicture, askModel, exportPictures, keepFilm, makeVersion, ModelError, openCircle, openLibrary, openOwn, runClient, runCommand, runStaff, safePath, useFonts, type Files, type PictureModel } from "../src/index";
 import { testDb, testFiles } from "./setup";
 
 let db: Awaited<ReturnType<typeof testDb>>;
@@ -223,5 +223,44 @@ describe("the folders", () => {
     expect(route).toContain("`media/$" + "{");
     expect(route).toContain("safePath(path)");
     expect(safePath("media/../originals/x.webp")).toBe(false);
+  });
+});
+
+describe("the seller's approval", () => {
+  const invite = (id: string, role: "seller" | "member", home?: string) => runStaff(db, "adam", { do: "invite", id, role, contact: { name: `Test ${id}`, email: `${id}@example.test`, language: "sv" }, homes: [], ...(home ? { home } : {}), key: { id: `key-${id}`, hash: id.padEnd(64, "0").replace(/[^0-9a-f]/g, "a") } });
+  const as = (who: string, q: string) => db.as("portal_person", (run) => run(q), who);
+  let waiting: string;
+  it("shows the seller, and nobody else, a version that is not out yet", async () => {
+    waiting = (await makeVersion({ db, files, of: room, recipe: evening })).id;
+    await say({ do: "edit", edit: { ...(await editOf()), waiting: { [room]: waiting } } });
+    await invite("sara", "seller", HOME);
+    await invite("mia", "member");
+    const library = await openLibrary(db);
+    const pictures = picturesToAsk(library, records(library).find((r) => r.stored.listing.id === HOME)!);
+    expect(pictures.find((p) => p.id === room)?.version).toBe(waiting);
+    await runStaff(db, "adam", { do: "ask-pictures", id: "q1", listingId: HOME, pictures });
+    const [seen] = (await openOwn(db, "sara")).pictureRequests;
+    // The database's own way to the pictures gives what the test link's does.
+    expect(seen!.views).toEqual(askedViews(library, seen!));
+    expect(seen!.views!.find((v) => v.id === room)).toMatchObject({ version: waiting, label: { ai: false }, original: { path: library.media[room]!.path } });
+    expect(JSON.stringify(await page())).not.toContain(library.media[waiting]!.path);
+    expect((await openOwn(db, "mia")).pictureRequests).toEqual([]);
+    expect(await as("mia", "select portal.asked_pictures('q1') as p")).toEqual([{ p: [] }]);
+    await expect(as("sara", "select * from portal.media_versions")).rejects.toThrow("permission denied");
+  });
+  it("is refused about other homes' pictures, and cannot be written by or for someone else", async () => {
+    await expect(runStaff(db, "adam", { do: "ask-pictures", id: "q2", listingId: HOME, pictures: [{ id: "someone-elses" }] })).rejects.toThrow("pictures");
+    const row = (id: string, who: string) => `insert into portal.picture_answers (id, request_id, user_id, name, says, text, version) values ('${id}', 'q1', '${who}', 'x', 'yes', 'x', '1')`;
+    await expect(as("mia", row("x1", "mia"))).rejects.toThrow("row-level security");
+    await expect(as("sara", row("x2", "mia"))).rejects.toThrow("row-level security");
+    await expect(text(row("x3", "sara"))).rejects.toThrow("permission denied");
+  });
+  it("is kept as it was given", async () => {
+    const answer = { do: "pictures", requestId: "q1", name: "Sara Prov", text: "Jag har sett bilderna.", version: "1 sv" } as const;
+    await runClient(db, "sara", { ...answer, id: "s1", says: "changes", notes: { [room]: "För mörkt" } });
+    await runClient(db, "sara", { ...answer, id: "s2", says: "yes", notes: {} });
+    expect((await openCircle(db, "adam")).pictureAnswers).toMatchObject([{ id: "s1", notes: { [room]: "För mörkt" } }, { id: "s2", says: "yes", name: "Sara Prov", personId: "sara" }]);
+    for (const q of ["update portal.picture_answers set says = 'yes'", "delete from portal.picture_answers", "update portal.picture_requests set pictures = '[1]'"]) await expect(as("sara", q), q).rejects.toThrow("permission denied");
+    await expect(db.own("update portal.picture_requests set by = 'x'")).rejects.toThrow("added to but not changed");
   });
 });

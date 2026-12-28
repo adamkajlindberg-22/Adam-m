@@ -89,6 +89,9 @@
 .compare dd { white-space: pre-line; max-height: 12rem; overflow: auto; }
 
 /* Pictures */
+.wishes { display: grid; gap: 1rem; width: 100%; }
+.wishes li { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 1rem; align-items: start; }
+.wishes div { display: grid; gap: 0.5rem; justify-items: start; }
 .thumb, .noPicture { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
 .noPicture { background: var(--raised); }
 

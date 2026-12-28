@@ -1,6 +1,7 @@
 import type { AreaKey } from "../areas/near";
 import type { LeadKind } from "../leads/gateway";
 import type { DocumentAccess } from "../listings/types";
+import type { AskedPicture, AskedView } from "../pictures/approval";
 
 /** One person can have several of these at once. */
 export type Role = "viewing" | "member" | "seller" | "assistant" | "owner";
@@ -209,6 +210,29 @@ export interface SellerConsent {
   version: string;
   at: string;
 }
+/** Adam asks the seller to look through the pictures, exactly as they will be shown. */
+export interface PictureRequest {
+  id: string;
+  listingId: string;
+  pictures: AskedPicture[];
+  at: string;
+  /** Only the seller's own copy brings the pictures along. */
+  views?: AskedView[];
+}
+/** The seller's written answer about the pictures. Never changed afterwards: a new answer is a new row. */
+export interface PictureAnswer {
+  id: string;
+  requestId: string;
+  personId?: string;
+  name: string;
+  says: "yes" | "changes";
+  /** What the seller wants changed, by the picture's id. */
+  notes: Record<string, string>;
+  /** The very words the seller said yes to, and their version. */
+  text: string;
+  version: string;
+  at: string;
+}
 export interface Preview {
   id: string;
   listingId: string;
@@ -232,7 +256,7 @@ export interface Rules {
   ai?: { monthly: number };
 }
 
-export type MessageKind = "match" | "signin" | "room" | "answer" | "viewing" | "preview" | "followup";
+export type MessageKind = "pictures" | "match" | "signin" | "room" | "answer" | "viewing" | "preview" | "followup";
 /** What would go out by e-mail or text message. Kept in the test version, where nothing is sent. */
 export interface Message {
   id: string;
@@ -260,6 +284,8 @@ export interface Circle {
   questions: ClientQuestion[];
   applications: Application[];
   consents: SellerConsent[];
+  pictureRequests: PictureRequest[];
+  pictureAnswers: PictureAnswer[];
   previews: Preview[];
   messages: Message[];
   talks: Talk[];
@@ -268,7 +294,7 @@ export interface Circle {
   rules: Rules;
 }
 export const emptyCircle = (): Circle => ({
-  people: [], cards: [], keys: [], rooms: [], visits: [], diaries: [], feedback: [], observations: [], questions: [], applications: [], consents: [], previews: [], messages: [], talks: [], wishes: [], plans: [], rules: {},
+  people: [], cards: [], keys: [], rooms: [], visits: [], diaries: [], feedback: [], observations: [], questions: [], applications: [], consents: [], pictureRequests: [], pictureAnswers: [], previews: [], messages: [], talks: [], wishes: [], plans: [], rules: {},
 });
 
 /** Who may open a document, from the widest circle to the narrowest. */

@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useId, useRef, useState } from "react";
-import { lastConsent, newId, previewIsOn, type Cards, type HomeSummary, type Person, type Visit } from "@ljuset/domain";
+import { lastConsent, lastRequest, newId, previewIsOn, type Cards, type HomeSummary, type Person, type Visit } from "@ljuset/domain";
 import { firstName } from "@ljuset/i18n/client";
 import { Altered } from "@/components/Altered";
 import { Footer } from "@/components/Footer";
@@ -9,6 +9,7 @@ import { Header } from "@/components/Header";
 import { Morph } from "@/components/Morph";
 import { Photo } from "@/components/Photo";
 import { routes as base } from "@/lib/routes";
+import { SellerPictures } from "./SellerPictures";
 import { useMe } from "./me";
 import { VoicePlayer } from "./Voice";
 import { Wishes } from "./Wishes";
@@ -298,6 +299,7 @@ function Sale({ home: h, person, now }: { home: HomeSummary; person: Person; now
           </p>
         </div>
       </article>
+      <SellerPictures key={lastRequest(circle, h.id)?.id} listingId={h.id} person={person} />
       <div className={css.consent}>
         <h3>{words.consent}</h3>
         {running && <p>{words.running(format.date(new Date(running.until)))}</p>}

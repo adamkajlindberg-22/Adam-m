@@ -11,6 +11,7 @@ import { PreviewSection } from "./people/PreviewSection";
 import { Pictures } from "./Pictures";
 import { TaskItem } from "./Tasks";
 import { useDraft } from "./useDraft";
+import { Approval } from "./workshop/Approval";
 import { Viewings } from "./Viewings";
 import css from "./Studio.module.css";
 
@@ -120,6 +121,7 @@ export function HomeEditor({ id: known, part }: { id?: string; part?: string }) 
           );
         })}
         <Pictures known={!!record} open={part === "pictures"} media={media} edit={draft.edit} onEdit={onEdit} />
+        {record && media.some((m) => m.kind === "photo") && <Approval record={record} />}
         <Documents open={part === "documents"} fromSource={listing?.documents ?? []} edit={draft.edit} onEdit={onEdit} />
         <Viewings fromSource={listing?.viewings ?? []} edit={draft.edit} onEdit={onEdit} />
         <MapSection label={listing?.address ?? ""} fromSource={listing?.position} edit={draft.edit} onEdit={onEdit} />

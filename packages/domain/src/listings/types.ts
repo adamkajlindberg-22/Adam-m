@@ -186,6 +186,10 @@ export interface ListingOverride {
   altered?: Record<string, { what: string; originalId?: string }>;
   /** Which version is shown in place of a picture, by the picture's id. Its label comes with it and is not written here. */
   versions?: Record<string, string>;
+  /** Versions that are not shown until the seller has seen them, by the picture's id. */
+  waiting?: Record<string, string>;
+  /** The seller's answer about the pictures that Adam has already taken care of. */
+  seenAnswer?: string;
   /** Order, light and movement of the presentation. */
   direction?: Direction;
   /** The films that are shown, one for tall screens and one for wide. */
