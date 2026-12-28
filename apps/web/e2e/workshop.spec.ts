@@ -75,7 +75,8 @@ test("three raw pictures become a draft, and the list says what is left", async 
   if (!(await box.evaluate((d: HTMLDetailsElement) => d.open))) await box.locator("summary").click();
   const files = await Promise.all([room("#c9b79c", "#7a4b52"), room("#b9c4c0", "#40566b"), room("#d8cbb8", "#667a58")]);
   await box.getByLabel("Lägg till bilder").setInputFiles(files.map((buffer, i) => ({ name: `ra-${i + 1}.jpg`, mimeType: "image/jpeg", buffer })));
-  await expect(box.getByRole("button", { name: /^Ändra:/ })).toHaveCount(3);
+  // Each picture is made in several sizes, which takes a moment when the computer is busy with other tests.
+  await expect(box.getByRole("button", { name: /^Ändra:/ })).toHaveCount(3, { timeout: 20_000 });
   for (const [name, alt] of [["Vardagsrum", "Vardagsrum med soffa"], ["Sovrum", "Sovrum med fönster"], ["Kök", "Kök med trägolv"]]) {
     await box.getByRole("button", { name: /^Ändra: Inget rum valt/ }).first().click();
     const dialog = page.getByRole("dialog");

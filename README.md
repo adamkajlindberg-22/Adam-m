@@ -85,6 +85,9 @@ the wrong role.
 authenticator app or a passkey the second. A session ends after 30 minutes without use. There the agent answers questions, writes over facts and texts, places and labels pictures, adds
 viewings and documents, enters homes by hand or from a file, edits the profile and sees every reading.
 
+The views come when they are opened (`studio/later.tsx`), and the rest when there is nothing else to do. A small helper
+that the first view needs must not live in the module of a large view, or it brings the whole of it along.
+
 `studio/gateway.ts` is the Studio's only way to its data: the portal's server, or the test link's data store.
 
 ## The workshops
@@ -133,6 +136,26 @@ the facts do not say is struck out before the agent sees it.
 Set `SITE_URL` on the real site: passkeys belong to that address. `PLAIN_HTTP=1` lets the browser tests keep cookies
 without https, and must never be set anywhere else.
 
+## Mandates
+
+The rules are in `packages/domain/src/people`, the tables in `0005_mandates.sql`, the Studio's part in
+`studio/mandates` and the clients' in `client/selling`.
+
+- **The presentation** (`intake.ts`) is made for one possible seller before the meeting: where the home lies, a plan,
+  picture ideas and how many are looking. It is sent as a personal key and never holds a price.
+- **The buyers' count** (`buyersLike` in `wishes.ts`) is the exact number of clients whose own active wishes suit the
+  home. It is counted when it is shown, never rounded, and no name leaves the Studio.
+- **The sale** (`sale.ts`) is the seller's side: a timeline, what waits for them, the interest and what guests have
+  said. The seller says yes to pictures and texts there, and the exact wording they answered to is kept.
+- **The home's book** (`book.ts`) belongs to the owner. The agent sees that a book exists, and nothing in it unless
+  the owner shares it. The sum of repairs that may count towards the tax uses the dated rates under Knowledge.
+- **The morning letter** (`letter.ts`) is in the Studio every day. `/api/morgon` also puts it among the messages, once a
+  day at half past six in Stockholm, for whoever has asked for it.
+- **Goals** (`goalsOf`) count what has happened in the portal since the first client. Nothing is filled in backwards.
+
+`e2e/mandates.spec.ts` walks from an empty presentation to a sent key in under ten minutes, and tries to open what
+belongs to someone else.
+
 ## Knowledge
 
 - **Rules and rates** (`domain/src/finance/rates.json`) each have a source, the day they were checked and the day they
@@ -161,7 +184,8 @@ now was made without the AI service, so **run `pnpm quality --run` before client
 ## Languages
 
 Swedish pages live at `/…` and English ones at `/en/…`, from the two route folders `app/(sv)` and `app/en`. Both hold
-only calls to `lib/pages.tsx`, so a page is written once.
+only calls to `lib/pages/<page>.tsx`, so a page is written once. Each page has a module of its own: when they shared one,
+every visitor fetched the scripts of the whole portal.
 
 - The portal's own words: `packages/i18n/src/{sv,en}.ts`. A missing English word is a type error.
 - Our own captions for listings: `packages/domain/src/listings/overrides/en.json`.

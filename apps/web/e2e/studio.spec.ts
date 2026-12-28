@@ -59,6 +59,31 @@ test("the Studio opens only with two things", async ({ page }) => {
   await stage.keep(page.context());
 });
 
+test("the page stands still while the rest of the Studio is fetched", async ({ page }) => {
+  await studio(page, "regler");
+  const last = page.getByRole("button", { name: /^Spara/ }).last();
+  await last.scrollIntoViewIfNeeded();
+  const field = page.locator("main input:not([type=checkbox])").last();
+  await field.focus();
+  const at = await page.evaluate(() => scrollY);
+  expect(at, "there is something to scroll").toBeGreaterThan(0);
+  // The rest is asked for a little more than a second after the first view has come.
+  await page.waitForTimeout(2500);
+  expect(await page.evaluate(() => scrollY)).toBe(at);
+  await expect(field).toBeFocused();
+});
+
+test("a part that cannot be fetched says so, and comes when the connection is back", async ({ page }) => {
+  const scripts = "**/_next/static/chunks/*.js";
+  await studio(page);
+  await page.route(scripts, (r) => r.abort());
+  await page.getByRole("navigation", { name: "Studion" }).getByRole("link", { name: "Kunder" }).click();
+  await expect(page.locator("main").getByRole("alert")).toContainText("Studion kunde inte hämtas");
+  await page.unroute(scripts);
+  await page.getByRole("button", { name: "Försök igen" }).click();
+  await expect(page.locator("main h1")).toHaveText("Kunder");
+});
+
 test("Adam's own words are shown in both languages", async ({ page }) => {
   await studio(page, "hem-OBJ1");
   await expect(page.locator("h1")).toHaveText("Alvägen 1");
