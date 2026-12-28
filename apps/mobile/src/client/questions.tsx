@@ -6,7 +6,7 @@ import { pocket, useMe } from "@/state";
 import { Action, Body, Choice, Display, Field } from "@/ui";
 
 /** Asking Adam, and what he has answered. `about` names a home, or is empty for what belongs to no home. */
-export function Questions({ homes, about: only, title }: { homes: Home[]; about?: string; title?: string }) {
+export function Questions({ homes, about: only, title, text: lead }: { homes: Home[]; about?: string; title?: string; text?: string }) {
   const theme = useTheme();
   const { t, format } = useWords();
   const { circle } = useMe();
@@ -18,6 +18,7 @@ export function Questions({ homes, about: only, title }: { homes: Home[]; about?
   return (
     <View style={{ gap: 20 }}>
       <Display size={34}>{title ?? t.room.ask}</Display>
+      {lead ? <Body lead>{lead}</Body> : null}
       {only === undefined && homes.length > 0 && <Choice label={t.room.about} value={about} onChange={setAbout} options={[{ value: "", label: t.room.aboutNone }, ...homes.map((h) => ({ value: h.id, label: h.address }))]} />}
       <Field label={t.room.askLabel} multiline maxLength={4000} value={text} onChangeText={setText} />
       <Action

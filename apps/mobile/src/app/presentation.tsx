@@ -39,8 +39,7 @@ export default function PresentationPage() {
     <Screen refresh ref={scroll}>
       <Shown key={intake.id} intake={intake} name={person.name} example={homes.find((h) => h.id === intake.example)} />
       <Part>
-        <Body lead>{p.nextText}</Body>
-        <Questions homes={homes} about="" title={p.next} />
+        <Questions homes={homes} about="" title={p.next} text={p.nextText} />
       </Part>
       {!circle.books.length && (
         <Part title={w.room.book.title}>

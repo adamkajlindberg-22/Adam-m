@@ -1,0 +1,9 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "Ljuset hemma",
+    "NSCameraUsageDescription": "Kameran används när du skannar en QR-kod på en visning, tar egna bilder under visningen eller fotar ett kvitto till Värdeboken.",
+    "NSPhotoLibraryUsageDescription": "Du väljer själv vilka bilder som ska följa med till dina anteckningar eller till Värdeboken.",
+    "NSFaceIDUsageDescription": "Används när du loggar in med passkey."
+  },
+  "android": { "app_name": "Ljuset hemma" }
+}

@@ -36,8 +36,7 @@ export function Photo({ picture, width, style, focus, decorative, contain }: { p
       contentPosition={focus ? { left: `${focus[0]}%`, top: `${focus[1]}%` } : undefined}
       transition={240}
       accessible={!decorative}
-      accessibilityLabel={decorative ? undefined : picture.alt}
-      alt={decorative ? "" : picture.alt}
+      accessibilityLabel={decorative ? "" : picture.alt}
       onError={() => setFailed(true)}
       style={[{ aspectRatio: picture.width / picture.height, width: "100%" }, style]}
     />
@@ -80,7 +79,7 @@ export function Labelled({ picture, width, style, onOpen, focus, children }: { p
   return (
     <View>
       {onOpen ? (
-        <Press wide accessibilityRole="imagebutton" accessibilityLabel={say.home.walk.open(picture.alt)} onPress={onOpen}>
+        <Press wide accessibilityRole="button" accessibilityLabel={say.home.walk.open(picture.alt)} onPress={onOpen}>
           {photo}
         </Press>
       ) : (

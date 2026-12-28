@@ -8,7 +8,7 @@ import { Photo } from "@/pictures";
 import { nextViewing } from "@/pocket";
 import { Screen } from "@/screen";
 import { useWords } from "@/settings";
-import { useApp, useMe, useNow } from "@/state";
+import { pocket, useApp, useMe, useNow } from "@/state";
 import { Action, Body, Display, Part, Quiet, Second } from "@/ui";
 
 /** Where a client looks on the way to a viewing, and in the hall. */
@@ -50,6 +50,7 @@ export default function Viewing() {
               <CalendarButton home={next.home} start={next.start} end={next.end} />
               {next.home.position && <Quiet icon="route" label={a.home.route} accessibilityRole="link" onPress={() => routeTo(next.home.position!)} />}
               <Quiet icon="home" label={a.pass.open} accessibilityRole="link" onPress={() => router.push({ pathname: "/bostader/[slug]", params: { slug: next.home.slug } })} />
+              <Quiet label={t.room.cancel} more={next.home.address} onPress={() => pocket.do({ do: "cancel", visitId: next.visitId })} />
             </View>
           </Part>
         </View>

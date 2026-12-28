@@ -1,0 +1,9 @@
+{
+  "ios": {
+    "CFBundleDisplayName": "Ljuset hemma",
+    "NSCameraUsageDescription": "The camera is used when you scan a QR code at a viewing, take your own pictures during the viewing or photograph a receipt for the Home Book.",
+    "NSPhotoLibraryUsageDescription": "You choose which pictures go with your notes or into the Home Book.",
+    "NSFaceIDUsageDescription": "Used when you sign in with a passkey."
+  },
+  "android": { "app_name": "Ljuset hemma" }
+}

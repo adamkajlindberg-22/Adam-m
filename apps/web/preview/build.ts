@@ -105,6 +105,10 @@ const rows: Record<string, object> = {
   "shown/en": { portal: both.en },
 };
 await rm(join(data, "link"), { recursive: true, force: true });
+/** The app on trial has everything a client is shown, since it has nobody to ask for more. */
+const reports = (rows["studio/reads"] as { reads: Record<string, object> }).reads;
+const whole = { ...shown, homes: shown.homes.map((h) => ({ ...h, documents: h.documents.map((d) => (reports[d.id] ? { ...d, read: true, ...reports[d.id] } : d)) })) };
+await writeFile(join(data, "app-portal.js"), `globalThis.PORTAL=${JSON.stringify({ sv: whole, en: translatePortal(whole, englishOf(library, OVERRIDES_IN_ENGLISH)) })}`);
 for (const [path, row] of Object.entries(rows)) {
   const file = join(data, "link", `${path}.json`);
   const text = JSON.stringify(row);

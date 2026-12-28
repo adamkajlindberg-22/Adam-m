@@ -34,9 +34,10 @@ export function CalendarButton({ home, start, end }: { home: Pick<Home, "address
 /** Adam, one press away. */
 export function AgentLines({ agent, about }: { agent: AgentView; about?: string }) {
   return (
-    <View style={{ flexDirection: "row", gap: 16, alignItems: "center" }}>
+    <View style={{ flexDirection: "row", flexWrap: "wrap", columnGap: 16, alignItems: "flex-end" }}>
       {agent.portrait && <Photo picture={agent.portrait} width={480} decorative style={{ width: 96, aspectRatio: 4 / 5 }} />}
-      <View style={{ flex: 1 }}>
+      {/* The address is long, and goes under the portrait where it does not fit beside it. */}
+      <View style={{ paddingTop: 12 }}>
         <Body strong>{agent.name}</Body>
         {agent.phone && <Quiet icon="phone" label={agent.phone} accessibilityRole="link" onPress={() => void Linking.openURL(`tel:${agent.phone!.replace(/[^\d+]/g, "")}`)} />}
         {agent.email && <Quiet icon="mail" label={agent.email} accessibilityRole="link" onPress={() => void Linking.openURL(`mailto:${agent.email}${about ? `?subject=${encodeURIComponent(about)}` : ""}`)} />}

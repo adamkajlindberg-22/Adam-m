@@ -16,8 +16,8 @@ export function Tabs() {
         sceneStyle: { backgroundColor: t.ground },
         tabBarActiveTintColor: on,
         tabBarInactiveTintColor: t.inkSoft,
-        tabBarLabelStyle: { fontFamily: type.strong, fontSize: 11 },
-        tabBarStyle: { backgroundColor: t.ground, borderTopColor: t.line, height: 64, paddingTop: 6, paddingBottom: 8 },
+        tabBarLabelStyle: { fontFamily: type.strong, fontSize: 11, lineHeight: 16 },
+        tabBarStyle: { backgroundColor: t.ground, borderTopColor: t.line, height: 74, paddingTop: 4, paddingBottom: 10 },
       }}
     >
       {tab("index", a.tabs.homes, "home")}

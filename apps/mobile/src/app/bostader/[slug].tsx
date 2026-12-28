@@ -15,7 +15,7 @@ import { Pull, Reach } from "@/screen";
 import { Night, useTheme, useWords } from "@/settings";
 import { useApp, useMe, useNow } from "@/state";
 import { gutter } from "@/theme";
-import { Action, Area, Body, Dark, Display, Loading, Notice, Part, Press, Quiet, Row } from "@/ui";
+import { Action, Area, Body, Dark, Display, Loading, Notice, Part, Press, Quiet, Row, Second } from "@/ui";
 
 export default function HomePage() {
   const t = useTheme();
@@ -184,8 +184,7 @@ function Whole({ home: h }: { home: Home }) {
         {hasPlace(h) && at("place", <Place home={h} now={now} near={near("place")} onOpen={show} />)}
         {person && !h.locked && (
           <Part title={a.home.ask}>
-            <Body>{say.home.viewing.ask}</Body>
-            <Quiet icon="ask" label={say.nav.ask} accessibilityRole="link" onPress={() => router.push({ pathname: "/fraga", params: { om: h.id } })} />
+            <Second icon="ask" label={say.nav.ask} accessibilityRole="link" onPress={() => router.push({ pathname: "/fraga", params: { om: h.id } })} />
           </Part>
         )}
         {at(

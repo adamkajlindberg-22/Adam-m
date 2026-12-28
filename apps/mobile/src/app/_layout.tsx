@@ -1,6 +1,8 @@
 import "@/crypto";
-import { InstrumentSans_400Regular, InstrumentSans_600SemiBold } from "@expo-google-fonts/instrument-sans";
-import { InstrumentSerif_400Regular } from "@expo-google-fonts/instrument-serif";
+import { InstrumentSans_400Regular } from "@expo-google-fonts/instrument-sans/400Regular";
+import { InstrumentSans_600SemiBold } from "@expo-google-fonts/instrument-sans/600SemiBold";
+import { InstrumentSerif_400Regular } from "@expo-google-fonts/instrument-serif/400Regular";
+import { themes } from "@ljuset/design";
 import { useFonts } from "expo-font";
 import { DarkTheme, DefaultTheme, ThemeProvider } from "expo-router/react-navigation";
 import * as SplashScreen from "expo-splash-screen";
@@ -60,7 +62,7 @@ function Screens() {
       >
         <Stack.Screen name="(tabs)" options={{ headerShown: false, title: say.brand }} />
         <Stack.Screen name="bostader/[slug]" options={{ headerTransparent: true, headerStyle: { backgroundColor: "transparent" }, headerTintColor: "#fff" }} />
-        <Stack.Screen name="visningspass/[id]" options={{ title: c.pass.title }} />
+        <Stack.Screen name="visningspass/[id]" options={{ title: c.pass.title, headerStyle: { backgroundColor: themes.night.ground }, headerTintColor: themes.night.ink, contentStyle: { backgroundColor: themes.night.ground } }} />
         <Stack.Screen name="forsaljning" options={{ title: w.sale.title }} />
         <Stack.Screen name="vardeboken" options={{ title: w.book.title }} />
         <Stack.Screen name="presentation" options={{ title: w.presentation.title }} />

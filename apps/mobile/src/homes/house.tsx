@@ -8,6 +8,7 @@ import { type } from "@/theme";
 import { Body, Display, Icon, Line, Part, Press, Quiet, Row } from "@/ui";
 import { AssociationCheck, capital } from "./money";
 import { WIDEST } from "./rooms";
+import { SunPath } from "./sun-path";
 
 /** A home that Adam has only begun to describe has no empty sections. */
 const HOUSE = ["energyClass", "tenure", "buildingType", "builtYear", "bedrooms", "elevator", "outdoorNote", "parkingNote", "otherBuildings", "heating", "ventilation", "windows", "broadband", "renovations", "areaSource", "apartmentNumber"] as const;
@@ -174,11 +175,11 @@ export function Place({ home: h, now, near, onOpen }: { home: Home; now: Date; n
           </View>
         )}
         {sun?.sunrise && sun.sunset && (
-          <View style={{ gap: 6 }}>
+          <View style={{ gap: 12 }}>
             <Display size={24} level={3}>
               {p.sun.title}
             </Display>
-            <Body>{p.sun.text(format.time(sun.sunrise), format.time(sun.sunset))}</Body>
+            <SunPath position={h.position!} now={now} />
           </View>
         )}
       </Part>

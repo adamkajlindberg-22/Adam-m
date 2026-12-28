@@ -3,7 +3,7 @@ import { useId, useState, type ComponentRef, type ReactNode, type Ref } from "re
 import { ActivityIndicator, Pressable, Text, TextInput, View, type PressableProps, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from "react-native";
 import Animated, { cubicBezier, type CSSTransitionProperties } from "react-native-reanimated";
 import { useTheme, useWords } from "./settings";
-import { easeOut, gutter, measure, type } from "./theme";
+import { easeOut, gutter, measure, system, type } from "./theme";
 
 export function Display({ children, size = 40, style, level = 2, ref }: { children: ReactNode; size?: number; style?: StyleProp<TextStyle>; level?: 1 | 2 | 3; ref?: Ref<ComponentRef<typeof Text>> }) {
   const t = useTheme();
@@ -30,13 +30,13 @@ export function Body({ children, soft, strong, lead, small, style, lines, live, 
   );
 }
 
-/** The fonts have no ², so the two is set small and raised, as on the web. */
+/** The fonts have no ², so that one sign comes from the phone. */
 export function Area({ value, strong, soft }: { value: number; strong?: boolean; soft?: boolean }) {
   const { format } = useWords();
   return (
     <Body strong={strong} soft={soft}>
       {format.decimal(value)}
-      {"\u00a0"}m<Text style={{ fontSize: 11, lineHeight: 12 }}>2</Text>
+      {"\u00a0"}m<Text style={{ fontFamily: system }}>²</Text>
     </Body>
   );
 }

@@ -17,7 +17,7 @@ export function HomeCard({ home: h, columns = 1 }: { home: Home; first?: boolean
   return (
     <View style={{ flex: 1 }}>
       <Link href={{ pathname: "/bostader/[slug]", params: { slug: h.slug } }} asChild>
-        <Pressable style={{ gap: 12 }} accessibilityRole="link" accessibilityLabel={[h.address, status, h.price && format.money(h.price)].filter(Boolean).join(", ")}>
+        <Pressable style={{ gap: 12 }} accessibilityRole="link">
           {/* On an iPhone the picture grows into the next screen, as on the web. */}
           <Link.AppleZoom>
             <Photo picture={h.hero} width={960} focus={h.heroFocus} decorative style={{ aspectRatio: 3 / 2 }} />

@@ -28,7 +28,7 @@ export function VisitLine({ visit: v, home }: { visit: Visit; home: Home }) {
   const when = v.checkedInAt ? t.room.visited(format.date(new Date(v.checkedInAt))) : [t.room.upcoming, v.start && `${format.day(new Date(v.start))} ${format.time(new Date(v.start))}`].filter(Boolean).join(", ");
   return (
     <View style={{ paddingVertical: 16, borderBottomWidth: 1, borderColor: theme.line }}>
-      <Pressable accessibilityRole="link" accessibilityLabel={`${home.address}. ${when}. ${v.checkedInAt ? t.room.pass : a.viewing.notes}`} onPress={() => openPass(v.id)} style={{ flexDirection: "row", gap: 16 }}>
+      <Pressable accessibilityRole="link" onPress={() => openPass(v.id)} style={{ flexDirection: "row", gap: 16 }}>
         <Photo picture={home.hero} width={320} focus={home.heroFocus} decorative style={{ width: 88, aspectRatio: 1 }} />
         <View style={{ flex: 1, gap: 2 }}>
           <Display size={26} level={3}>

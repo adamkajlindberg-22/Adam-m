@@ -7,24 +7,58 @@
     "orientation": "default",
     "userInterfaceStyle": "automatic",
     "backgroundColor": "#10201C",
+    "icon": "./assets/icon.png",
+    "locales": { "sv": "./languages/sv.json", "en": "./languages/en.json" },
     "ios": {
-      "supportsTablet": true
+      "bundleIdentifier": "se.ljusethemma.app",
+      "supportsTablet": true,
+      "icon": { "light": "./assets/icon.png", "dark": "./assets/icon-dark.png", "tinted": "./assets/icon-tinted.png" },
+      "config": { "usesNonExemptEncryption": false },
+      "infoPlist": {
+        "CFBundleDevelopmentRegion": "sv",
+        "CFBundleAllowMixedLocalizations": true,
+        "CADisableMinimumFrameDurationOnPhone": true,
+        "NSAppTransportSecurity": { "NSAllowsArbitraryLoads": false, "NSAllowsLocalNetworking": true }
+      }
     },
     "android": {
-      "backgroundColor": "#10201C"
+      "package": "se.ljusethemma.app",
+      "backgroundColor": "#10201C",
+      "allowBackup": false,
+      "adaptiveIcon": { "foregroundImage": "./assets/android.png", "monochromeImage": "./assets/android-one-colour.png", "backgroundColor": "#10201C" },
+      "blockedPermissions": ["android.permission.RECORD_AUDIO", "android.permission.READ_CALENDAR", "android.permission.WRITE_CALENDAR", "android.permission.SYSTEM_ALERT_WINDOW", "android.permission.READ_EXTERNAL_STORAGE", "android.permission.WRITE_EXTERNAL_STORAGE"]
     },
+    "web": { "output": "single", "bundler": "metro" },
     "plugins": [
       "expo-router",
       "expo-font",
       "expo-image",
-      "expo-secure-store",
-      "expo-widgets",
-      "expo-audio",
-      "expo-sharing",
-      "expo-splash-screen"
+      ["expo-secure-store", { "faceIDPermission": false, "configureAndroidBackup": true }],
+      ["expo-camera", { "cameraPermission": "Kameran används när du skannar en QR-kod på en visning, tar egna bilder under visningen eller fotar ett kvitto till Värdeboken.", "microphonePermission": false, "recordAudioAndroid": false }],
+      ["expo-image-picker", { "cameraPermission": "Kameran används när du skannar en QR-kod på en visning, tar egna bilder under visningen eller fotar ett kvitto till Värdeboken.", "photosPermission": "Du väljer själv vilka bilder som ska följa med till dina anteckningar eller till Värdeboken.", "microphonePermission": false }],
+      ["expo-calendar", { "calendarPermission": false, "remindersPermission": false }],
+      ["expo-audio", { "microphonePermission": false, "recordAudioAndroid": false, "enableBackgroundPlayback": false }],
+      ["expo-notifications", { "icon": "./assets/notice.png", "color": "#9E4430", "defaultChannel": "adam" }],
+      ["expo-splash-screen", { "image": "./assets/splash-light.png", "imageWidth": 160, "resizeMode": "contain", "backgroundColor": "#E6ECEE", "dark": { "image": "./assets/splash-dark.png", "backgroundColor": "#10201C" } }],
+      [
+        "expo-widgets",
+        {
+          "bundleIdentifier": "se.ljusethemma.app.widgets",
+          "groupIdentifier": "group.se.ljusethemma.app",
+          "enableAndroid": true,
+          "widgets": [
+            {
+              "name": "NextViewing",
+              "displayName": "Nästa visning",
+              "description": "Visar tid och plats för visningen du har anmält dig till.",
+              "ios": { "supportedFamilies": ["systemSmall", "systemMedium", "accessoryRectangular"] },
+              "android": { "targetCellWidth": 3, "targetCellHeight": 1, "minWidth": 180, "minHeight": 80, "resizeMode": "both" }
+            }
+          ]
+        }
+      ],
+      "expo-sharing"
     ],
-    "experiments": {
-      "typedRoutes": true
-    }
+    "experiments": { "typedRoutes": true }
   }
 }
