@@ -116,6 +116,7 @@ export function goalsOf(circle: Circle, now: string, months = 6): Goals {
   const monthOf = (iso: string) => dayOf(iso).slice(0, 7);
   const [y, m] = monthOf(now).split("-").map(Number) as [number, number];
   const names = Array.from({ length: months }, (_, i) => new Date(Date.UTC(y, m - 1 - i, 1)).toISOString().slice(0, 7));
+  const first = monthOf(circle.people.map((p) => p.createdAt).sort()[0] ?? now);
   const asked = [...circle.applications.filter((a) => a.kind === "valuation"), ...circle.questions.filter((q) => q.kind === "valuation")];
   const took = circle.intakes.flatMap((i) => (i.sentAt ? [(Date.parse(i.sentAt) - Date.parse(i.createdAt)) / 60_000] : [])).sort((a, b) => a - b);
   // A code nobody has been given is not a tip from a client.
@@ -123,7 +124,7 @@ export function goalsOf(circle: Circle, now: string, months = 6): Goals {
   const guests = new Set(circle.visits.filter((v) => v.checkedInAt).map((v) => v.personId));
   const here = circle.people.filter((p) => guests.has(p.id));
   return {
-    months: names.map((month) => ({
+    months: names.filter((month) => month >= first).map((month) => ({
       month,
       valuations: asked.filter((a) => monthOf(a.at) === month).length,
       intakes: circle.intakes.filter((i) => monthOf(i.createdAt) === month).length,

@@ -38,25 +38,26 @@ export function BookView({ agent, syncedAt, rules }: { agent?: AgentView; synced
       <main id="innehall" className={css.room}>
         <div className={own.bookTop}>
           <h1>{b.title}</h1>
+          {circle.books.length === 1 && !adding && (
+            <p className={own.big} lang="sv">
+              {book!.address}
+            </p>
+          )}
           <p className="lead">{b.lead}</p>
           <p className="soft">{b.mine}</p>
         </div>
-        {circle.books.length > 0 && !adding && (
+        {circle.books.length > 1 && !adding && (
           <div className={own.which}>
-            {circle.books.length > 1 ? (
-              <div className={css.field}>
-                <label htmlFor={id}>{b.choose}</label>
-                <select id={id} value={book!.id} onChange={(e) => setPicked(e.target.value)}>
-                  {circle.books.map((x) => (
-                    <option key={x.id} value={x.id}>
-                      {x.address}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            ) : (
-              <h2 lang="sv">{book!.address}</h2>
-            )}
+            <div className={css.field}>
+              <label htmlFor={id}>{b.choose}</label>
+              <select id={id} value={book!.id} onChange={(e) => setPicked(e.target.value)}>
+                {circle.books.map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.address}
+                  </option>
+                ))}
+              </select>
+            </div>
           </div>
         )}
         {start ? (
@@ -258,7 +259,7 @@ function Receipts({ book, receipts, events, rules }: { book: Book; receipts: Rec
       {receipts.length > 0 && (
         <div className={css.consent}>
           <h3>{b.sum(year)}</h3>
-          <p className={own.big}>{total ? b.sumText(format.money(total)) : b.sumNone}</p>
+          <p className="lead">{total ? b.sumText(format.money(total)) : b.sumNone}</p>
           <p className="soft">
             {b.rule(format.money(rules.leastImprovement))}{" "}
             <a href={pageOf(rules.source)} target="_blank" rel="noopener noreferrer">
@@ -607,7 +608,7 @@ function Settings({ book, onAnother }: { book: Book; onAnother?: () => void }) {
   }
   return (
     <section className={css.part}>
-      <h2 lang="sv">{book.address}</h2>
+      <h2>{b.settings}</h2>
       {editing ? (
         <BookForm book={book} onDone={() => setEditing(false)} onCancel={() => setEditing(false)} />
       ) : (

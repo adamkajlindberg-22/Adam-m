@@ -1,7 +1,8 @@
 "use client";
 import { useState } from "react";
-import { likenessOf, newId, records, saleNumbers, sellersOf, textApprovalOf, textToAsk, type HomeRecord, type SaleStep, type TextAnswer } from "@ljuset/domain";
+import { inPlanOrder, likenessOf, newId, records, saleNumbers, sellersOf, textApprovalOf, textToAsk, type HomeRecord, type SaleStep, type TextAnswer } from "@ljuset/domain";
 import { sellingTexts } from "@ljuset/i18n/selling";
+import { useTick } from "@/lib/hooks";
 import { useStudio, useStudioWords } from "../context";
 import { Choice, Field } from "../people/common";
 import css from "../Studio.module.css";
@@ -95,7 +96,7 @@ function Write({ id, days }: { id: string; days: string[] }) {
           if (text.trim()) void act({ do: "update", update: { id: newId(), listingId: id, text: text.trim(), ...(day ? { day } : {}) } }).then((ok) => ok && (setText(""), setDay("")));
         }}
       >
-        <Field label={w.write} rows={4} value={text} onChange={setText} />
+        <Field label={w.message} rows={4} value={text} onChange={setText} />
         {days.length > 0 && <Choice label={w.about} value={day} options={[["", w.aboutNone], ...days.toReversed().map((d) => [d, name(d)] as const)]} onChange={setDay} />}
         <button type="submit" className="action" disabled={busy || !text.trim()}>
           {w.send}
@@ -125,7 +126,7 @@ function Plan({ id }: { id: string }) {
   const { m, format, locale } = useStudioWords();
   const w = m.sale;
   const [open, setOpen] = useState<string>();
-  const steps = circle.steps.filter((s) => s.listingId === id).sort((a, b) => Number(!!a.doneAt) - Number(!!b.doneAt) || (a.on ?? "9").localeCompare(b.on ?? "9") || a.createdAt.localeCompare(b.createdAt));
+  const steps = circle.steps.filter((s) => s.listingId === id).sort((a, b) => Number(!!a.doneAt) - Number(!!b.doneAt) || inPlanOrder(a, b));
   const seller = circle.people.find((p) => p.homes.some((h) => h.id === id && h.as === "seller"));
   const put = ({ createdAt: _c, ...step }: SaleStep, next: Partial<SaleStep>) => {
     const { doneAt, ...rest } = { ...step, ...next };
@@ -145,7 +146,7 @@ function Plan({ id }: { id: string }) {
         </>
       )}
       {steps.length > 0 && (
-        <ul className={css.lines}>
+        <ul className={`${css.lines} ${own.steps}`}>
           {steps.map((s) =>
             open === s.id ? (
               <li key={s.id}>
@@ -153,16 +154,7 @@ function Plan({ id }: { id: string }) {
               </li>
             ) : (
               <li key={s.id}>
-                <label className={css.check}>
-                  <input type="checkbox" checked={!!s.doneAt} disabled={busy} aria-label={w.tick(s.what)} onChange={(e) => void put(s, { doneAt: e.target.checked ? new Date().toISOString() : undefined })} />
-                  <span>
-                    {s.what}
-                    <small className="soft">
-                      {" "}
-                      {[s.who === "adam" ? w.whoAdam : w.whoSeller, s.doneAt ? w.done(format.date(new Date(s.doneAt))) : s.on && `${w.on.toLowerCase()} ${format.date(new Date(`${s.on}T12:00:00Z`))}`].filter(Boolean).join(", ")}
-                    </small>
-                  </span>
-                </label>
+                <StepTick step={s} onChange={(done) => put(s, { doneAt: done ? new Date().toISOString() : undefined })} />
                 <span className={css.choices}>
                   <button type="button" className={css.small} onClick={() => setOpen(s.id)}>
                     {w.change}
@@ -182,11 +174,28 @@ function Plan({ id }: { id: string }) {
       ) : (
         <p>
           <button type="button" className="quiet" onClick={() => setOpen("new")}>
-            {w.add}
+            {w.another}
           </button>
         </p>
       )}
     </section>
+  );
+}
+
+function StepTick({ step: s, onChange }: { step: SaleStep; onChange: (done: boolean) => Promise<unknown> }) {
+  const { m, format } = useStudioWords();
+  const w = m.sale;
+  const [on, put] = useTick(!!s.doneAt, onChange);
+  return (
+    <label className={css.check}>
+      <input type="checkbox" checked={on} aria-label={w.tick(s.what)} onChange={(e) => put(e.target.checked)} />
+      <span>
+        {s.what}
+        <small className="soft">
+          {[s.who === "adam" ? w.whoAdam : w.whoSeller, s.doneAt ? w.done(format.date(new Date(s.doneAt))) : s.on && `${w.on.toLowerCase()} ${format.date(new Date(`${s.on}T12:00:00Z`))}`].filter(Boolean).join(", ")}
+        </small>
+      </span>
+    </label>
   );
 }
 

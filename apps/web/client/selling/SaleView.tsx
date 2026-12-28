@@ -7,6 +7,7 @@ import { Altered } from "@/components/Altered";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { Photo } from "@/components/Photo";
+import { useTick } from "@/lib/hooks";
 import { routes as base } from "@/lib/routes";
 import { Questions } from "../Questions";
 import { SellerPictures } from "../SellerPictures";
@@ -14,6 +15,7 @@ import { useMe } from "../me";
 import { useClientWords } from "../words";
 import { PreviewConsent } from "./PreviewConsent";
 import { SellerText } from "./SellerText";
+import { chosenSale } from "./picked";
 import css from "../Client.module.css";
 import own from "./Selling.module.css";
 
@@ -24,7 +26,8 @@ export function SaleView({ homes, agent, syncedAt, now }: { homes: Home[]; agent
   const { t, say, format, locale, routes } = useClientWords();
   const { person, circle } = useMe();
   const { sale: w } = sellingTexts(locale);
-  const [picked, setPicked] = useState(homes[0]?.id);
+  // The home chosen in the room, or else the one where most is waiting.
+  const [picked, setPicked] = useState(() => chosenSale.id ?? homes.toSorted((a, b) => saleTodos(circle, b.id).length - saleTodos(circle, a.id).length)[0]?.id);
   const home = homes.find((h) => h.id === picked) ?? homes[0];
   if (!person || !home) return null;
   const id = home.id;
@@ -178,12 +181,13 @@ function Pick({ homes, value, onPick }: { homes: Home[]; value: string; onPick: 
 
 function Tick({ step }: { step: SaleStep }) {
   const { format, locale } = useClientWords();
-  const { send, busy } = useMe();
+  const { send } = useMe();
   const { sale: w } = sellingTexts(locale);
+  const [on, put] = useTick(!!step.doneAt, (done) => send({ do: "step", id: step.id, done }));
   return (
     <li>
       <label className={css.check}>
-        <input type="checkbox" checked={!!step.doneAt} disabled={busy} onChange={(e) => void send({ do: "step", id: step.id, done: e.target.checked })} />
+        <input type="checkbox" checked={on} onChange={(e) => put(e.target.checked)} />
         <span>
           {step.what}
           {step.on && <small>{w.by(format.date(noon(step.on)))}</small>}
@@ -198,22 +202,29 @@ export function Interest({ numbers: n }: { numbers?: SaleNumbers }) {
   const { format, locale } = useClientWords();
   const { sale: w, queue } = sellingTexts(locale);
   if (!n) return null;
-  const lines: [number, string][] = [
+  // A row of zeros says nothing. What there is to count is shown, and an empty queue is told in words.
+  const all: [number, string][] = [
     [n.buyers, w.buyers(n.buyers)],
     ...(n.views ? [[n.views.all, w.views(n.views.all, format.number(n.views.week))] as [number, string]] : []),
     [n.saved, w.saved(n.saved)],
     [n.questions, w.questions(n.questions)],
   ];
+  const lines = all.filter(([count]) => count);
   return (
     <section className={own.interest} data-light="night" aria-labelledby="intresset">
       <h2 id="intresset">{w.interest}</h2>
-      <ul>
-        {lines.map(([count, text]) => (
-          <li key={text}>
-            <strong>{format.number(count)}</strong> <span>{text}</span>
-          </li>
-        ))}
-      </ul>
+      {lines.length > 0 ? (
+        <ul>
+          {lines.map(([count, text]) => (
+            <li key={text}>
+              <strong>{format.number(count)}</strong> <span>{text}</span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="lead">{w.interestNone}</p>
+      )}
+      {!n.buyers && <p>{queue.none}</p>}
       <p className="soft">
         {w.interestText} {queue.how}
       </p>

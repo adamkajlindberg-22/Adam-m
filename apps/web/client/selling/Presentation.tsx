@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import type { AgentView, GeoPoint, HomeSummary, Intake, Picture } from "@ljuset/domain";
+import type { AgentView, HomeSummary, Intake, Picture } from "@ljuset/domain";
 import type { NearPlaces } from "@ljuset/domain/areas";
 import { firstName } from "@ljuset/i18n/client";
 import { sellingTexts } from "@ljuset/i18n/selling";
@@ -44,9 +44,11 @@ export function Presentation({ intake: i, name, agent, example, near, now, file,
   ];
   const quotes = has("reviews") ? (agent?.quotes ?? []).filter((q) => i.quotes.includes(q.id)) : [];
   const meeting = i.meeting && i.meeting > now ? new Date(i.meeting) : undefined;
+  const onMap = has("place") && !!i.position;
   return (
     <>
-      <section className={own.opening}>
+      <section className={own.opening} data-map={onMap || undefined}>
+        {onMap && <PortalMap points={[{ id: "home", label: i.address, ...i.position! }]} active="home" high interactive className={own.map} />}
         <div className={own.words}>
           <h1>{w.opening(firstName(name))}</h1>
           <p className="lead" lang="sv">
@@ -65,12 +67,23 @@ export function Presentation({ intake: i, name, agent, example, near, now, file,
           <blockquote>
             {i.greeting && <p>{i.greeting}</p>}
             {i.voice && <VoicePlayer src={file(i.voice.file)} seconds={i.voice.seconds} label={t.room.listen} length={t.room.seconds} />}
-            <footer>{w.from}</footer>
+            <footer>
+              {w.from}
+              {/* Without a quote anyone has agreed to, the reviews are where they were written. */}
+              {has("reviews") && !quotes.length && (
+                <>
+                  <br />
+                  <a href={BOOLI_PROFILE} target="_blank" rel="noopener noreferrer">
+                    {w.booli}
+                  </a>
+                </>
+              )}
+            </footer>
           </blockquote>
         </section>
       )}
 
-      {has("place") && i.position && <Place intake={i} position={i.position} near={near} />}
+      {has("place") && near && <Place intake={i} near={near} />}
 
       {has("light") && i.position && (
         <section className={own.light} data-light="night">
@@ -145,7 +158,7 @@ export function Presentation({ intake: i, name, agent, example, near, now, file,
         </section>
       )}
 
-      {has("reviews") && (
+      {quotes.length > 0 && (
         <section className={own.reviews}>
           <h2>{w.reviews}</h2>
           {quotes.map((q) => (
@@ -184,7 +197,7 @@ const Shown = ({ picture }: { picture: Picture }) => (
   </>
 );
 
-function Place({ intake: i, position, near }: { intake: Intake; position: GeoPoint; near?: NearPlaces }) {
+function Place({ intake: i, near }: { intake: Intake; near: NearPlaces }) {
   const { format, locale, routes, say } = useClientWords();
   const all = sellingTexts(locale);
   const w = all.presentation;
@@ -205,24 +218,20 @@ function Place({ intake: i, position, near }: { intake: Intake; position: GeoPoi
     );
   return (
     <section className={own.place}>
+      <h2>{w.place}</h2>
       <div className={own.nearest}>
-        <h2>{w.place}</h2>
-        {near && (
+        {list(all.nearest.stations, near.stations)}
+        {list(all.nearest.schools, near.schools)}
+      </div>
+      <p className="soft">
+        {all.nearest.note}
+        {i.area && (
           <>
-            {list(all.nearest.stations, near.stations)}
-            {list(all.nearest.schools, near.schools)}
-            <p className="soft">{all.nearest.note}</p>
+            {" "}
+            <Link href={routes.area(i.area)}>{w.area(say.agentPage.areaNames[i.area])}</Link>
           </>
         )}
-        {i.area && (
-          <p>
-            <Link href={routes.area(i.area)} className="quiet">
-              {w.area(say.agentPage.areaNames[i.area])}
-            </Link>
-          </p>
-        )}
-      </div>
-      <PortalMap points={[{ id: "home", label: i.address, ...position }]} active="home" interactive className={own.map} />
+      </p>
     </section>
   );
 }

@@ -33,6 +33,8 @@ interface Props {
   /** Draws Adam's areas. One of them can be lifted out, and the camera then shows the whole of it. */
   areas?: boolean;
   area?: AreaId;
+  /** Seen from high up. The map only has houses around the homes Adam has out, so anywhere else it is water and forest that say where one is. */
+  high?: boolean;
   /** Seen straight from above, for placing something. The camera then stays where Adam puts it. */
   flat?: boolean;
   /** Tells where the map was pressed. */
@@ -109,10 +111,11 @@ const recolour = (map: MapLibre, light: Light) => {
   map.setPaintProperty("buildings", "fill-extrusion-opacity", light === "night" || light === "dusk" ? 0.55 : 0.9);
 };
 
-export function PortalMap({ points, active, onSelect, interactive, besideCard, areas, area, flat, onPick, className }: Props) {
+export function PortalMap({ points, active, onSelect, interactive, besideCard, areas, area, high, flat, onPick, className }: Props) {
   const { say } = useWords();
   // The map is built once, in the language the page had then.
-  const words = useRef(say.map);
+  // The drawing itself is the region a screen reader finds, so the name is given to it and not to the box around it.
+  const words = useRef({ ...say.map, title: areas ? say.agentPage.areaMap : say.homes.map });
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibre>(null);
   const library = useRef<typeof import("maplibre-gl")>(null);
@@ -152,10 +155,10 @@ export function PortalMap({ points, active, onSelect, interactive, besideCard, a
           maxZoom: 16.5,
           pitch: s.flat || s.areas ? 0 : at ? 55 : 30,
           center: at ? [at.lng, at.lat] : undefined,
-          zoom: at ? 14.4 : undefined,
+          zoom: at ? (high ? 12.2 : 14.4) : undefined,
           bounds: at ? undefined : s.areas ? WHOLE : (bounds(s.points) ?? MAP_AREA),
           fitBoundsOptions: { padding: s.areas || !s.points.length ? 0 : 70 },
-          locale: { "CooperativeGesturesHandler.WindowsHelpText": words.current.windows, "CooperativeGesturesHandler.MacHelpText": words.current.mac, "CooperativeGesturesHandler.MobileHelpText": words.current.touch, "NavigationControl.ZoomIn": words.current.zoomIn, "NavigationControl.ZoomOut": words.current.zoomOut },
+          locale: { "Map.Title": words.current.title, "CooperativeGesturesHandler.WindowsHelpText": words.current.windows, "CooperativeGesturesHandler.MacHelpText": words.current.mac, "CooperativeGesturesHandler.MobileHelpText": words.current.touch, "NavigationControl.ZoomIn": words.current.zoomIn, "NavigationControl.ZoomOut": words.current.zoomOut },
         });
         map.current = made;
         library.current = gl;
@@ -242,11 +245,11 @@ export function PortalMap({ points, active, onSelect, interactive, besideCard, a
     if (p) {
       const { clientWidth: w, clientHeight: h } = m.getContainer();
       const offset: [number, number] = !besideCard ? [0, 0] : w >= 768 ? [Math.min(220, w * 0.16), 0] : [0, h * 0.24];
-      const view = { center: [p.lng, p.lat] as [number, number], zoom: 14.6, pitch: 58, bearing: -18, offset };
+      const view = { center: [p.lng, p.lat] as [number, number], zoom: high ? 12.4 : 14.6, pitch: high ? 52 : 58, bearing: -18, offset };
       if (reduced) m.easeTo({ ...view, duration: 0 });
       else m.flyTo({ ...view, duration: 2600, curve: 1.5, essential: true });
     } else if (!there) m.fitBounds(bounds(points) ?? MAP_AREA, { padding: 70, pitch: 30, bearing: 0, duration: reduced ? 0 : 1800 });
-  }, [active, points, reduced, state, besideCard, flat, areas, area]);
+  }, [active, points, reduced, state, besideCard, high, flat, areas, area]);
 
   useEffect(() => {
     if (map.current && state === "ready") recolour(map.current, light);
@@ -254,7 +257,7 @@ export function PortalMap({ points, active, onSelect, interactive, besideCard, a
 
   return (
     <div className={`${css.map} ${className ?? ""}`} data-state={state} data-pick={!!onPick || undefined}>
-      <div ref={box} className={css.canvas} role="region" aria-label={areas ? say.agentPage.areaMap : say.homes.map} />
+      <div ref={box} className={css.canvas} />
       {state === "failed" && <p className={css.failed}>{say.entrance.place.unavailable}</p>}
     </div>
   );

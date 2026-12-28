@@ -21,7 +21,7 @@ const numberIn = (text: string, least: number, most: number) => {
 /** One presentation: every part can be changed, and the key can be sent at any time. */
 export function IntakeEditor({ id }: { id: string }) {
   const { circle, library, act, busy, href, may, gateway, intakePicture } = useStudio();
-  const { t, p, m, say, format } = useStudioWords();
+  const { t, m, say } = useStudioWords();
   const { portal, look } = useOpenPortal();
   const state = useIntakeState();
   const w = m.intake;
@@ -153,7 +153,7 @@ export function IntakeEditor({ id }: { id: string }) {
       >
         <details className={css.section} open>
           <summary>
-            <h2>{w.greeting}</h2>
+            <h2>{w.first}</h2>
           </summary>
           <div className={css.sheetForm}>
             <Field label={w.greeting} rows={5} value={told.greeting ?? ""} hint={w.greetingHint} onChange={(greeting) => change({ greeting })} />
@@ -237,7 +237,6 @@ export function IntakeEditor({ id }: { id: string }) {
         <details className={css.section}>
           <summary>
             <h2>{w.steps}</h2>
-            <span className="soft">{format.number(told.steps.length)}</span>
           </summary>
           <ol className={css.lines}>
             {told.steps.map((s, n) => {

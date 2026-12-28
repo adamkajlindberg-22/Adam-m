@@ -55,6 +55,9 @@ export function saleNumbers(circle: Circle, listingId: string, home: Likeness): 
 
 /* ---- What has happened, and what comes next ---- */
 
+/** By day, and those without one in the order Adam gave them. */
+export const inPlanOrder = (a: SaleStep, b: SaleStep) => (a.on ?? "9").localeCompare(b.on ?? "9") || a.createdAt.localeCompare(b.createdAt);
+
 export type Moment =
   | { kind: "step"; at?: string; step: SaleStep }
   | { kind: "viewing"; at: string; day: string; numbers?: SaleDay }
@@ -66,7 +69,7 @@ export type Moment =
 /** The way from the first photograph to the day the keys change hands. The latest first, and what is ahead in the order it comes. */
 export function saleStory(circle: Circle, listingId: string, viewings: { start?: string }[], now: string, numbers = circle.sales.find((s) => s.id === listingId)): { ahead: Moment[]; past: Moment[] } {
   const here = <T extends { listingId: string }>(all: T[]) => all.filter((x) => x.listingId === listingId);
-  const steps = here(circle.steps);
+  const steps = here(circle.steps).sort(inPlanOrder);
   const coming = viewings.flatMap((v) => (v.start && v.start > now ? [v.start] : []));
   const today = dayOf(now);
   const ahead: Moment[] = [
@@ -95,6 +98,6 @@ export function saleTodos(circle: Circle, listingId: string): Todo[] {
     ...(pictures && !lastAnswer(circle, pictures.id) ? [{ kind: "pictures" as const, request: pictures }] : []),
     ...(words && !lastTextAnswer(circle, words.id) ? [{ kind: "text" as const, request: words }] : []),
     ...(circle.rules.preview && !lastConsent(circle, listingId) ? [{ kind: "consent" as const }] : []),
-    ...circle.steps.filter((s) => s.listingId === listingId && s.who === "seller" && !s.doneAt).sort((a, b) => (a.on ?? "9").localeCompare(b.on ?? "9")).map((step) => ({ kind: "step" as const, step })),
+    ...circle.steps.filter((s) => s.listingId === listingId && s.who === "seller" && !s.doneAt).sort(inPlanOrder).map((step) => ({ kind: "step" as const, step })),
   ];
 }

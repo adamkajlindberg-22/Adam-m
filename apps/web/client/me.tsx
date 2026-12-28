@@ -2,6 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { addTurn, emptyCircle, type Circle, type ClientCommand, type Person, type TalkTurn } from "@ljuset/domain";
 import { usePlanKeeper } from "@/lib/plan-keeper";
+import { tipFrom } from "@/lib/tip";
 import { ClientError, type ClientGateway, type Who } from "./gateway";
 import { serverGateway } from "./server";
 
@@ -31,6 +32,9 @@ export function Me({ gateway = serverGateway, initial, children }: { gateway?: C
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ClientError["code"]>();
   const line = useRef<Promise<unknown>>(Promise.resolve());
+
+  // Whichever page a friend's link opens, it is remembered there.
+  useEffect(() => void tipFrom(location.search), []);
 
   const known = !!initial;
   useEffect(() => {

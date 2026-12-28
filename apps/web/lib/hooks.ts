@@ -86,3 +86,19 @@ export function useMiddle(refs: RefObject<(HTMLElement | null)[]>, count: number
   }, [refs, count]);
   return index;
 }
+
+const never = () => () => {};
+/** False on the server and until the page has woken up. For what only the browser knows, such as its own address. */
+export const useAwake = () => useSyncExternalStore(never, () => true, () => false);
+
+/** A tick that is saved as it is made. It shows at once, and goes back if it could not be saved. */
+export function useTick(on: boolean, save: (on: boolean) => Promise<unknown> | void): [boolean, (on: boolean) => void] {
+  const [wanted, setWanted] = useState<boolean>();
+  const put = (next: boolean) => {
+    const saving = save(next);
+    if (!saving) return;
+    setWanted(next);
+    void saving.finally(() => setWanted(undefined));
+  };
+  return [wanted ?? on, put];
+}

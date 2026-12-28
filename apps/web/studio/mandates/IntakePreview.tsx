@@ -16,12 +16,12 @@ export default function IntakePreview({ id }: { id: string }) {
   const intake = shownIntake(circle, kept, unsaved.get(id) ?? draftOf(kept), look);
   return (
     <>
-      <div className={css.previewBar}>
+      <header className={css.previewBar}>
         <p>{m.intake.showing(name)}</p>
         <a href={href(`intag-${id}`)} className={css.second}>
           {m.intake.back}
         </a>
-      </div>
+      </header>
       <main id="innehall">
         <Presentation intake={intake} name={name} agent={portal.agent} example={cardsOf(portal).homes.find((h) => h.id === intake.example)} near={intake.position && nearHome(intake.position)} now={new Date().toISOString()} file={gateway.file} />
       </main>

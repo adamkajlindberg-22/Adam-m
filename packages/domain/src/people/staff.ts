@@ -198,9 +198,10 @@ export function applyStaff(circle: Circle, command: StaffCommand, by: string, no
     }
     case "steps": {
       may("homes");
-      const steps = command.steps.map((s) => {
+      // A step without a day stands where Adam put it, so those that come together are a moment apart.
+      const steps = command.steps.map((s, i) => {
         const old = circle.steps.find((x) => x.id === s.id);
-        return { ...s, ...(s.doneAt ? { doneAt: old?.doneAt ?? now } : {}), createdAt: old?.createdAt ?? now };
+        return { ...s, ...(s.doneAt ? { doneAt: old?.doneAt ?? now } : {}), createdAt: old?.createdAt ?? later(now, i) };
       });
       return { ...circle, steps: steps.reduce(put, circle.steps) };
     }

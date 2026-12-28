@@ -134,7 +134,7 @@ export function MorningLetter() {
       )}
       {isOwner(me) && (
         <section className={css.people}>
-          <Tick label={w.mail} small={w.mailText} on={!!circle.rules.morning} onChange={(on) => !busy && void act({ do: "rules", rules: rulesWith(circle.rules, on) })} />
+          <Tick label={w.mail} small={w.mailText} on={!!circle.rules.morning} onChange={(on) => act({ do: "rules", rules: rulesWith(circle.rules, on) })} />
         </section>
       )}
     </>
@@ -148,7 +148,7 @@ export function GoalsView() {
   const { m, format, locale } = useStudioWords();
   const w = m.goals;
   const g = goalsOf(circle, new Date().toISOString());
-  const month = (name: string) => new Date(`${name}-15T12:00:00Z`).toLocaleDateString(locale === "sv" ? "sv-SE" : "en-GB", { month: "long", year: "numeric" });
+  const month = (name: string) => new Date(`${name}-15T12:00:00Z`).toLocaleDateString(locale === "sv" ? "sv-SE" : "en-GB", { month: "short", year: "numeric" });
   const facts: { title: string; text: string; value: string }[] = [
     { ...w.minutes, value: g.minutes === undefined ? w.minutes.none : w.minutes.n(format.number(Math.max(1, Math.round(g.minutes)))) },
     { ...w.books, value: format.number(g.books) },

@@ -11,16 +11,17 @@
 .picker button:hover img { opacity: 0.85; }
 .picker button:disabled { cursor: default; }
 .picker [aria-pressed="true"] { opacity: 0.4; }
+.steps small { display: block; font-size: 0.9375rem; }
 .stepForm { display: grid; gap: 1rem 1.5rem; align-items: end; justify-items: start; width: 100%; }
 
 /* What the day holds stands above what has piled up. */
-.band { display: grid; gap: 0.75rem; justify-items: start; padding-block: 1.25rem; border-block: 1px solid var(--line); }
+.band { display: grid; gap: 0.75rem; justify-items: start; padding-block: 1.25rem; border-top: 1px solid var(--line); }
 .band ul { display: grid; gap: 0.5rem; }
 .band li a { display: inline-flex; align-items: center; min-height: 2.75rem; font-size: 1.125rem; }
 
 .goals { width: 100%; max-width: 52rem; border-collapse: collapse; font-variant-numeric: tabular-nums; }
 .goals :is(th, td) { padding: 0.75rem 0.75rem 0.75rem 0; border-bottom: 1px solid var(--line); text-align: start; vertical-align: bottom; font-weight: 400; }
-.goals thead th { color: var(--ink-soft); font-size: 0.9375rem; line-height: 1.35; hyphens: auto; }
+.goals thead th { color: var(--ink-soft); font-size: 0.875rem; line-height: 1.35; }
 .goals td { font: 400 1.5rem/1 var(--serif); font-variant-numeric: lining-nums tabular-nums; }
 .counts { display: grid; width: 100%; border-top: 1px solid var(--line); }
 .counts > div { display: grid; gap: 0.25rem 2rem; padding-block: 1.125rem; border-bottom: 1px solid var(--line); }

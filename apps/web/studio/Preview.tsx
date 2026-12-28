@@ -12,12 +12,12 @@ export default function Preview({ id }: { id: string }) {
   const portal = previewed(library, id, drafts.get(id), locale);
   return (
     <>
-      <div className={css.previewBar}>
+      <header className={css.previewBar}>
         <p>{t.home.previewing}</p>
         <a href={href(`hem-${id}`)} className={css.second}>
           {t.home.closePreview}
         </a>
-      </div>
+      </header>
       {portal.homes[0] ? <HomeView home={portal.homes[0]} agent={portal.agent} syncedAt={portal.syncedAt} now={now} /> : <p className={css.loading}>{t.homes.noPicture}</p>}
     </>
   );

@@ -39,7 +39,7 @@ export class TestAgency {
       if (home) return void res.writeHead(200, { "content-type": "text/html" }).end(asHtml(home[1]));
       const objects = [...this.homes.entries()].map(([id, h]) => ({ _id: id, slug: h.slug }));
       const links = objects.map((o) => `<a href="/maklare/taby/till-salu/${(o.slug as { current: string }).current}"></a>`).join("");
-      res.writeHead(200, { "content-type": "text/html" }).end(links + asHtml({ _id: this.broker, BrokerName: "Test Testsson", Title: "Reg Fastighetsmäklare", BrokerAbout: this.about, ObjectsCount: objects.length, Objects: objects }));
+      res.writeHead(200, { "content-type": "text/html" }).end(links + asHtml({ _id: this.broker, BrokerName: "Test Testsson", Title: "Reg Fastighetsmäklare", EmailAddress: "maklaren@example.se", BrokerAbout: this.about, ObjectsCount: objects.length, Objects: objects }));
     });
     await new Promise<void>((done) => this.#server!.listen(0, "127.0.0.1", done));
     this.origin = `http://127.0.0.1:${(this.#server.address() as AddressInfo).port}`;

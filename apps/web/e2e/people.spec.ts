@@ -300,12 +300,13 @@ test("a home is shown early only by the rules, with the seller's written yes, an
   const sale = sten.locator("article", { hasText: "Hemliga vägen 3" });
   const [picture, words] = [(await sale.locator("img").boundingBox())!, (await sale.getByRole("heading").boundingBox())!];
   expect(picture.y + picture.height <= words.y || picture.x + picture.width <= words.x, "the picture leaves the address free").toBe(true);
+  await sale.getByRole("link", { name: "Öppna din försäljning" }).last().click();
   await expect(sten.getByText(/färre spekulanter ser bostaden .* kan påverka priset/)).toBeVisible();
   await sten.getByRole("button", { name: "Ja, det är okej" }).click();
   await expect(sten.getByText("Skriv ditt namn.")).toBeVisible();
   await sten.getByLabel("Skriv ditt namn för att svara").fill("Sten Säljare");
   await sten.getByRole("button", { name: "Ja, det är okej" }).click();
-  await expect(sten.getByText(/^Du sa ja/)).toBeVisible();
+  await expect(sten.getByText(/^Du sa ja \d/)).toBeVisible();
 
   const anna = await as(browser, "Anna");
   const stranger = await as(browser, "Någon");

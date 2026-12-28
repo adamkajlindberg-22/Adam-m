@@ -9,12 +9,14 @@ import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { Morph } from "@/components/Morph";
 import { Photo } from "@/components/Photo";
+import { useAwake } from "@/lib/hooks";
 import { routes as base } from "@/lib/routes";
 import { Questions } from "./Questions";
 import { useMe } from "./me";
 import { VoicePlayer } from "./Voice";
 import { Wishes } from "./Wishes";
 import { useClientWords } from "./words";
+import { chosenSale } from "./selling/picked";
 import css from "./Client.module.css";
 import own from "./selling/Selling.module.css";
 
@@ -127,18 +129,20 @@ export function RoomView({ portal, now }: { portal: Cards; now: string }) {
           </section>
         )}
 
-        <section className={css.part}>
-          <h2>{t.room.viewings}</h2>
-          {visits.length ? (
-            <ul className={css.lines}>
-              {visits.map((v) => (
-                <VisitLine key={v.id} visit={v} home={homeOf(v.listingId)!} />
-              ))}
-            </ul>
-          ) : (
-            <p className="soft">{t.room.viewingsNone}</p>
-          )}
-        </section>
+        {(looks || visits.length > 0) && (
+          <section className={css.part}>
+            <h2>{t.room.viewings}</h2>
+            {visits.length ? (
+              <ul className={css.lines}>
+                {visits.map((v) => (
+                  <VisitLine key={v.id} visit={v} home={homeOf(v.listingId)!} />
+                ))}
+              </ul>
+            ) : (
+              <p className="soft">{t.room.viewingsNone}</p>
+            )}
+          </section>
+        )}
 
         {looks && <Wishes homes={portal.homes} />}
 
@@ -223,10 +227,11 @@ function Sale({ home: h }: { home: HomeSummary }) {
   const { say, t, routes, locale } = useClientWords();
   const { circle } = useMe();
   const { sale: w } = sellingTexts(locale).room;
+  const choose = () => void (chosenSale.id = h.id);
   return (
     <section className={css.sale}>
       <article>
-        <Link href={routes.sale} className={css.view}>
+        <Link href={routes.sale} className={css.view} onClick={choose}>
           <Photo picture={h.hero} sizes="(min-width: 60rem) 50vw, 100vw" focus={h.heroFocus} priority alt="" />
           <span className="sr">{w.open}</span>
         </Link>
@@ -242,7 +247,7 @@ function Sale({ home: h }: { home: HomeSummary }) {
           </p>
           <p className="lead">{w.waits(saleTodos(circle, h.id).length)}</p>
           <p>
-            <Link href={routes.sale} className="action">
+            <Link href={routes.sale} className="action" onClick={choose}>
               {w.open}
             </Link>
           </p>
@@ -258,7 +263,8 @@ function Tip() {
   const { person, send, gateway, busy } = useMe();
   const { tip: w } = sellingTexts(locale).room;
   const [copied, setCopied] = useState(false);
-  const url = person?.tip && gateway.tipUrl(person.tip, locale);
+  const awake = useAwake();
+  const url = awake && person?.tip && gateway.tipUrl(person.tip, locale);
   async function share() {
     const code = person!.tip ?? newTip();
     if (!person!.tip && !(await send({ do: "tip", code }))) return;

@@ -26,7 +26,6 @@ export function LeadForm({ kinds, listingId, calendarUrl }: Props) {
   const [problem, setProblem] = useState<"wait" | "failed">();
   const [sending, setSending] = useState(false);
   const { person, gateway, send: tell } = useMe();
-  useEffect(() => void tipFrom(location.search), []);
   /** Someone signed in asks from their own room, where the answer comes too. */
   const own = !!person && !!listingId;
 

@@ -2,6 +2,7 @@
 import { useId, useMemo, useState } from "react";
 import { records, type HomeRecord, type Person } from "@ljuset/domain";
 import { encode } from "uqr";
+import { useTick } from "@/lib/hooks";
 import { useStudio, useStudioWords } from "../context";
 import css from "../Studio.module.css";
 
@@ -139,12 +140,16 @@ export function Choice({ label, value, onChange, options, error }: { label: stri
     </div>
   );
 }
-export const Tick = ({ label, on, onChange, small }: { label: string; on: boolean; onChange: (on: boolean) => void; small?: string }) => (
-  <label className={css.check}>
-    <input type="checkbox" checked={on} onChange={(e) => onChange(e.target.checked)} />
-    <span>
-      {label}
-      {small && <small className="soft"> {small}</small>}
-    </span>
-  </label>
-);
+/** Where the tick itself is what saves, `onChange` returns the saving. */
+export function Tick({ label, on, onChange, small }: { label: string; on: boolean; onChange: (on: boolean) => Promise<unknown> | void; small?: string }) {
+  const [shown, put] = useTick(on, onChange);
+  return (
+    <label className={css.check}>
+      <input type="checkbox" checked={shown} onChange={(e) => put(e.target.checked)} />
+      <span>
+        {label}
+        {small && <small className="soft"> {small}</small>}
+      </span>
+    </label>
+  );
+}

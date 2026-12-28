@@ -258,6 +258,7 @@ test("the seller sees every picture as it will be shown, asks for a change and t
   const sten = await as(browser, "Sten");
   await sten.goto(link);
   await sten.getByRole("button", { name: "Öppna dörren" }).click();
+  await sten.getByRole("link", { name: "Öppna din försäljning" }).last().click();
   await expect(sten.getByRole("heading", { name: "Bilderna av din bostad" })).toBeVisible();
   await expect(sten.getByRole("heading", { name: "Digitalt ändrade bilder" })).toBeVisible();
   await sten.getByRole("button", { name: "Skriv ett önskemål" }).first().click();
@@ -265,7 +266,7 @@ test("the seller sees every picture as it will be shown, asks for a change and t
   await sten.keyboard.press("Escape");
   await sten.getByLabel("Skriv ditt namn för att svara").first().fill("Sten Säljare");
   await sten.getByRole("button", { name: "Skicka önskemålen" }).click();
-  await expect(sten.getByText(/^Du skickade önskemål/)).toBeVisible();
+  await expect(sten.getByText(/^Du skickade önskemål \d/)).toBeVisible();
   await studio(adam, `hem-${home}`);
   await expect(step(adam, "Säljarens ja")).toContainText("Säljaren vill ändra något");
   await studio(adam, "start");
@@ -275,7 +276,7 @@ test("the seller sees every picture as it will be shown, asks for a change and t
   await sten.reload();
   await sten.getByLabel("Skriv ditt namn för att svara").first().fill("Sten Säljare");
   await sten.getByRole("button", { name: "Godkänn bilderna" }).click();
-  await expect(sten.getByText(/^Du godkände bilderna/)).toBeVisible();
+  await expect(sten.getByText(/^Du godkände bilderna \d/)).toBeVisible();
   await studio(adam, `hem-${home}`);
   await expect(step(adam, "Säljarens ja")).toHaveAttribute("data-state", "done");
 });

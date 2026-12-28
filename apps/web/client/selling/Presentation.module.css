@@ -1,5 +1,7 @@
 /* A page about a home nobody has photographed yet: the light, the place and the plan carry it. */
 .opening { display: grid; grid-template-rows: 1fr auto auto; min-height: calc(100svh - 4.5rem); color: var(--ink); }
+.opening[data-map] { grid-template-rows: minmax(16rem, 1fr) auto auto auto; }
+.map { min-height: 16rem; }
 .words { display: grid; gap: 1rem; align-content: end; padding: 3rem var(--gutter) 1.5rem; }
 .words h1 { max-width: 9em; font-size: clamp(3.5rem, 13vw, 10rem); line-height: 0.88; letter-spacing: -0.028em; overflow-wrap: break-word; }
 .hint { max-width: 40rem; padding: 0 var(--gutter) 0.75rem; color: var(--ink-soft); }
@@ -10,13 +12,12 @@
 .greeting blockquote > p { max-width: 24em; font: 400 clamp(1.625rem, 3vw, 2.5rem)/1.22 var(--serif); white-space: pre-line; text-wrap: pretty; }
 .greeting footer { color: var(--ink-soft); }
 
-.place { display: grid; grid-template-columns: minmax(0, 1fr); }
-.nearest { display: grid; gap: 2rem; align-content: start; padding: 0 var(--gutter) 3rem; }
+.place { display: grid; gap: 2rem; padding: 0 var(--gutter) var(--band); }
+.nearest { display: grid; gap: 2rem; }
 .nearest h3 { font: 600 1.0625rem/1.4 var(--sans); letter-spacing: 0; }
 .nearest ul { margin-top: 0.5rem; border-top: 1px solid var(--line); }
 .nearest li { display: flex; justify-content: space-between; gap: 1rem; padding-block: 0.625rem; border-bottom: 1px solid var(--line); }
 .nearest li > :last-child { color: var(--ink-soft); white-space: nowrap; }
-.map { height: min(38rem, 78svh); }
 
 .light { display: grid; gap: 1.5rem; padding: var(--band) var(--gutter); background: var(--ground); color: var(--ink); }
 .light > :global(.lead) { max-width: 34rem; margin-bottom: 1.5rem; }
@@ -64,9 +65,14 @@
 @media (min-width: 60rem) {
   .greeting { grid-template-columns: minmax(0, 1fr) minmax(0, 3fr); gap: clamp(2.5rem, 6vw, 6rem); align-items: end; }
   .greeting > img { width: 100%; }
-  .place { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
-  .nearest { padding-block: 3rem; }
-  .map { height: auto; min-height: 40rem; }
+  /* The words to the left of the house, and the day's sun under both. */
+  .opening[data-map] { grid-template: 1fr auto auto / minmax(0, 5fr) minmax(0, 6fr); }
+  .opening[data-map] .map { grid-area: 1 / 2 / span 2; }
+  .opening[data-map] .words { grid-area: 1 / 1; }
+  .opening[data-map] .words h1 { font-size: clamp(4rem, 7.2vw, 8rem); }
+  .opening[data-map] .hint { grid-area: 2 / 1; padding-bottom: 2rem; }
+  .opening[data-map] > :last-child { grid-column: 1 / -1; }
+  .nearest { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: clamp(2rem, 4vw, 4rem); }
   .plan { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); column-gap: clamp(2.5rem, 6vw, 6rem); }
   .plan h2 { grid-column: 1; }
   .plan img { grid-area: 1 / 2 / span 2; }
