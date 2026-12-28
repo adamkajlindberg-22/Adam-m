@@ -269,4 +269,6 @@ pnpm --filter @ljuset/web preview:pages https://<owner>.github.io/<repository>/
 - `preview/pages/sw.ts` unlocks each file in the browser as it is asked for. `preview/pages/host.ts` stands in for the
   private link's store: rows and pictures lie in that browser only, and there is no AI.
 - The first page, the letters and the worker are the only things anyone can read.
+- Pages shows the branch `main`, which holds the content of `.data/pages` and nothing of the code. Pushing there needs a yes
+  each time.
 - `packages/domain/src/demo` holds the made-up client that both the app on trial and this version begin with.
