@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { editFact, records, tasksOf, type ListingOverride, type Portal } from "@ljuset/domain";
-import { maklarringenSource, openLibrary, readPortal, runCommand, syncOnce, type Files } from "../src/index";
+import { maklarringenSource, openLibrary, readPortal, readPortalAs, runCommand, syncOnce, type Files } from "../src/index";
 import { TestAgency, testDb, testFiles } from "./setup";
 
 let db: Awaited<ReturnType<typeof testDb>>;
@@ -37,8 +37,11 @@ describe("reading Adam's profile", () => {
     expect(agent).toMatchObject({ name: "Test Testsson", about: ["Källans ord om mäklaren."] });
     const [home] = all;
     expect(await files.has(`media/${home!.hero.path}-960.webp`)).toBe(true);
-    expect(home!.documents[0]).toMatchObject({ own: true, name: "Årsredovisning 2024" });
-    expect(await files.has(home!.documents[0]!.url.replace("/dokument/", "documents/"))).toBe(true);
+    // The visitor's page says that there is an annual report. The report itself is for whoever has a key.
+    expect(home).toMatchObject({ documents: [], locked: { documents: ["annual-report"] } });
+    const [paper] = (await db.as("portal_person", (q) => readPortalAs(q, "sv"), "adam")).homes[0]!.documents;
+    expect(paper).toMatchObject({ own: true, name: "Årsredovisning 2024" });
+    expect(await files.has(paper!.url.replace("/dokument/", "documents/"))).toBe(true);
     expect(JSON.stringify(all)).not.toContain(agency.origin);
   });
 

@@ -1,7 +1,7 @@
 import { factOf, FACT_KEYS, withFacts, type FactKey, type FactValue, type FactValues } from "../listings/facts";
 import { reconcile, type Store, type StoredListing, type SyncReport } from "../listings/reconcile";
 import type { SourceSnapshot } from "../listings/source";
-import type { Bilingual, Held, Listing, ListingOverride, PresentedListing, Question } from "../listings/types";
+import type { Bilingual, Held, Listing, ListingDocument, ListingOverride, PresentedListing, Question } from "../listings/types";
 import type { Picture } from "../portal/model";
 import { same } from "../same";
 
@@ -127,7 +127,7 @@ export function present(listing: Listing, edit: ListingOverride = { id: listing.
     position: edit.position ?? listing.position,
     viewings: [...listing.viewings, ...(edit.viewings ?? [])],
     media,
-    documents: [...listing.documents, ...(edit.documents ?? [])],
+    documents: [...listing.documents.map((d) => ({ ...d, access: edit.access?.[d.id] ?? usualAccess(d) })), ...(edit.documents ?? [])],
     walk,
     surroundings,
     hero: edit.hero && known.has(edit.hero) ? edit.hero : media.find((m) => m.kind === "photo")?.id,
@@ -139,6 +139,9 @@ export function present(listing: Listing, edit: ListingOverride = { id: listing.
     own,
   };
 }
+
+/** The description of the home is for everyone, as the law wants it. The rest is for whoever sees the whole presentation. */
+export const usualAccess = (d: Pick<ListingDocument, "kind">): ListingDocument["access"] => (d.kind === "description" ? "public" : "viewing-guest");
 
 /** The room that collects what nobody has placed yet, so a new picture at the source is never lost. */
 export const MORE_PICTURES = "fler-bilder";
@@ -163,6 +166,9 @@ export function records(library: Library): HomeRecord[] {
 }
 
 export const openHomes = (library: Library): PresentedListing[] => records(library).filter((r) => r.state === "open").map((r) => r.home);
+
+/** Homes that are not out for everyone but may be shown to some: the seller, and members in a preview. */
+export const heldHomes = (library: Library): PresentedListing[] => records(library).filter((r) => r.state === "draft" || r.state === "hidden").map((r) => r.home);
 
 /** The only way homes leave the portal for a public service. Portal-only homes are never included. */
 export const forPublicFeed = (homes: PresentedListing[]): PresentedListing[] => homes.filter((h) => !h.portalOnly);

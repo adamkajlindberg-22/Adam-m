@@ -24,7 +24,10 @@ export interface Viewing {
 }
 
 export type DocumentKind = "description" | "annual-report" | "statutes" | "economic-plan" | "energy" | "inspection" | "other";
-/** Who may open a document. Checked in the database from stage 3, not only in the interface. */
+/**
+ * Who may open a document, checked in the database: anyone, whoever sees the whole presentation, members only,
+ * or the buyer Adam has pointed out.
+ */
 export type DocumentAccess = "public" | "viewing-guest" | "member" | "buyer";
 
 export interface ListingDocument {
@@ -184,6 +187,8 @@ export interface ListingOverride {
   /** Pictures and documents Adam has added himself. */
   pictures?: MediaItem[];
   documents?: ListingDocument[];
+  /** Who may open the source's documents, where Adam wants something else than usual. */
+  access?: Record<string, DocumentAccess>;
   viewings?: Viewing[];
   position?: { lat: number; lng: number };
   /** English for his own texts, by the Swedish sentence. */

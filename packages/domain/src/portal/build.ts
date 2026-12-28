@@ -97,5 +97,5 @@ export const cardsOf = (portal: Portal): Cards => ({ ...portal, homes: portal.ho
 export function summarize(h: Home): HomeSummary {
   const { id, slug, status, headline, address, area, city, municipality, position, price, monthlyFee, livingArea, roomCount, floor, floors, builtYear, energyClass, hero, heroFocus, mandatoryExtras, balcony, patio, elevator, netDebt, operatingCost } = h;
   const leads = h.walk.map((r) => r.pictures[0]!).filter((p) => p.id !== hero.id && p.width > p.height);
-  return { id, slug, status, headline, address, area, city, municipality, position, price, monthlyFee, livingArea, roomCount, floor, floors, builtYear, energyClass, hero, heroFocus, mandatoryExtras, balcony, patio, elevator, netDebt, operatingCost, gallery: [hero, ...leads].slice(0, 6) };
+  return { id, slug, status, headline, address, area, city, municipality, position, price, monthlyFee, livingArea, roomCount, floor, floors, builtYear, energyClass, hero, heroFocus, mandatoryExtras, balcony, patio, elevator, netDebt, operatingCost, gallery: [hero, ...leads].slice(0, 6), ...(h.locked ? { locked: h.locked } : {}), ...(h.early === undefined ? {} : { early: h.early }) };
 }

@@ -1,4 +1,4 @@
-import { mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { randomUUID } from "node:crypto";
 
@@ -7,6 +7,8 @@ export interface Files {
   has(path: string): Promise<boolean>;
   read(path: string): Promise<Buffer | undefined>;
   write(path: string, bytes: Uint8Array): Promise<void>;
+  /** Only for what belongs to a person who is to be forgotten. */
+  remove(path: string): Promise<void>;
 }
 
 /** The folder with our own copies. Outside the pages' folder, because pictures arrive while the site is running. */
@@ -31,5 +33,6 @@ export function diskFiles(root: string): Files {
       await writeFile(part, bytes);
       await rename(part, file);
     },
+    remove: (path) => rm(at(path), { force: true }),
   };
 }

@@ -1,4 +1,4 @@
-import { buildPortal, emptyLibrary, englishOf, OWN, same, translatePortal, type Library, type Portal, type StoredListing } from "@ljuset/domain";
+import { buildPortal, emptyLibrary, englishOf, heldHomes, OWN, same, shortPortal, translatePortal, type Home, type Library, type ListingDocument, type Portal, type StoredListing } from "@ljuset/domain";
 import { ENTRANCE, OVERRIDES_IN_ENGLISH } from "@ljuset/domain/overrides";
 import type { Query } from "./db";
 
@@ -73,16 +73,57 @@ export async function saveLibrary(q: Query, before: Library, after: Library, own
   }
 }
 
-/** Builds the pages anew from the library. The same step after a reading of the source and after an edit by Adam. */
+/**
+ * Builds the pages anew from the library, after a reading of the source and after an edit alike. Anyone may read the short
+ * ones. The whole home and its documents lie in tables of their own, where the database asks who is reading.
+ */
 export async function publish(q: Query, library: Library) {
-  const sv = buildPortal(library, ENTRANCE);
-  const en = translatePortal(sv, englishOf(library, OVERRIDES_IN_ENGLISH));
-  for (const [locale, portal] of Object.entries({ sv, en })) {
-    await q("insert into portal.published (locale, portal) values ($1, $2::text::jsonb) on conflict (locale) do update set portal = excluded.portal, published_at = now()", [locale, json(portal)]);
+  const open = buildPortal(library, ENTRANCE);
+  const held = buildPortal(library, ENTRANCE, heldHomes(library)).homes;
+  const english = englishOf(library, OVERRIDES_IN_ENGLISH);
+  const homes = [...open.homes, ...held];
+  const isOpen = new Set(open.homes.map((h) => h.id));
+  const both = { sv: { ...open, homes }, en: translatePortal({ ...open, homes }, english) };
+  for (const [locale, portal] of Object.entries(both)) {
+    const short = shortPortal({ ...portal, homes: portal.homes.filter((h) => isOpen.has(h.id)) });
+    await q("insert into portal.published (locale, portal) values ($1, $2::text::jsonb) on conflict (locale) do update set portal = excluded.portal, published_at = now()", [locale, json(short)]);
+    for (const [place, home] of portal.homes.entries())
+      await q(
+        `insert into portal.published_homes (locale, listing_id, place, open, home) values ($1, $2, $3::int, $4::boolean, $5::text::jsonb)
+         on conflict (locale, listing_id) do update set place = excluded.place, open = excluded.open, home = excluded.home`,
+        [locale, home.id, place, isOpen.has(home.id), json({ ...home, documents: [] })],
+      );
   }
+  const documents = homes.flatMap((h) => h.documents.map((document, place) => ({ document, place, home: h.id })));
+  for (const { document, place, home } of documents)
+    await q(
+      `insert into portal.document_access (document_id, listing_id, level, place, open, document) values ($1, $2, $3, $4::int, $5::boolean, $6::text::jsonb)
+       on conflict (document_id) do update set listing_id = excluded.listing_id, level = excluded.level, place = excluded.place, open = excluded.open, document = excluded.document`,
+      [document.id, home, document.access, place, isOpen.has(home), json(document)],
+    );
+  // What is no longer among the pages is shut, not removed.
+  const ids = (list: string[]) => json(list);
+  await q("update portal.published_homes set open = false where open and not ($1::text::jsonb ? listing_id)", [ids(homes.map((h) => h.id))]);
+  await q("update portal.document_access set level = 'none' where level <> 'none' and not ($1::text::jsonb ? document_id)", [ids(documents.map((d) => d.document.id))]);
 }
 
+/** What a visitor may read. */
 export async function readPortal(q: Query, locale: string): Promise<Portal> {
   const [row] = await q<{ portal: Portal }>("select portal from portal.published where locale = $1", [locale]);
   return row?.portal ?? { homes: [] };
+}
+
+/** The same pages for someone signed in: whole where their key fits, short where it does not. */
+export async function readPortalAs(q: Query, locale: string): Promise<Portal> {
+  const short = await readPortal(q, locale);
+  const homes = await q<{ id: string; open: boolean; home: Home; documents: ListingDocument[]; until: string | null }>(
+    `select h.listing_id as id, h.open, h.home,
+       (select coalesce(jsonb_agg(d.document order by d.place), '[]') from portal.document_access d where d.listing_id = h.listing_id) as documents,
+       (select portal.iso(max(p.until_at)) from portal.previews p where p.listing_id = h.listing_id and p.stopped_at is null and now() between p.from_at and p.until_at) as until
+     from portal.published_homes h where h.locale = $1 and (h.open or not portal.is_staff()) order by h.place`,
+    [locale],
+  );
+  const whole = new Map(homes.map(({ id, home, documents, open, until }) => [id, { ...home, documents, ...(open ? {} : { early: until ?? "" }) }]));
+  const open = new Set(short.homes.map((h) => h.id));
+  return { ...short, homes: [...homes.filter((h) => !open.has(h.id)).map((h) => whole.get(h.id)!), ...short.homes.map((h) => whole.get(h.id) ?? h)] };
 }

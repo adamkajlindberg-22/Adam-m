@@ -18,8 +18,9 @@ export async function testDb(): Promise<Db & { pg: PGlite; reset(): Promise<void
       await pg.exec("drop schema portal cascade");
       await build();
     },
-    as: (role, work) =>
+    as: (role, work, person) =>
       pg.transaction(async (tx) => {
+        await tx.query("select set_config('portal.person_id', $1, true)", [person ?? ""]);
         await tx.exec(`set local role ${role}`);
         return work(async (text, values) => (await tx.query(text, values)).rows as never);
       }) as never,

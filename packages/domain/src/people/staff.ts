@@ -1,0 +1,282 @@
+import { ACCESS_LEVELS, CHECKS, STAFF_PARTS, type Application, type Circle, type ClientCard, type ClientRoom, type HomeLink, type Key, type Message, type MessageKind, type Notice, type Observation, type Person, type Preview, type Role, type Rules, type SellerConsent, type StaffPart, type Visit } from "./types";
+import { fail, id, InputError, isRecord, list, number, object, oneOf, text, when, type Reader } from "../library/read";
+import { newId } from "./code";
+import { isOwner, lastConsent, staffMay } from "./rights";
+
+/** How long a personal key waits to be used, and how long it still opens once it has been. */
+export const KEY_DAYS = 30;
+export const KEY_HOURS_AFTER_USE = 24;
+/** A removed client can be brought back this long. After that everything about them is gone. */
+export const UNDO_MINUTES = 10;
+
+type NewKey = Pick<Key, "id" | "hash">;
+type Contact = Pick<Person, "name" | "email" | "phone" | "language">;
+
+/** All that Adam and his assistant can do with people. The same function runs on the server and in the test link. */
+export type StaffCommand =
+  | { do: "invite"; id: string; contact: Contact; role: Exclude<Role, "owner">; home?: string; homes: string[]; parts?: StaffPart[]; greeting?: string; key: NewKey }
+  | { do: "key"; personId: string; key: NewKey; greeting?: string }
+  | { do: "person"; id: string; contact: Contact; roles: Role[]; homes: HomeLink[]; parts?: StaffPart[] }
+  | { do: "state"; id: string; state: Person["state"] }
+  | { do: "card"; card: ClientCard }
+  | { do: "room"; room: ClientRoom }
+  | { do: "viewing-key"; key: NewKey & { code: string }; listingId: string; viewingId?: string; until: string }
+  | { do: "guest"; visit: Visit; contact: Contact }
+  | { do: "check-in"; visitId: string; here: boolean }
+  | { do: "observe"; observation: Observation }
+  | { do: "follow-up"; visitId: string; text?: string }
+  | { do: "answer"; id: string; text: string }
+  | { do: "application"; id: string; handled: boolean }
+  | { do: "rules"; rules: Rules }
+  | { do: "consent"; consent: SellerConsent }
+  | { do: "preview"; preview: Omit<Preview, "consentId" | "stoppedAt"> }
+  | { do: "stop-preview"; id: string };
+
+export const NO_NOTICES: Person["notices"] = { room: [], answer: [], viewing: [], preview: [] };
+const DAY = 86_400_000;
+const later = (now: string, ms: number) => new Date(Date.parse(now) + ms).toISOString();
+
+const put = <T extends { id: string }>(all: T[], one: T): T[] => (all.some((x) => x.id === one.id) ? all.map((x) => (x.id === one.id ? one : x)) : [...all, one]);
+const find = <T extends { id: string }>(all: T[], wanted: string, path: string): T => all.find((x) => x.id === wanted) ?? fail(path);
+
+export function newPerson(personId: string, contact: Contact, role: Exclude<Role, "owner">, now: string): Person {
+  // Whoever left an e-mail address or a number asked to be reached there about the homes. Marketing is something else.
+  const by = contact.email ? (["email"] as const) : contact.phone ? (["sms"] as const) : [];
+  return { id: personId, ...contact, state: "active", roles: [role], homes: [], notices: { room: [...by], answer: [...by], viewing: [...by], preview: role === "member" ? [...by] : [] }, createdAt: now };
+}
+
+/** Leaves a message in the way the client has chosen. No choice, no message. */
+export function tell(circle: Circle, personId: string, kind: MessageKind, now: string, more: Pick<Message, "listingId" | "text"> = {}): Circle {
+  const p = circle.people.find((x) => x.id === personId);
+  if (p?.state !== "active") return circle;
+  const notice: Notice | undefined = kind === "signin" || kind === "followup" ? undefined : kind;
+  const wanted = notice ? p.notices[notice] : p.email ? (["email"] as const) : (["sms"] as const);
+  const messages = wanted.flatMap((channel): Message[] => {
+    const to = channel === "email" ? p.email : p.phone;
+    return to ? [{ id: newId(), personId, kind, channel, to, at: now, ...more }] : [];
+  });
+  return messages.length ? { ...circle, messages: [...circle.messages, ...messages] } : circle;
+}
+
+const spend = (keys: Key[], personId: string, now: string) => keys.map((k) => (k.personId === personId && k.kind !== "viewing" && !k.revokedAt && k.expiresAt > now ? { ...k, revokedAt: now } : k));
+
+export function applyStaff(circle: Circle, command: StaffCommand, by: string, now: string): Circle {
+  const me = circle.people.find((p) => p.id === by);
+  const may = (part: StaffPart) => staffMay(me, part) || fail("staff");
+  const mayAll = () => isOwner(me) || fail("owner");
+  /** Only Adam decides over those who work in the Studio, and nobody over Adam. */
+  const mayTouch = (p: Person | undefined, roles: Role[] = []) => {
+    if (p?.roles.includes("owner") || roles.includes("owner")) fail("owner");
+    if (p?.roles.includes("assistant") || roles.includes("assistant")) mayAll();
+  };
+
+  switch (command.do) {
+    case "invite": {
+      may("clients");
+      mayTouch(undefined, [command.role]);
+      if (circle.people.some((p) => p.id === command.id)) fail("id");
+      const { role, home } = command;
+      if (role === "seller" && !home) fail("home");
+      const person: Person = {
+        ...newPerson(command.id, command.contact, role, now),
+        homes: home && role !== "assistant" ? [{ id: home, as: role === "seller" ? "seller" : "viewing" }] : [],
+        ...(role === "assistant" ? { parts: command.parts ?? [] } : {}),
+      };
+      const room: ClientRoom = { id: person.id, homes: command.homes.map((h) => ({ id: h, addedAt: now })) };
+      return applyStaff({ ...circle, people: [...circle.people, person], rooms: command.homes.length ? [...circle.rooms, room] : circle.rooms }, { do: "key", personId: person.id, key: command.key, greeting: command.greeting }, by, now);
+    }
+    case "key": {
+      may("clients");
+      const p = find(circle.people, command.personId, "personId");
+      mayTouch(p);
+      const key: Key = { ...command.key, kind: "personal", personId: p.id, ...(command.greeting ? { greeting: command.greeting } : {}), createdAt: now, expiresAt: later(now, KEY_DAYS * DAY) };
+      return { ...circle, keys: [...spend(circle.keys, p.id, now), key] };
+    }
+    case "person": {
+      may("clients");
+      const p = find(circle.people, command.id, "id");
+      mayTouch(p, command.roles);
+      const { email: _e, phone: _p, parts: _a, ...rest } = p;
+      const next: Person = { ...rest, ...command.contact, roles: command.roles, homes: command.homes, ...(command.roles.includes("assistant") ? { parts: command.parts ?? [] } : {}) };
+      return { ...circle, people: put(circle.people, next) };
+    }
+    case "state": {
+      may("clients");
+      const p = find(circle.people, command.id, "id");
+      mayTouch(p);
+      // An assistant can pause a client but never remove one.
+      if (command.state === "leaving" || p.state === "leaving") mayAll();
+      const { leavingAt: _l, ...rest } = p;
+      return { ...circle, people: put(circle.people, { ...rest, state: command.state, ...(command.state === "leaving" ? { leavingAt: now } : {}) }) };
+    }
+    case "card":
+      may("clients");
+      find(circle.people, command.card.id, "card.id");
+      return { ...circle, cards: put(circle.cards, command.card) };
+    case "room": {
+      may("clients");
+      const { room } = command;
+      find(circle.people, room.id, "room.id");
+      const before = circle.rooms.find((r) => r.id === room.id);
+      const news = room.homes.filter((h) => !before?.homes.some((b) => b.id === h.id));
+      const next = { ...circle, rooms: put(circle.rooms, { ...room, homes: room.homes.map((h) => ({ ...h, addedAt: before?.homes.find((b) => b.id === h.id)?.addedAt ?? now })) }) };
+      return news.length ? tell(next, room.id, "room", now, { listingId: news[0]!.id }) : next;
+    }
+    case "viewing-key": {
+      may("viewings");
+      const { key, listingId, viewingId, until } = command;
+      if (until <= now) fail("until");
+      const old = circle.keys.map((k) => (k.kind === "viewing" && k.listingId === listingId && !k.revokedAt && k.expiresAt > now ? { ...k, revokedAt: now } : k));
+      return { ...circle, keys: [...old, { ...key, kind: "viewing", listingId, ...(viewingId ? { viewingId } : {}), createdAt: now, expiresAt: until }] };
+    }
+    case "guest": {
+      may("viewings");
+      const { visit, contact } = command;
+      if (circle.people.some((p) => p.id === visit.personId)) fail("visit.personId");
+      const person: Person = { ...newPerson(visit.personId, contact, "viewing", now), homes: [{ id: visit.listingId, as: "viewing" }] };
+      return { ...circle, people: [...circle.people, person], visits: [...circle.visits, { ...visit, createdAt: now, checkedInAt: now }] };
+    }
+    case "check-in": {
+      may("viewings");
+      const { checkedInAt: _c, ...visit } = find(circle.visits, command.visitId, "visitId");
+      return { ...circle, visits: put(circle.visits, command.here ? { ...visit, checkedInAt: now } : visit) };
+    }
+    case "observe":
+      may("viewings");
+      find(circle.visits, command.observation.id, "observation.id");
+      return { ...circle, observations: put(circle.observations, command.observation) };
+    case "follow-up": {
+      may("viewings");
+      const visit = find(circle.visits, command.visitId, "visitId");
+      const old = circle.observations.find((o) => o.id === visit.id) ?? { id: visit.id };
+      const next = { ...circle, observations: put(circle.observations, { ...old, followedUpAt: now }) };
+      return command.text ? tell(next, visit.personId, "followup", now, { listingId: visit.listingId, text: command.text }) : next;
+    }
+    case "answer": {
+      may("clients");
+      const q = find(circle.questions, command.id, "id");
+      return tell({ ...circle, questions: put(circle.questions, { ...q, answer: command.text, answeredAt: now }) }, q.personId, "answer", now, q.listingId ? { listingId: q.listingId } : {});
+    }
+    case "application": {
+      may("clients");
+      const { handledAt: _h, ...a } = find(circle.applications, command.id, "id");
+      return { ...circle, applications: put<Application>(circle.applications, command.handled ? { ...a, handledAt: now } : a) };
+    }
+    case "rules":
+      mayAll();
+      return { ...circle, rules: command.rules };
+    case "consent":
+      mayAll();
+      return { ...circle, consents: [...circle.consents, { ...command.consent, how: "paper" }] };
+    case "preview": {
+      mayAll();
+      const { preview } = command;
+      const { rules } = circle;
+      if (!rules.preview) fail("rules.preview");
+      if (preview.until <= preview.from || preview.until <= now || Date.parse(preview.until) - Date.parse(preview.from) > rules.preview!.days * DAY) fail("preview.until");
+      const consent = lastConsent(circle, preview.listingId);
+      if (consent?.says !== "yes") return fail("consent");
+      const stopped = circle.previews.map((p) => (p.listingId === preview.listingId && !p.stoppedAt && p.until > now ? { ...p, stoppedAt: now } : p));
+      const next = { ...circle, previews: [...stopped, { ...preview, consentId: consent.id }] };
+      return next.people
+        .filter((p) => p.roles.includes("member") && (!preview.chosen.length || preview.chosen.includes(p.id)))
+        .reduce((c, p) => tell(c, p.id, "preview", now, { listingId: preview.listingId }), next);
+    }
+    case "stop-preview":
+      mayAll();
+      return { ...circle, previews: put(circle.previews, { ...find(circle.previews, command.id, "id"), stoppedAt: now }) };
+  }
+}
+
+/** Takes away everything about one person. A seller's written answers stay, because the law asks Adam to be able to show them. */
+export function forget(circle: Circle, personId: string): Circle {
+  const visits = new Set(circle.visits.filter((v) => v.personId === personId).map((v) => v.id));
+  const not = <T extends { personId?: string }>(all: T[]) => all.filter((x) => x.personId !== personId);
+  return {
+    ...circle,
+    people: circle.people.filter((p) => p.id !== personId),
+    cards: circle.cards.filter((c) => c.id !== personId),
+    rooms: circle.rooms.filter((r) => r.id !== personId),
+    keys: not(circle.keys),
+    visits: not(circle.visits),
+    diaries: not(circle.diaries),
+    feedback: not(circle.feedback),
+    observations: circle.observations.filter((o) => !visits.has(o.id)),
+    questions: not(circle.questions),
+    messages: not(circle.messages),
+    consents: circle.consents.map(({ personId: who, ...c }) => (who && who !== personId ? { ...c, personId: who } : c)),
+    previews: circle.previews.map((p) => ({ ...p, chosen: p.chosen.filter((c) => c !== personId) })),
+  };
+}
+
+const MONTH = 30.44 * DAY;
+/** Who is due to be forgotten: those Adam removed a while ago, and those past the time he and Mäklarringen have decided. */
+export function dueToGo(circle: Circle, now: string): { people: string[]; applications: string[] } {
+  const { keep = {} } = circle.rules;
+  const old = (at: string, months?: number) => months !== undefined && Date.parse(now) - Date.parse(at) > months * MONTH;
+  return {
+    people: circle.people
+      .filter((p) => !p.roles.some((r) => r === "owner" || r === "assistant"))
+      .filter((p) => (p.state === "leaving" && Date.parse(now) - Date.parse(p.leavingAt ?? now) >= UNDO_MINUTES * 60_000) || old(p.seenAt ?? p.createdAt, p.roles.every((r) => r === "viewing") ? keep.viewing : keep.client))
+      .map((p) => p.id),
+    applications: circle.applications.filter((a) => old(a.at, keep.application)).map((a) => a.id),
+  };
+}
+export function clearDue(circle: Circle, now: string): Circle {
+  const due = dueToGo(circle, now);
+  if (!due.people.length && !due.applications.length) return circle;
+  return due.people.reduce(forget, { ...circle, applications: circle.applications.filter((a) => !due.applications.includes(a.id)) });
+}
+
+/* ---- Reading a command from the network ---- */
+
+const label = text(300);
+const words = text(4000);
+const filled =
+  (max: number): Reader<string> =>
+  (v, p) => {
+    const t = text(max)(v, p).trim();
+    return t || fail(p);
+  };
+const hash: Reader<string> = (v, p) => (typeof v === "string" && /^[0-9a-f]{64}$/.test(v) ? v : fail(p));
+const newKey = object({ id, hash }, ["id", "hash"]);
+export const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+export const phoneOf = (t: string) => t.replace(/[\s()-]/g, "");
+export const isPhone = (t: string) => /^\+?\d{7,15}$/.test(phoneOf(t));
+export const readEmail: Reader<string> = (v, p) => (typeof v === "string" && v.length <= 200 && EMAIL.test(v.trim()) ? v.trim().toLowerCase() : fail(p));
+export const readPhone: Reader<string> = (v, p) => (typeof v === "string" && isPhone(v) ? v.trim() : fail(p));
+const contact = object({ name: filled(120), email: readEmail, phone: readPhone, language: oneOf("sv", "en") }, ["name", "language"]);
+const role = oneOf("viewing", "member", "seller", "assistant");
+const parts = list(oneOf(...STAFF_PARTS), 3);
+const homes = list(object({ id, as: oneOf("viewing", "seller", "buyer") }, ["id", "as"]), 60);
+export const readFile: Reader<string> = (v, p) => (typeof v === "string" && /^[\w-]{1,80}$/.test(v) ? v : fail(p));
+const interest = oneOf("yes", "maybe", "no");
+const months = number(1, 120);
+
+const COMMANDS: { [K in StaffCommand["do"]]: Reader<unknown> } = {
+  invite: object({ do: label, id, contact, role, home: id, homes: list(id, 40), parts, greeting: words, key: newKey }, ["id", "contact", "role", "homes", "key"]),
+  key: object({ do: label, personId: id, key: newKey, greeting: words }, ["personId", "key"]),
+  person: object({ do: label, id, contact, roles: list(role, 4), homes, parts }, ["id", "contact", "roles", "homes"]),
+  state: object({ do: label, id, state: oneOf("active", "paused", "leaving") }, ["id", "state"]),
+  card: object({ do: label, card: object({ id, wishes: words, note: words, next: object({ what: filled(300), on: when }, ["what"]) }, ["id"]) }, ["card"]),
+  room: object({ do: label, room: object({ id, greeting: words, homes: list(object({ id, comment: words, voice: object({ file: readFile, seconds: number(0, 600) }, ["file", "seconds"]), addedAt: when }, ["id"]), 40) }, ["id", "homes"]) }, ["room"]),
+  "viewing-key": object({ do: label, key: object({ id, hash, code: filled(40) }, ["id", "hash", "code"]), listingId: id, viewingId: label, until: when }, ["key", "listingId", "until"]),
+  guest: object({ do: label, visit: object({ id, personId: id, listingId: id, viewingId: label, start: when, createdAt: when }, ["id", "personId", "listingId"]), contact }, ["visit", "contact"]),
+  "check-in": object({ do: label, visitId: id, here: (v, p) => (typeof v === "boolean" ? v : fail(p)) }, ["visitId", "here"]),
+  observe: object({ do: label, observation: object({ id, note: words, interest, followedUpAt: when }, ["id"]) }, ["observation"]),
+  "follow-up": object({ do: label, visitId: id, text: words }, ["visitId"]),
+  answer: object({ do: label, id, text: filled(4000) }, ["id", "text"]),
+  application: object({ do: label, id, handled: (v, p) => (typeof v === "boolean" ? v : fail(p)) }, ["id", "handled"]),
+  rules: object({ do: label, rules: object({ approvedAt: when, preview: object({ days: number(1, 60) }, ["days"]), keep: object({ viewing: months, client: months, application: months }, []) }, []) }, ["rules"]),
+  consent: object({ do: label, consent: object({ id, listingId: id, name: filled(120), says: oneOf("yes", "no"), how: label, text: words, version: label, at: when }, ["id", "listingId", "name", "says", "text", "version", "at"]) }, ["consent"]),
+  preview: object({ do: label, preview: object({ id, listingId: id, from: when, until: when, chosen: list(id, 200) }, ["id", "listingId", "from", "until", "chosen"]) }, ["preview"]),
+  "stop-preview": object({ do: label, id }, ["id"]),
+};
+export function readStaffCommand(body: unknown): StaffCommand {
+  const input = isRecord(body) ? body : fail("body");
+  const read = typeof input.do === "string" && Object.hasOwn(COMMANDS, input.do) ? COMMANDS[input.do as StaffCommand["do"]] : undefined;
+  if (!read) throw new InputError("do");
+  return read(input, "command") as StaffCommand;
+}
+export const readChecks = list(oneOf(...CHECKS), CHECKS.length);
+export { ACCESS_LEVELS };

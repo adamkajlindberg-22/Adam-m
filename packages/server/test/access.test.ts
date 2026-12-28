@@ -22,19 +22,32 @@ beforeAll(async () => {
 });
 afterAll(() => db.close());
 
-const run = (role: Role, text: string) => db.as(role, (q) => q(text));
+/** The Studio is always someone. Here that is Adam. */
+const run = (role: Role, text: string) => db.as(role, (q) => q(text), role === "portal_studio" ? "adam" : undefined);
 const refused = (role: Role, text: string) => expect(run(role, text), `${role}: ${text}`).rejects.toThrow(/permission denied|row-level security/);
 const touchesNothing = async (role: Role, text: string) => expect(await run(role, `${text} returning 1`), `${role}: ${text}`).toEqual([]);
+
+const inner = ["stores", "listings", "listing_overrides", "profile", "media", "documents", "translations", "sync_runs", "audit_log"];
+/** The tables of stage 3. `people.test.ts` tries to get at every one of them from the wrong side. */
+const PEOPLE_TABLES = ["applications", "attempts", "attendances", "challenges", "client_cards", "diaries", "document_access", "feedback", "invitations", "memberships", "messages", "observations", "passkeys", "person_files", "previews", "published_homes", "questions", "roles", "room_homes", "rooms", "second_factors", "seller_consents", "sessions", "settings", "users"];
 
 describe("the database", () => {
   it("has row level security on every table, and none that this test has missed", async () => {
     const { rows } = await db.pg.query<{ relname: string; relrowsecurity: boolean }>("select relname, relrowsecurity from pg_class where relnamespace = 'portal'::regnamespace and relkind = 'r' order by 1");
     expect(rows.filter((r) => !r.relrowsecurity)).toEqual([]);
-    expect(rows.map((r) => r.relname)).toEqual(["audit_log", "documents", "listing_overrides", "listings", "media", "profile", "published", "stores", "sync_runs", "translations"]);
+    expect(rows.map((r) => r.relname)).toEqual([...inner, ...PEOPLE_TABLES, "published"].sort());
   });
 
-  const inner = ["stores", "listings", "listing_overrides", "profile", "media", "documents", "translations", "sync_runs", "audit_log"];
   it.each(inner)("lets no visitor read %s", (table) => refused("anon", `select * from portal.${table}`));
+  it.each(["portal_importer", "anon"] as const)("lets %s reach nothing about people", async (role) => {
+    for (const table of PEOPLE_TABLES.filter((t) => t !== "published_homes" && t !== "document_access")) await refused(role, `select * from portal.${table}`);
+    await refused("anon", "select * from portal.published_homes");
+  });
+  it("gives the Studio's role nothing at all without a person", async () => {
+    const alone = (text: string) => db.as("portal_studio", (q) => q(text));
+    for (const table of ["listings", "listing_overrides", "profile", "audit_log", "users", "messages", "settings"]) expect(await alone(`select * from portal.${table}`), table).toEqual([]);
+    expect(await alone("update portal.listing_overrides set edit = edit returning 1")).toEqual([]);
+  });
   it("lets a visitor read the finished pages and change nothing", async () => {
     expect(await run("anon", "select locale from portal.published")).toEqual([{ locale: "sv" }]);
     await refused("anon", "update portal.published set portal = '{}'");

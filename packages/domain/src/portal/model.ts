@@ -1,4 +1,5 @@
 import type { Agent } from "../listings/source";
+import type { Locked } from "../people/rights";
 import type { ListingDocument, PresentedListing, RoomScene } from "../listings/types";
 
 export interface Picture {
@@ -26,6 +27,10 @@ export interface Home extends Omit<PresentedListing, "media" | "rooms" | "walk" 
   surroundings: Picture[];
   plan?: Picture;
   documents: ListingDocument[];
+  /** Set on the short version, with how much more there is behind the door. */
+  locked?: Locked;
+  /** Set on a home that is not out for everyone, with when the preview ends. Empty for those who see it anyway. */
+  early?: string;
 }
 
 export interface HomeSummary
@@ -34,6 +39,8 @@ export interface HomeSummary
     "id" | "slug" | "status" | "headline" | "address" | "area" | "city" | "municipality" | "position" | "price" | "monthlyFee" | "livingArea" | "roomCount" | "floor" | "floors" | "builtYear" | "energyClass" | "hero" | "heroFocus" | "mandatoryExtras" | "balcony" | "patio" | "elevator" | "netDebt" | "operatingCost"
   > {
   gallery: Picture[];
+  locked?: Locked;
+  early?: string;
 }
 
 export interface Shot {

@@ -10,7 +10,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { buildPortal, englishOf, tasksOf, untranslated, type ListingOverride } from "@ljuset/domain";
 import { ENTRANCE, LISTING_OVERRIDES, OVERRIDES_IN_ENGLISH } from "@ljuset/domain/overrides";
-import { ADAM, connect, DATA_DIR, diskFiles, maklarringenSource, openLibrary, syncOnce, type Query } from "./index";
+import { ADAM, ADAM_ID, connect, DATA_DIR, diskFiles, maklarringenSource, openLibrary, syncOnce, type Query } from "./index";
 import { lock, publish, loadLibrary } from "./library";
 import { migrate } from "./migrate";
 
@@ -42,7 +42,7 @@ try {
       console.log((await migrate(url)).join("\n") || "nothing new");
       break;
     case "seed":
-      console.log(await db.as("portal_studio", (q) => seed(q, resolve(process.env.INIT_CWD ?? ".", argument ?? "packages/domain/src/fixtures/private"))));
+      console.log(await db.as("portal_studio", (q) => seed(q, resolve(process.env.INIT_CWD ?? ".", argument ?? "packages/domain/src/fixtures/private")), ADAM_ID));
       break;
     case "sync": {
       const result = await syncOnce({ db, files: diskFiles(DATA_DIR), source: maklarringenSource(), agentId: ADAM.id, startedBy: "hand" });

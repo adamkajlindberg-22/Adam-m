@@ -1,5 +1,6 @@
 import { FACT_KEYS, FACTS, factSpec, withFacts, type FactKey, type FactValues } from "../listings/facts";
 import type { Listing, ListingOverride, MediaItem } from "../listings/types";
+import { fail, flag, id, InputError, isRecord, list, map, number, object, oneOf, text, when, type Reader } from "./read";
 import { freeSlug, OWN, prune, type Library, type ProfileEdit, type StoredDocument, type StoredPicture } from "./library";
 
 /**
@@ -14,9 +15,6 @@ export type StudioCommand =
   | { do: "picture"; id: string; picture: StoredPicture }
   | { do: "document"; id: string; document: StoredDocument };
 
-export class InputError extends Error {
-  override name = "InputError";
-}
 
 const slugOf = (text: string) =>
   text
@@ -65,49 +63,6 @@ const putEdit = (library: Library, edit: ListingOverride): Library => {
   return { ...library, edits: [...library.edits.filter((e) => e.id !== clean.id), clean] };
 };
 
-/* ---- What comes in over the network is read field by field. Anything unknown stops the whole command. ---- */
-
-type Reader<T> = (value: unknown, path: string) => T;
-const fail = (path: string): never => {
-  throw new InputError(path);
-};
-const text =
-  (max: number): Reader<string> =>
-  (v, p) =>
-    typeof v === "string" && v.length <= max ? v : fail(p);
-const number =
-  (min: number, max: number): Reader<number> =>
-  (v, p) =>
-    typeof v === "number" && v >= min && v <= max ? v : fail(p);
-const flag: Reader<boolean> = (v, p) => (typeof v === "boolean" ? v : fail(p));
-const oneOf =
-  <const T extends string>(...all: T[]): Reader<T> =>
-  (v, p) =>
-    all.includes(v as T) ? (v as T) : fail(p);
-const list =
-  <T>(of: Reader<T>, max = 200): Reader<T[]> =>
-  (v, p) =>
-    Array.isArray(v) && v.length <= max ? v.map((x, i) => of(x, `${p}.${i}`)) : fail(p);
-const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
-const map =
-  <T>(of: Reader<T>, max = 500): Reader<Record<string, T>> =>
-  (v, p) =>
-    isRecord(v) && Object.keys(v).length <= max ? Object.fromEntries(Object.entries(v).map(([k, x]) => [text(4000)(k, p), of(x, `${p}.${k}`)])) : fail(p);
-type Shape = Record<string, Reader<unknown>>;
-type Read<S extends Shape> = { [K in keyof S]?: ReturnType<S[K]> };
-/** `need` names the fields that must be there. */
-const object =
-  <S extends Shape, N extends keyof S & string>(shape: S, need: N[]): Reader<Read<S> & { [K in N]: ReturnType<S[K]> }> =>
-  (v, p) => {
-    if (!isRecord(v)) return fail(p);
-    for (const key of need) if (v[key] === undefined) fail(`${p}.${key}`);
-    return Object.fromEntries(
-      Object.entries(v).flatMap(([k, x]) => (x === undefined ? [] : [[k, (Object.hasOwn(shape, k) ? shape[k]! : fail(`${p}.${k}`))(x, `${p}.${k}`)]])),
-    ) as Read<S> & { [K in N]: ReturnType<S[K]> };
-  };
-
-const id: Reader<string> = (v, p) => (typeof v === "string" && /^[\w-]{1,80}$/.test(v) ? v : fail(p));
-const when: Reader<string> = (v, p) => (typeof v === "string" && v.length <= 40 && !Number.isNaN(Date.parse(v)) ? v : fail(p));
 const words = text(20_000);
 const label = text(300);
 const percent = number(0, 100);
@@ -139,7 +94,7 @@ const factValues =
 
 const mediaItem: Reader<MediaItem> = object({ id, sourceUrl: text(0), order: number(0, 1e4), kind: oneOf("photo", "floorplan"), caption: label }, ["id", "sourceUrl", "order", "kind"]);
 const readDocument = object(
-  { id, name: label, kind: oneOf("description", "annual-report", "statutes", "economic-plan", "energy", "inspection", "other"), url: text(0), access: oneOf("public"), changedAt: when },
+  { id, name: label, kind: oneOf("description", "annual-report", "statutes", "economic-plan", "energy", "inspection", "other"), url: text(0), access: oneOf("public", "viewing-guest", "member", "buyer"), changedAt: when },
   ["id", "name", "kind", "url", "access"],
 );
 const readEdit = object(
@@ -157,6 +112,7 @@ const readEdit = object(
     base: factValues(false, true),
     pictures: list(mediaItem),
     documents: list(readDocument, 40),
+    access: map(oneOf("public", "viewing-guest", "member", "buyer"), 100),
     viewings: list(object({ id, start: when, end: when, note: label, bookable: flag }, ["id", "bookable"]), 40),
     position: object({ lat: number(-90, 90), lng: number(-180, 180) }, ["lat", "lng"]),
     english: map(words),
