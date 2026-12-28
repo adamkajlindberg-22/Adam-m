@@ -99,6 +99,11 @@ export const en: Dictionary = {
       open: (alt) => `Enlarge: ${alt}`,
       more: (n) => `Show ${n} more pictures`,
       altered: "Digitally altered picture",
+      alteredByAi: "Picture altered with AI",
+      compare: "Compare with the original",
+      before: "Before",
+      after: "After",
+      slider: "How much of the original is shown",
       original: "Show the original",
     },
     money: {

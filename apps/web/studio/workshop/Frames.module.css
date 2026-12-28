@@ -1,0 +1,2 @@
+.screen { position: relative; overflow: clip; width: 100%; background: var(--raised); outline: 1px solid var(--line); }
+.screen iframe { position: absolute; left: 0; top: 0; border: 0; transform-origin: 0 0; background: var(--ground); }

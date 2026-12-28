@@ -3,3 +3,7 @@
 .label[data-place="left"], .label[data-place="above"] { left: 0; }
 /* Clear of the counter in the corner of a card. */
 .label[data-place="above"] { bottom: 2.75rem; }
+/* The picture has its own label in the lower right corner. Buttons and counters on a card stand beside the words. */
+.label[data-marked] { left: auto; right: 0; bottom: 0; }
+.label[data-place="above"][data-marked] { max-width: calc(100% - 5rem); }
+@media (hover: hover) { .label[data-place="above"][data-marked] { padding-inline-end: 6.75rem; } }

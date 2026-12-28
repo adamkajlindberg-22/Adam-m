@@ -1,7 +1,7 @@
 "use client";
 import { useId, useState } from "react";
 import Link from "next/link";
-import { applyCommand, factOf, FACT_GROUPS, FACT_KEYS, factSpec, OWN, readDraft, records, tasksOf, type Draft, type DraftErrors, type ListingOverride, type Visibility } from "@ljuset/domain";
+import { factOf, FACT_GROUPS, FACT_KEYS, factSpec, tasksOf, type ListingOverride, type Visibility } from "@ljuset/domain";
 import { useWords } from "@/lib/words";
 import { useStudio, useStudioWords } from "./context";
 import { Documents } from "./Documents";
@@ -10,6 +10,7 @@ import { MapSection } from "./MapSection";
 import { PreviewSection } from "./people/PreviewSection";
 import { Pictures } from "./Pictures";
 import { TaskItem } from "./Tasks";
+import { useDraft } from "./useDraft";
 import { Viewings } from "./Viewings";
 import css from "./Studio.module.css";
 
@@ -20,55 +21,23 @@ export interface SectionProps {
 
 /** Everything about one home, imported or Adam's own. Nothing is saved until he says so. */
 export function HomeEditor({ id: known, part }: { id?: string; part?: string }) {
-  const { library, drafts, send, busy, href } = useStudio();
+  const { library, busy, href } = useStudio();
   const { t, fact, format } = useStudioWords();
   const { routes } = useWords();
   const [fresh] = useState(() => `EGEN-${crypto.randomUUID()}`);
   const id = known ?? fresh;
-  const record = records(library).find((r) => r.stored.listing.id === id);
-  const own = !record || record.source === OWN;
-  const listing = record?.stored.listing;
-  const empty = (): Draft => ({ edit: record?.edit ?? { id }, text: {}, english: {} });
-  const [draft, setDraft] = useState<Draft>(() => drafts.get(id) ?? empty());
-  const [errors, setErrors] = useState<DraftErrors>({});
-  const [dirty, setDirty] = useState(drafts.has(id));
+  const { record, own, listing, draft, dirty, errors, change, onEdit, reset, save: keep } = useDraft(id);
   const tasks = tasksOf(library).filter((x) => x.id === id);
 
-  const change = (next: Draft) => {
-    drafts.set(id, next);
-    setDraft(next);
-    setDirty(true);
-    setErrors({});
-  };
-  const onEdit = (edit: ListingOverride) => change({ ...draft, edit });
-  const reset = () => {
-    drafts.delete(id);
-    setDraft(empty());
-    setDirty(false);
-    setErrors({});
-  };
   async function save() {
-    const { command, errors: found } = readDraft(library, id, listing, own, draft);
-    setErrors(found);
-    if (!command) {
+    const saved = await keep();
+    if (typeof saved === "object") {
       requestAnimationFrame(() => {
         const field = document.querySelector<HTMLElement>("main [aria-invalid=true]");
         field?.closest("details")?.setAttribute("open", "");
         field?.focus();
       });
-      return;
-    }
-    if (!(await send(command))) return;
-    drafts.delete(id);
-    setDirty(false);
-    setDraft({ edit: applyCommand(library, command, new Date().toISOString()).edits.find((e) => e.id === id)!, text: {}, english: {} });
-    if (!known) location.hash = href(`hem-${id}`);
-  }
-  // An answer to a question is saved at once, so what stands in the form must follow.
-  const [seen, setSeen] = useState(library);
-  if (seen !== library) {
-    setSeen(library);
-    if (!dirty) setDraft(empty());
+    } else if (saved && !known) location.hash = href(`hem-${id}`);
   }
 
   const mine = (group: string) => (own ? 0 : FACT_KEYS.filter((k) => factSpec(k).group === group && draft.edit.set?.[k] !== undefined).length);

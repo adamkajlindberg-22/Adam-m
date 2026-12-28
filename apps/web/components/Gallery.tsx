@@ -1,7 +1,8 @@
 "use client";
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Picture } from "@ljuset/domain";
-import { Altered } from "./Altered";
+import { Altered, useAlteredWords } from "./Altered";
+import { Compare } from "./Compare";
 import { Icon } from "./Icon";
 import { Photo } from "./Photo";
 import { useWords } from "@/lib/words";
@@ -17,7 +18,12 @@ export function Gallery({ pictures, children }: { pictures: Picture[]; children:
   const [at, setAt] = useState<number>();
   const [original, setOriginal] = useState(false);
   const picture = at === undefined ? undefined : pictures[at];
-  const shown = original && picture?.altered?.original ? picture.altered.original : picture;
+  const first = picture?.altered?.original;
+  // A slider only makes sense when both show the same thing. After a crop or a straightening the original is shown by itself.
+  const alike = !!first && Math.abs(first.width / first.height / (picture.width / picture.height) - 1) < 0.01;
+  const comparing = original && alike;
+  const shown = original && first && !alike ? first : picture;
+  const altered = useAlteredWords()(picture);
 
   const open = useCallback(
     (id: string) => {
@@ -40,6 +46,7 @@ export function Gallery({ pictures, children }: { pictures: Picture[]; children:
   useEffect(() => {
     if (at === undefined) return;
     const key = (e: KeyboardEvent) => {
+      if ((e.target as Element).matches("input")) return;
       if (e.key === "ArrowRight") go(1);
       if (e.key === "ArrowLeft") go(-1);
     };
@@ -56,24 +63,30 @@ export function Gallery({ pictures, children }: { pictures: Picture[]; children:
           <>
             <div
               className={css.stage}
-              onPointerDown={(e) => (from.current = e.clientX)}
+              onPointerDown={(e) => (from.current = comparing ? undefined : e.clientX)}
               onPointerUp={(e) => {
                 const moved = e.clientX - (from.current ?? e.clientX);
                 if (Math.abs(moved) > 48) go(moved < 0 ? 1 : -1);
               }}
             >
-              <Photo key={shown.id} picture={shown} sizes="100vw" priority />
+              {comparing ? (
+                <div className={css.both} style={{ "--ratio": picture.width / picture.height } as CSSProperties}>
+                  <Compare words={say.home.walk} before={<Photo picture={first} sizes="100vw" priority />} after={<Photo picture={picture} sizes="100vw" priority alt="" />} />
+                </div>
+              ) : (
+                <Photo key={shown.id} picture={shown} sizes="100vw" priority />
+              )}
             </div>
             <div className={css.bar}>
               <p aria-live="polite">
                 <span className={css.count}>{say.gallery.count(at! + 1, pictures.length)}</span> {shown.alt}
               </p>
-              {picture.altered && (
+              {altered && (
                 <p className={css.altered}>
-                  {say.home.walk.altered}: {picture.altered.what}
-                  {picture.altered.original && (
+                  {altered}
+                  {first && (
                     <button type="button" className="quiet" aria-pressed={original} onClick={() => setOriginal(!original)}>
-                      {say.home.walk.original}
+                      {alike ? say.home.walk.compare : say.home.walk.original}
                     </button>
                   )}
                 </p>

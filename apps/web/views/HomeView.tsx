@@ -9,6 +9,7 @@ import { Gallery, Zoomable } from "@/components/Gallery";
 import { Header } from "@/components/Header";
 import { LeadForm } from "@/components/LeadForm";
 import { Morph } from "@/components/Morph";
+import { OpeningLight } from "@/components/OpeningLight";
 import { Photo } from "@/components/Photo";
 import { PortalMap } from "@/components/PortalMap";
 import { SaveButton } from "@/components/SaveButton";
@@ -75,7 +76,8 @@ export function HomeView({ home: h, next, agent, syncedAt, now, rates }: Props) 
       <main id="innehall">
         <div className={css.hero}>
           <Header here={base.home(h.slug)} over />
-          <div className={css.picture}>
+          <OpeningLight light={h.direction?.light} />
+          <div className={css.picture} data-move={h.direction?.opening}>
             <Morph slug={h.slug}>
               <Photo picture={h.hero} sizes={fullScreen()} priority focus={h.heroFocus} />
             </Morph>

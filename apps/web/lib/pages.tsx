@@ -29,7 +29,7 @@ import { SignInView } from "@/client/SignInView";
 import { getPortal, getPortalForMe } from "./data";
 import { fontCss, PRELOAD_FONTS } from "./font-css";
 import { routesFor } from "./routes";
-import { lightScript } from "./light-script";
+import { lightScript, openingScript } from "./light-script";
 import { placeScript } from "./place-script";
 import { currentSession, hasAccounts, staffSession, studioExists } from "./session";
 import { database } from "./server";
@@ -158,7 +158,12 @@ export function pagesFor(locale: Locale) {
         const { agent, syncedAt, guide } = await getPortalForMe(locale);
         const circle = await mine();
         const page = <HomeView home={home} next={next && { slug: next.slug, address: next.address, hero: next.hero, heroFocus: next.heroFocus }} agent={agent} syncedAt={syncedAt} now={new Date().toISOString()} rates={guide?.rates} />;
-        return circle ? <Me initial={circle}>{page}</Me> : page;
+        return (
+          <>
+            {home.direction?.light && <script dangerouslySetInnerHTML={{ __html: openingScript(home.direction.light) }} />}
+            {circle ? <Me initial={circle}>{page}</Me> : page}
+          </>
+        );
       },
     },
     key: {

@@ -6,10 +6,12 @@ import {
 } from "@ljuset/domain";
 import { autoLight, autoShape, develop, labelText, lensOf, skyOf, type Pixels } from "@ljuset/darkroom";
 import { workshopTexts } from "@ljuset/i18n/workshop";
+import { Compare } from "@/components/Compare";
 import { useStudio, useStudioWords } from "../context";
 import { Thumb } from "../Thumb";
 import studio from "../Studio.module.css";
-import { boxAround, boxAt, Boxes, Compare, Corners, cornersOf, Crop, Dots, Words } from "./areas";
+import { Choice, Slider } from "./controls";
+import { boxAround, boxAt, Boxes, Corners, cornersOf, Crop, Dots, Words } from "./areas";
 import { lettersReady, put, quickly, readPixels, small, useNegative } from "./pixels";
 import css from "./Darkroom.module.css";
 
@@ -321,18 +323,6 @@ interface Choosing extends ToolProps {
   setChosen(id?: string): void;
 }
 
-export function Slider({ name, value, min = -100, max = 100, step = 1, unit = "", onChange }: { name: string; value: number; min?: number; max?: number; step?: number; unit?: string; onChange(v: number): void }) {
-  const { format, t } = useStudioWords();
-  const id = useId();
-  return (
-    <div className={css.slider}>
-      <label htmlFor={id}>{name}</label>
-      <output htmlFor={id}>{value ? `${value > 0 && min < 0 ? "+" : ""}${format.decimal(value)}${unit}` : `0${unit}`}</output>
-      <input id={id} type="range" min={min} max={max} step={step} value={value} data-middle={min < 0 || undefined} style={{ "--part": (value - min) / (max - min) } as React.CSSProperties} onChange={(e) => onChange(Number(e.target.value))} onDoubleClick={() => min < 0 && onChange(0)} title={t.undo} />
-    </div>
-  );
-}
-
 function LightTool({ recipe, set, original, say }: ToolProps & { original?: Pixels; say(s: string): void }) {
   const { w } = useW();
   const light = recipe.light ?? {};
@@ -468,19 +458,6 @@ function Measures({ box, onChange, onRemove }: { box: Box; onChange(b: Box): voi
         {w.area.remove}
       </button>
     </>
-  );
-}
-
-function Choice<T extends string>({ name, options, value, onChange, disabled }: { name: string; options: (readonly [T, string])[]; value?: T; onChange(v: T): void; disabled?: boolean }) {
-  return (
-    <fieldset className={css.swatches} disabled={disabled}>
-      <legend className="sr">{name}</legend>
-      {options.map(([v, say]) => (
-        <button key={v} type="button" aria-pressed={v === value} onClick={() => onChange(v)}>
-          {say}
-        </button>
-      ))}
-    </fieldset>
   );
 }
 

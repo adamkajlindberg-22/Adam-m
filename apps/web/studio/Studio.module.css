@@ -152,6 +152,7 @@
 .found { display: grid; gap: 1rem; justify-items: start; }
 .found ul { width: 100%; }
 .bar { position: sticky; bottom: calc(var(--tabs) + env(safe-area-inset-bottom)); z-index: 10; display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem; margin-inline: calc(var(--side) * -1); padding: 0.75rem var(--side); background: var(--raised); border-block: 1px solid var(--line); }
+.wide.wide { width: calc(100% + 2 * var(--side)); max-width: none; }
 .bar p { flex: 1 1 14rem; font-size: 0.9375rem; }
 .bar :global(.action) { min-height: 2.75rem; padding-block: 0.5rem; }
 
@@ -260,8 +261,11 @@
   .picture { grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); }
   .picture > .thumb { max-height: 92dvh; height: 100%; }
   .bar { margin-inline: 0; }
+  .wide.wide { width: 100%; }
 }
 @media (max-width: 30rem) {
+  .wide.wide > p:not([role]) { display: none; }
+  .wide.wide > :global(.action) { flex: 1; }
   .one { grid-template-columns: minmax(0, 1fr); justify-items: start; }
   .portal { font-size: 0.9375rem; }
 }

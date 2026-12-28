@@ -98,7 +98,12 @@ export const sv = {
       open: (alt: string) => `Förstora: ${alt}`,
       more: (n: number) => `Visa ${n} bilder till`,
       altered: "Digitalt ändrad bild",
+      alteredByAi: "Bild ändrad med AI",
       original: "Visa originalet",
+      compare: "Jämför med originalet",
+      before: "Före",
+      after: "Efter",
+      slider: "Hur mycket av originalet som syns",
     },
     money: {
       title: "Vad det kostar att bo här",

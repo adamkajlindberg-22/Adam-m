@@ -19,6 +19,8 @@ export interface LightState {
 
 const FIXED = { light: "day", dark: "night" } as const;
 const listeners = new Set<() => void>();
+/** The light that Adam has chosen for the home that is open. It gives way to the visitor's own choice. */
+let opening: LightPhase | undefined;
 let state: LightState | undefined;
 let timer: ReturnType<typeof setInterval> | undefined;
 
@@ -38,7 +40,7 @@ function read(appearance: Appearance, chosenMinutes?: number): LightState {
   const minutes = chosenMinutes ?? p.hour * 60 + p.minute;
   const chosen = chosenMinutes !== undefined;
   const sun = lightPhase(chosen ? new Date(day + minutes * 60_000) : now);
-  return { minutes, chosen, sun, phase: chosen || appearance === "auto" ? sun : FIXED[appearance], appearance, day };
+  return { minutes, chosen, sun, phase: chosen ? sun : appearance === "auto" ? (opening ?? sun) : FIXED[appearance], appearance, day };
 }
 const current = () => (state ??= read(stored()));
 
@@ -50,6 +52,10 @@ function set(next: LightState) {
 }
 
 export const holdSun = (minutes: number) => set(read(current().appearance, minutes));
+export function openIn(light: LightPhase | undefined) {
+  opening = light;
+  if (!state?.chosen) releaseSun();
+}
 export const releaseSun = () => set(read(current().appearance));
 export const isDark = (s: LightState) => themes[s.phase].scheme === "dark";
 

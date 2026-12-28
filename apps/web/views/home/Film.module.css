@@ -8,10 +8,8 @@
 .stage, .shot { position: absolute; inset: 0; overflow: clip; }
 .stage::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to bottom, rgb(8 18 16 / 0.5), transparent 18%, transparent 58%, rgb(8 18 16 / 0.72)); }
 
-/* The camera pans along the side that does not fit on the screen, so nothing is cut away for good. */
-.shot img { position: absolute; max-width: none; }
-.shot img[data-pan="x"] { height: 100%; width: auto; left: 0; top: 0; --from: calc((100vw - 100%) * 0.22); --to: calc((100vw - 100%) * 0.78); transform: translateX(calc((100vw - 100%) / 2)); }
-.shot img[data-pan="y"] { width: 100%; height: auto; left: 0; top: 0; --from: calc((100dvh - 100%) * 0.22); --to: calc((100dvh - 100%) * 0.78); transform: translateY(calc((100dvh - 100%) / 2)); }
+/* Where the camera begins and ends is counted out for every picture, in `camera` in the domain package. */
+.shot img { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; transform: var(--rest); }
 .shot[data-now="true"] { animation: come var(--slow) ease both; }
 
 .chapters { position: absolute; z-index: 2; inset: max(1.25rem, env(safe-area-inset-top)) calc(max(0.75rem, var(--gutter) - 0.875rem) + 4rem) auto var(--gutter); display: flex; gap: 0.375rem; }
@@ -31,15 +29,12 @@
 .end div { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 2rem; margin-top: 1rem; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .shot img[data-pan="x"] { animation: along-x var(--seconds) linear both; }
-  .shot img[data-pan="y"] { animation: along-y var(--seconds) linear both; }
-  .shot img[data-back="true"] { animation-direction: reverse; }
+  .shot img { animation: along var(--seconds) linear both; }
   .film[data-still="true"] .shot img { animation-play-state: paused; }
   .room { animation: name var(--scene) var(--ease); }
   .end { animation: come var(--slow) ease; }
 }
-@keyframes along-x { from { transform: translateX(var(--from)) scale(1); } to { transform: translateX(var(--to)) scale(1.05); } }
-@keyframes along-y { from { transform: translateY(var(--from)) scale(1.01); } to { transform: translateY(var(--to)) scale(1.07); } }
+@keyframes along { from { transform: var(--from); } to { transform: var(--to); } }
 @keyframes come { from { opacity: 0; } }
 @keyframes name { from { opacity: 0; transform: translateY(0.2em); } }
 @keyframes lights-down { from { opacity: 0; } }

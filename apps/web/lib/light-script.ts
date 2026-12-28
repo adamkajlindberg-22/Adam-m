@@ -25,6 +25,9 @@ export const APPEARANCE_KEY = "ljuset.appearance.v1";
 /** A light or dark the visitor has asked for wins over the time of day. */
 export const lightScript = `(function(){var a;try{a=localStorage.getItem("${APPEARANCE_KEY}")}catch(e){}try{document.documentElement.dataset.light=a==="light"?"day":a==="dark"?"night":(${lightNow.toString()})(Date.now())}catch(e){}})()`;
 
+/** Stands before the picture on a home that opens in a light of its own, so nothing flashes. */
+export const openingScript = (light: string) => `(function(){try{var a=localStorage.getItem("${APPEARANCE_KEY}");if(a!=="light"&&a!=="dark")document.documentElement.dataset.light=${JSON.stringify(light)}}catch(e){}})()`;
+
 /** The opening picture depends on the light, so the script also asks for the right one at once. */
 export function heroPreloadScript(shots: Record<string, { srcSet: string; sizes: string }>): string {
   const data = JSON.stringify(shots).replace(/</g, "\\u003c");

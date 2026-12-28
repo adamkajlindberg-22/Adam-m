@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as Press, type ReactNode } from "react";
+import { useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as Press } from "react";
 import type { Box, Spot, TextMark } from "@ljuset/domain";
 import css from "./Darkroom.module.css";
 
@@ -243,16 +243,3 @@ export function Crop({ box, ratio, cornerName, onChange }: { box: Box; ratio?: n
   );
 }
 
-/** Two pictures of the same size, one over the other, and a line to pull between them. */
-export function Compare({ before, after, words }: { before: ReactNode; after: ReactNode; words: { before: string; after: string; slider: string } }) {
-  const [at, setAt] = useState(50);
-  return (
-    <div className={css.compare} style={{ "--at": `${at}%` } as CSSProperties}>
-      {after}
-      <div className={css.compareBefore}>{before}</div>
-      <span data-side="before" data-gone={at < 18 || undefined}>{words.before}</span>
-      <span data-side="after" data-gone={at > 82 || undefined}>{words.after}</span>
-      <input type="range" min={0} max={100} value={at} aria-label={words.slider} aria-valuetext={`${at} %`} onChange={(e) => setAt(Number(e.target.value))} />
-    </div>
-  );
-}
