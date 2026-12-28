@@ -27,7 +27,7 @@
 .field input:focus-visible { outline: 0; border-color: var(--ink); box-shadow: 0 1px 0 0 var(--ink); }
 .field input[aria-invalid="true"] { border-color: var(--error); }
 .check { display: flex; gap: 0.875rem; align-items: start; cursor: pointer; line-height: 1.45; }
-.check input { flex: none; width: 1.375rem; height: 1.375rem; margin: 0.0625rem 0 0; accent-color: var(--action); }
+.check input { flex: none; width: 1.375rem; height: 1.375rem; margin: 0.0625rem 0 0; }
 .check small { color: var(--ink-soft); font-size: 0.9375rem; }
 
 /* At a viewing the form is what matters, so the door stands wide and low. */

@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import type { AgentView } from "@ljuset/domain";
+import { chooseKind } from "@/lib/lead-kind";
 import { useWords } from "@/lib/words";
 import { AppearanceChoice } from "./Appearance";
 import css from "./Footer.module.css";
@@ -30,7 +31,9 @@ export function Footer({ agent, syncedAt }: { agent?: AgentView; syncedAt?: stri
           <Link href={routes.homes}>{say.nav.homes}</Link>
           <Link href={routes.agent}>{say.nav.agent}</Link>
           <Link href={routes.saved}>{say.nav.saved}</Link>
-          <Link href={routes.key}>{say.nav.valuation}</Link>
+          <Link href={routes.key} onClick={() => chooseKind("valuation")}>
+            {say.nav.valuation}
+          </Link>
         </nav>
       </div>
       <AppearanceChoice />

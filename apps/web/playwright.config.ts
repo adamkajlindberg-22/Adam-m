@@ -8,6 +8,7 @@ const screen = (name: string, width: number, height: number, touch: boolean) => 
 
 export default defineConfig({
   testDir: "./e2e",
+  globalSetup: "./e2e/member.ts",
   fullyParallel: true,
   workers: 3,
   timeout: 30_000,

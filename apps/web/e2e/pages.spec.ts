@@ -1,9 +1,14 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { listings, needsListings, visits } from "./homes";
+import { listings, needsListings, needsMember, short, visits } from "./homes";
+import { asMember } from "./member";
 
-for (const { path, look } of visits) {
-  test(`${path} is whole and accessible in ${look}`, async ({ page }) => {
+for (const { path, look, member } of visits) {
+  test(`${path} is whole and accessible in ${look}${member ? " for a client" : ""}`, async ({ page }) => {
+    if (member) {
+      needsMember();
+      await asMember(page);
+    }
     const problems: string[] = [];
     page.on("pageerror", (e) => problems.push(e.message));
     page.on("console", (m) => m.type() === "error" && !m.text().includes("404") && problems.push(m.text()));
@@ -46,17 +51,39 @@ test("every listing has a card that leads to its own page", async ({ page }) => 
   }
 });
 
-test("an object page tells what the source tells, and leaves out the rest", async ({ page }) => {
-  needsListings();
+test("an object page tells a client what the source tells, and leaves out the rest", async ({ page }) => {
+  needsMember();
+  await asMember(page);
   for (const l of listings) {
     await page.goto(`/bostader/${l.slug}`);
     const main = page.locator("main");
     await expect(page.locator("h1")).toHaveText(l.address);
     await expect(main).toContainText(l.monthlyFee!.toLocaleString("sv-SE").replace(/\s/g, "\u00a0"));
-    for (const d of l.documents) await expect(page.getByRole("link", { name: d.name, exact: true })).toHaveAttribute("href", d.url);
+    for (const d of l.documents) await expect(page.getByRole("link", { name: d.name, exact: true })).toHaveAttribute("href", new RegExp(`/dokument/${d.id}/`));
     for (const p of l.description) await expect(main).toContainText(p.split("\n")[0]!);
     if (!l.price) await expect(page.locator("dt", { hasText: /^Pris$/ })).toHaveCount(0);
     await expect(main).not.toContainText(/undefined|NaN|null|\[object/);
+  }
+});
+
+test("a visitor is shown the short version, with the price, the fee and the way to the whole advertisement", async ({ page, request }) => {
+  needsListings();
+  for (const [i, l] of short.entries()) {
+    const whole = listings[i]!;
+    await page.goto(`/bostader/${l.slug}`);
+    const main = page.locator("main");
+    await expect(main).toContainText(l.monthlyFee!.toLocaleString("sv-SE").replace(/\s/g, "\u00a0"));
+    if (l.price) await expect(main).toContainText(l.price.toLocaleString("sv-SE").replace(/\s/g, "\u00a0"));
+    if (l.energyClass) await expect(main).toContainText(l.energyClass);
+    await expect(page.getByRole("heading", { name: "Dörren står på glänt" })).toBeVisible();
+    await expect(page.locator(`main a[href="${l.sourceUrl}"]`).first()).toBeAttached();
+    const sent = await page.content();
+    for (const d of whole.documents.filter((x) => x.access !== "public")) {
+      expect(sent).not.toContain(d.id);
+      expect((await request.get(`/dokument/${d.id}`)).status(), "a locked document stays locked").not.toBe(200);
+    }
+    const rest = whole.description[1]?.split("\n")[0];
+    if (rest) await expect(main).not.toContainText(rest);
   }
 });
 

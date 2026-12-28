@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { listings, needsListings } from "./homes";
+import { listings, needsListings, needsMember } from "./homes";
+import { asMember } from "./member";
 
 test.beforeEach(needsListings);
 const priced = listings.find((l) => l.price);
@@ -49,7 +50,9 @@ test("the language button opens the same page in the other language, in the same
   await expect(page.locator("html")).toHaveAttribute("lang", "sv");
 });
 
-test("the film walks through the rooms, obeys the visitor, and ends at the viewing", async ({ page }) => {
+test("the film walks through the rooms, obeys the client, and ends at the viewing", async ({ page }) => {
+  needsMember();
+  await asMember(page);
   await page.goto(`/bostader/${listings[0]!.slug}`);
   const play = page.getByRole("button", { name: "Se bostaden som film" });
   await play.click();
@@ -89,6 +92,8 @@ test("the calculator follows the rules in force", async ({ page }) => {
 
 test("a tap in the floor plan leads to the room", async ({ page }, info) => {
   test.skip(!planned);
+  needsMember();
+  await asMember(page);
   await page.goto(`/bostader/${planned!.slug}`);
   if (info.project.name !== "desktop") await page.getByRole("button", { name: "Visa planritningen" }).click();
   await page.getByRole("button", { name: "Gå till Kök" }).first().click();
@@ -122,22 +127,27 @@ test("saved homes can be compared, also after a reload", async ({ page }) => {
   await expect(note).toHaveValue("Mät väggen i vardagsrummet");
 });
 
-test("a form explains what is wrong and never claims to have sent anything", async ({ page }) => {
+test("a form explains what is wrong before anything is sent", async ({ page }) => {
   await page.goto("/#nyckeln");
   const send = page.getByRole("button", { name: "Begär tillträde", exact: true });
   await send.click();
   await expect(page.getByLabel("Namn")).toBeFocused();
   await expect(page.getByText("Skriv ditt namn.")).toBeVisible();
   await page.getByLabel("Namn").fill("Test Testsson");
-  await page.getByLabel("E-post eller telefon").fill("070-000 00 00");
+  await page.getByLabel("E-post eller telefon").fill("070");
   await send.click();
-  await expect(page.getByText("inget har skickats eller sparats")).toBeVisible();
+  await expect(page.getByLabel("E-post eller telefon")).toHaveAttribute("aria-invalid", "true");
+  await expect(page.getByText("Skriv ditt namn.")).toHaveCount(0);
 });
 
 test("the valuation button opens the valuation part of the form", async ({ page }, info) => {
   await page.goto("/bostader");
   if (info.project.name.endsWith("phone")) await page.getByRole("button", { name: "Meny" }).click();
-  await page.getByRole("link", { name: "Boka värdering" }).first().click();
+  const go = page.getByRole("link", { name: "Boka värdering" });
+  await go.first().click();
+  await expect(page.getByRole("radio", { name: "Boka värdering" })).toBeChecked();
+  await page.goto("/bostader");
+  await page.getByRole("contentinfo").getByRole("link", { name: "Boka värdering" }).click();
   await expect(page.getByRole("radio", { name: "Boka värdering" })).toBeChecked();
   await expect(page.getByRole("link", { name: "Välj en tid i Adams kalender" })).toBeInViewport({ timeout: 10_000 });
 });
@@ -183,7 +193,7 @@ test("Adam's areas are chosen in the list and lifted out on the map", async ({ p
   await page.goto("/adam");
   const areas = page.getByRole("region", { name: "Här arbetar Adam" });
   await areas.scrollIntoViewIfNeeded();
-  await expect(areas.getByRole("button", { pressed: false })).toHaveCount(5);
+  await expect(areas.getByRole("listitem").getByRole("button", { pressed: false })).toHaveCount(5);
   for (const place of ["Täby", "Vaxholm"]) {
     const here = listings.filter((l) => l.municipality === place).length;
     if (here) await expect(areas.getByRole("listitem").filter({ hasText: place })).toContainText(here === 1 ? "1 bostad" : `${here} bostäder`);

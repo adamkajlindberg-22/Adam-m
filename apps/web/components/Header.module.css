@@ -21,8 +21,9 @@
 @keyframes sheet { from { opacity: 0; } }
 
 @media (max-width: 47.99rem) { .header { gap: 0; } }
-@media (min-width: 48rem) {
+/* On a tablet the button to Adam matters more than a row of links, so the links stay in the menu. */
+@media (min-width: 48rem) { .key { display: block; } }
+@media (min-width: 64rem) {
   .nav { display: flex; }
   .menu { display: none; }
 }
-@media (min-width: 64rem) { .key { display: block; } }

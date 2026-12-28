@@ -54,6 +54,25 @@ test("a visitor sees the short version, and the rest is not even sent", async ({
   }
 });
 
+test("a request from the site reaches Adam's desk, and becomes an invitation", async ({ browser }) => {
+  const stranger = await as(browser, "Någon");
+  await stranger.goto(`${stage.base}/#nyckeln`);
+  await stranger.getByLabel("Namn").fill("Petra Påhittad");
+  await stranger.getByLabel("E-post eller telefon").fill("petra@example.se");
+  await stranger.getByRole("button", { name: "Begär tillträde", exact: true }).click();
+  await expect(stranger.getByText("Tack, Adam hör av sig")).toBeVisible();
+  const studio = await adam(browser);
+  const wish = studio.locator("article", { hasText: "Petra Påhittad. Vill ha en nyckel" });
+  await expect(wish).toContainText("Har inte sagt ja till nyheter");
+  await wish.getByRole("link", { name: "Bjud in" }).click();
+  await expect(studio.getByLabel("Namn")).toHaveValue("Petra Påhittad");
+  await expect(studio.getByLabel("E-post")).toHaveValue("petra@example.se");
+  await studio.getByRole("button", { name: "Skapa nyckeln" }).click();
+  await expect(studio.locator("h1")).toHaveText("Nyckeln till Petra Påhittad är klar");
+  await adam(browser);
+  await expect(wish).toHaveCount(0);
+});
+
 test("Adam invites a client in three taps, and the key opens her room", async ({ browser }) => {
   const studio = await adam(browser);
   const t = thumb(studio);
