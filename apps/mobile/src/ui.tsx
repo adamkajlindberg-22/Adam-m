@@ -164,12 +164,16 @@ export function Field({ label: text, hint, error, more, style, ref, ...props }: 
   );
 }
 
-/** A box to tick. The whole row can be pressed. */
-export function Check({ label: text, note, value, onChange, disabled }: { label: string; note?: string; value: boolean; onChange: (on: boolean) => void; disabled?: boolean }) {
+/** A box to tick, or with `one` the ring of a choice where only one can be right. The whole row can be pressed. */
+export function Check({ label: text, note, value, onChange, disabled, one }: { one?: boolean; label: string; note?: string; value: boolean; onChange: (on: boolean) => void; disabled?: boolean }) {
   const t = useTheme();
   return (
-    <Press wide disabled={disabled} accessibilityRole="checkbox" accessibilityState={{ checked: value, disabled: !!disabled }} aria-checked={value} accessibilityLabel={[text, note].filter(Boolean).join(". ")} onPress={() => onChange(!value)} style={{ flexDirection: "row", gap: 14, paddingVertical: 11, minHeight: 48 }}>
-      <View style={{ width: 24, height: 24, marginTop: 1, borderWidth: 1.5, borderColor: t.ink, backgroundColor: value ? t.ink : "transparent", alignItems: "center", justifyContent: "center" }}>{value && <Icon name="check" size={16} color={t.ground} />}</View>
+    <Press wide disabled={disabled} accessibilityRole={one ? "radio" : "checkbox"} accessibilityState={{ checked: value, disabled: !!disabled }} aria-checked={value} accessibilityLabel={[text, note].filter(Boolean).join(". ")} onPress={() => onChange(!value)} style={{ flexDirection: "row", gap: 14, paddingVertical: 11, minHeight: 48 }}>
+      {one ? (
+        <View style={{ width: 24, height: 24, marginTop: 1, borderRadius: 12, borderWidth: 1.5, borderColor: t.ink, alignItems: "center", justifyContent: "center" }}>{value && <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: t.ink }} />}</View>
+      ) : (
+        <View style={{ width: 24, height: 24, marginTop: 1, borderWidth: 1.5, borderColor: t.ink, backgroundColor: value ? t.ink : "transparent", alignItems: "center", justifyContent: "center" }}>{value && <Icon name="check" size={16} color={t.ground} />}</View>
+      )}
       <View style={{ flex: 1 }}>
         <Body>{text}</Body>
         {note ? (

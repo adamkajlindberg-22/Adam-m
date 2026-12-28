@@ -1,6 +1,8 @@
 import type { HomeRecord, Library, StoredPicture } from "../library/library";
 import type { ListingOverride } from "../listings/types";
 import type { Circle, PictureAnswer, PictureRequest } from "../people/types";
+import { alteredWords } from "../portal/build";
+import type { Picture } from "../portal/model";
 import type { PictureLabel } from "./recipe";
 import { versionInUse } from "./versions";
 
@@ -85,4 +87,11 @@ export function settleAnswer(edit: ListingOverride, request: PictureRequest, ans
   const approved = Object.entries(waiting).filter(([id, v]) => asked.get(id) === v);
   const left = Object.entries(waiting).filter(([id, v]) => asked.get(id) !== v);
   return { ...next, ...(approved.length ? { versions: { ...edit.versions, ...Object.fromEntries(approved) } } : {}), ...(left.length ? { waiting: Object.fromEntries(left) } : {}) };
+}
+
+/** The picture as visitors will see it, label and all. */
+export function viewToPicture({ picture, label = picture.declared, original, id }: AskedView, asked: AskedPicture | undefined, alt: string, locale: "sv" | "en"): Picture {
+  const what = alteredWords(label?.[locale], asked?.what);
+  const { declared: _d, ...file } = picture;
+  return { ...file, id, alt, ...(what ? { altered: { what, ...(label?.ai ? { ai: true } : {}), ...(original ? { original: { ...original, id: `${id}-original`, alt } } : {}) } } : {}) };
 }

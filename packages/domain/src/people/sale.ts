@@ -6,6 +6,13 @@ import { lastConsent } from "./rights";
 import type { AskedText, Circle, Likeness, PictureAnswer, PictureRequest, Preview, SaleDay, SaleNumbers, SaleStep, SaleUpdate, SellerConsent, TextAnswer, TextRequest } from "./types";
 import { buyersLike } from "./wishes";
 
+/* ---- What the seller says yes to ---- */
+
+/** A new wording gets a new version, and the old answers keep the words they were given to. The web and the app ask with the same words. */
+export const PICTURES_VERSION = "2026-12-28";
+export const TEXT_VERSION = "2026-12-28";
+export const CONSENT_VERSION = "2026-12-28";
+
 /* ---- The seller's yes to the words ---- */
 
 export const textToAsk = (h: Pick<PresentedListing, "headline" | "highlights" | "description" | "areaTexts">): AskedText => ({

@@ -1,7 +1,7 @@
 import { emptyCircle, upcomingViewings, type Circle, type Guest, type Home, type Portal } from "@ljuset/domain";
 import type { Locale } from "@ljuset/i18n";
 import { AppError, type Gateway, type LetIn, type Phone } from "./gateway/gateway";
-import { add, flush, isLocal, shown, type Attached, type Doing, type Item, type Outcome, type Queue } from "./offline/queue";
+import { add, flush, isLocal, renamed, shown, type Attached, type Doing, type Item, type Outcome, type Queue } from "./offline/queue";
 
 /** What the phone has to offer. The tests have a simpler one. */
 export interface Pockets {
@@ -55,6 +55,8 @@ export class Pocket {
   #answer: Circle = nothing;
   #own: Record<string, string> = {};
   #queue: Queue = [];
+  /** What the portal has called the files that were sent. A form may still be open with the phone's name for one. */
+  #names = new Map<string, string>();
   #sending?: string;
   #saved: string[] = [];
   #flushing?: Promise<void>;
@@ -132,7 +134,7 @@ export class Pocket {
   /** Shown at once and sent when it can be. */
   do(doing: Doing, files: Attached[] = []): void {
     if (!this.#word) return;
-    this.#queue = add(this.#queue, doing, this.phone.now(), files, this.#sending);
+    this.#queue = add(this.#queue, renamed(doing, this.#names), this.phone.now(), files, this.#sending);
     this.#tell();
     void this.#keepQueue();
     // Whoever has been shut out sees what anyone may see.
@@ -156,7 +158,8 @@ export class Pocket {
   }
   /** Where a file lies in the phone, if it does. */
   ownFile(file: string): Attached | string | undefined {
-    if (!isLocal(file)) return this.#own[file];
+    const sent = this.#names.get(file);
+    if (!isLocal(file) || sent) return this.#own[sent ?? file];
     return this.#queue.flatMap((i) => i.files).find((f) => f.name === file);
   }
   /** Whether the portal knows what the client last said about AI. No question goes out before it does. */
@@ -182,6 +185,7 @@ export class Pocket {
         upload: async (file) => {
           const name = await this.gateway.upload(file);
           if (mine()) this.#own = { ...this.#own, [name]: file.uri };
+          this.#names.set(file.name, name);
           return name;
         },
         checkIn: async (code) => {
@@ -291,6 +295,7 @@ export class Pocket {
     this.#own = {};
     this.#queue = [];
     this.#sending = undefined;
+    this.#names.clear();
     this.#keeping++;
     await this.#writing;
     await Promise.all(["me", "queue", ...LOCALES.map((l) => `portal-${l}`)].map((n) => this.phone.store.drop(n)));

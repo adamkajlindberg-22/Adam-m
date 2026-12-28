@@ -1,11 +1,9 @@
 "use client";
 import Link from "next/link";
 import { Photo } from "@/components/Photo";
-import type { AgentView } from "@ljuset/domain";
+import { BOOLI_PROFILE, type AgentView } from "@ljuset/domain";
 import { useWords } from "@/lib/words";
 import css from "./AgentScene.module.css";
-
-export const BOOLI_PROFILE = "https://www.booli.se/maklare/adam.lindberg";
 
 export function AgentScene({ agent }: { agent: AgentView }) {
   const { say, routes } = useWords();

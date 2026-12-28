@@ -96,3 +96,6 @@ export interface Portal {
   /** What Adam has added to the knowledge base. Open to all, since it is general. */
   guide?: KnowledgeLayer;
 }
+
+/** Adam's own page at Booli. It is only ever linked to: the words there belong to those who wrote them. */
+export const BOOLI_PROFILE = "https://www.booli.se/maklare/adam.lindberg";

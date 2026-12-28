@@ -47,7 +47,10 @@ export const localName = () => `${LOCAL}${newId()}`;
 export const isLocal = (file: string) => file.startsWith(LOCAL);
 
 /** `sending` is on its way and is left alone. */
-export function add(queue: Queue, doing: Doing, at: string, files: Attached[] = [], sending?: string): Queue {
+export function add(queue: Queue, doing: Doing, at: string, brought: Attached[] = [], sending?: string): Queue {
+  // A receipt can be changed again before the first of it has left the phone, and its picture then goes with both.
+  const said = JSON.stringify(doing);
+  const files = [...brought, ...queue.flatMap((i) => i.files).filter((f, n, all) => said.includes(f.name) && !brought.some((b) => b.name === f.name) && all.findIndex((x) => x.name === f.name) === n)];
   const last = queue.findIndex((i) => i.id !== sending && i.doing.do === "diary-change" && doing.do === "diary-change" && i.doing.visitId === doing.visitId);
   // The plan and the settings are always whole, so only the latest is worth sending.
   const older = doing.do === "plan" || doing.do === "settings" ? queue.filter((i) => i.id === sending || i.doing.do !== doing.do) : queue;
@@ -55,7 +58,7 @@ export function add(queue: Queue, doing: Doing, at: string, files: Attached[] = 
     const old = queue[last]!;
     const joined = join(old.doing as DiaryChange, doing);
     const gone = new Set(joined.dropped);
-    const whole = { ...old, doing: joined.change, files: [...old.files, ...files].filter((f) => !gone.has(f.name)) };
+    const whole = { ...old, doing: joined.change, files: [...old.files, ...brought].filter((f) => !gone.has(f.name)) };
     return queue.map((i, n) => (n === last ? whole : i));
   }
   return [...older, { id: newId(), at, doing, files }];
@@ -93,9 +96,10 @@ export function toSend(item: Item, circle: Circle): ClientCommand | undefined {
   const { doing } = item;
   if (doing.do === "check-in-later") return undefined;
   const command = doing.do === "diary-change" ? wholeDiary(circle.diaries.find((d) => d.id === doing.visitId), doing) : doing;
-  const names = item.files.flatMap((f) => (f.sent ? [[f.name, f.sent] as const] : []));
-  return names.length ? (JSON.parse(names.reduce((text, [name, sent]) => text.replaceAll(name, sent), JSON.stringify(command))) as ClientCommand) : command;
+  return renamed(command, new Map(item.files.flatMap((f) => (f.sent ? [[f.name, f.sent] as const] : []))));
 }
+/** Puts the portal's own names in place of those the phone gave the files. */
+export const renamed = <T>(doing: T, names: ReadonlyMap<string, string>): T => (names.size ? (JSON.parse([...names].reduce((text, [name, sent]) => text.replaceAll(name, sent), JSON.stringify(doing))) as T) : doing);
 
 /** What the client sees: the portal's answer with their own latest on top. What no longer can be done is left out. */
 export function shown(circle: Circle, queue: Queue, open: (listingId: string) => boolean): Circle {
@@ -144,7 +148,7 @@ export async function flush(portal: Portal, steps: Steps): Promise<"done" | "lat
     try {
       for (const file of item.files.filter((f) => !f.sent)) {
         const sent = await portal.upload(file);
-        change((i) => ({ ...i, files: i.files.map((f) => (f.name === file.name ? { ...f, sent } : f)) }));
+        steps.save(steps.queue().map((i) => ({ ...i, files: i.files.map((f) => (f.name === file.name ? { ...f, sent } : f)) })), item.id);
       }
       const ready = steps.queue().find((i) => i.id === item.id)!;
       const command = toSend(ready, steps.circle());

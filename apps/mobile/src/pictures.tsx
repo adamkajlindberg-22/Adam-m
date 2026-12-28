@@ -7,6 +7,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { scheduleOnRN } from "react-native-worklets";
 import type { Picture } from "@ljuset/domain";
 import { gateway } from "./gateway";
+import type { Attached } from "./offline/queue";
 import { at, keptPicture } from "./phone/files";
 import { keptKey, widthFor } from "./pocket";
 import { Night, useTheme, useWords } from "./settings";
@@ -44,8 +45,8 @@ export function Photo({ picture, width, style, focus, decorative, contain }: { p
 }
 
 /** The client's own picture: from the phone while it lies there, and otherwise from the portal, which asks who wants to see it. */
-export function ownSource(file: string) {
-  const own = pocket.ownFile(file);
+export function ownSource(file: string, fresh?: Attached[]) {
+  const own = fresh?.find((f) => f.name === file) ?? pocket.ownFile(file);
   return own ? { uri: at(typeof own === "string" ? own : own.uri) } : gateway.file(file);
 }
 

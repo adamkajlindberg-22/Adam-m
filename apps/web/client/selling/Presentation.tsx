@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import type { AgentView, HomeSummary, Intake, Picture } from "@ljuset/domain";
+import { BOOLI_PROFILE, type AgentView, type HomeSummary, type Intake, type Picture } from "@ljuset/domain";
 import type { NearPlaces } from "@ljuset/domain/areas";
 import { firstName } from "@ljuset/i18n/client";
 import { sellingTexts } from "@ljuset/i18n/selling";
@@ -9,7 +9,6 @@ import { Altered } from "@/components/Altered";
 import { DayArc } from "@/components/DayArc";
 import { Photo } from "@/components/Photo";
 import { PortalMap } from "@/components/PortalMap";
-import { BOOLI_PROFILE } from "@/views/entrance/AgentScene";
 import { SunPath } from "@/views/home/SunPath";
 import { VoicePlayer } from "../Voice";
 import { useClientWords } from "../words";

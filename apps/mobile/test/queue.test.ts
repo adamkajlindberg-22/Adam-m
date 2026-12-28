@@ -174,6 +174,17 @@ describe("the viewing pass", () => {
 });
 
 describe("files in other places", () => {
+  it("follow a receipt that is changed again before the first of it has left the phone", async () => {
+    const name = localName();
+    const book = { ...base, books: [{ id: "BOK", personId: "mia", address: "Provgatan 1", createdAt: AT }] };
+    const receipt = (what: string) => ({ do: "receipt" as const, receipt: { id: "K", bookId: "BOK", what, amount: 100, on: "2027-01-02", kind: "repair" as const, file: { file: name, type: "image/webp" as const } } });
+    const p = portal(book);
+    const m = phone(add(add([], receipt("Kran"), AT, [{ ...photo(name), use: "receipt" }]), receipt("Ny kran"), AT), book);
+    await flush(p.api, m.steps);
+    expect(p.uploads).toEqual([name]);
+    expect(m.s.refused).toEqual([]);
+    expect(p.state.circle.receipts).toEqual([expect.objectContaining({ what: "Ny kran", file: { file: "kept-1", type: "image/webp" } })]);
+  });
   it("take the portal's name in a receipt as well", async () => {
     const { api, got } = portal({ ...base, books: [{ id: "B", personId: "mia", address: "Provgatan 1", createdAt: AT }] });
     const name = localName();

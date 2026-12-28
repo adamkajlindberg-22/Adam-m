@@ -1,12 +1,9 @@
 "use client";
 import { useId, useState } from "react";
-import { lastConsent, newId, previewIsOn, type Person } from "@ljuset/domain";
+import { CONSENT_VERSION, lastConsent, newId, previewIsOn, type Person } from "@ljuset/domain";
 import { useMe } from "../me";
 import { useClientWords } from "../words";
 import css from "../Client.module.css";
-
-/** What the seller says yes to. A new wording gets a new version, and the old answers keep the words they were given to. */
-export const CONSENT_VERSION = "2026-12-28";
 
 /** The written yes or no to showing the home to a few before everyone else. */
 export function PreviewConsent({ listingId, person, now }: { listingId: string; person: Person; now: string }) {

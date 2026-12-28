@@ -141,6 +141,28 @@ describe("without signal", () => {
     await app.refresh();
     expect(app.state().circle.visits).toMatchObject([{ listingId: "A", checkedInAt: AT }]);
   });
+  it("a form that was open while its picture was sent still knows which picture it is", async () => {
+    app.do({ do: "book", book: { id: "BOK", address: "Provgatan 1" } });
+    const name = localName();
+    const receipt = (what: string) => ({ do: "receipt" as const, receipt: { id: "K", bookId: "BOK", what, amount: 100, on: "2027-01-02", kind: "none" as const, file: { file: name, type: "image/webp" as const } } });
+    app.do(receipt("Kran"), [{ name, uri: "k.jpg", use: "receipt", type: "image/jpeg" }]);
+    await settled();
+    expect(app.ownFile(name)).toBe("k.jpg");
+    app.do(receipt("Ny kran"));
+    await settled();
+    expect(app.state()).toMatchObject({ waiting: 0, refused: [] });
+    expect(door.s.circles.mia!.receipts).toEqual([expect.objectContaining({ what: "Ny kran", file: { file: "kept-k.jpg", type: "image/webp" } })]);
+  });
+  it("no question may go out before the portal knows what was said about AI", async () => {
+    expect(await app.agreed()).toBe(true);
+    door.s.wrong = "network";
+    app.do({ do: "ai", yes: false });
+    await settled();
+    expect(await app.agreed()).toBe(false);
+    door.s.wrong = undefined;
+    expect(await app.agreed()).toBe(true);
+    expect(door.s.log).toContain("ai");
+  });
   it("a picture is shown from the phone, also after the portal has it", async () => {
     await app.useKey("visning");
     const name = localName();

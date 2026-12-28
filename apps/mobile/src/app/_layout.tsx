@@ -12,6 +12,7 @@ import { Notifications } from "@/phone/notifications";
 import { SettingsProvider, useTheme, useWords } from "@/settings";
 import { NowProvider, PocketProvider, useApp } from "@/state";
 import { type } from "@/theme";
+import { KeepWidget } from "@/widgets/keep";
 
 void SplashScreen.preventAutoHideAsync();
 export const unstable_settings = { initialRouteName: "(tabs)" };
@@ -45,6 +46,7 @@ function Screens() {
     <ThemeProvider value={{ ...base, colors: { ...base.colors, primary: t.action, background: t.ground, card: t.ground, text: t.ink, border: t.line } }}>
       <StatusBar style={t.scheme === "dark" ? "light" : "dark"} />
       <Notifications />
+      <KeepWidget />
       <Stack
         screenOptions={{
           contentStyle: { backgroundColor: t.ground },

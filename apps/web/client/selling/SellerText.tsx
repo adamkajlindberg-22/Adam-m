@@ -1,14 +1,11 @@
 "use client";
 import { useId, useState } from "react";
-import { lastTextAnswer, lastTextRequest, newId, type AskedText, type Person } from "@ljuset/domain";
+import { lastTextAnswer, lastTextRequest, newId, TEXT_VERSION, type AskedText, type Person } from "@ljuset/domain";
 import { sellingTexts } from "@ljuset/i18n/selling";
 import { useMe } from "../me";
 import { useClientWords } from "../words";
 import css from "../Client.module.css";
 import own from "./Selling.module.css";
-
-/** What the seller says yes to. A new wording gets a new version, and the old answers keep the words they were given to. */
-export const TEXT_VERSION = "2026-12-28";
 
 /** The words as they stand on the page of the home. They are always in Swedish: that is what the listing says. */
 function Words({ words: w }: { words: AskedText }) {

@@ -1,7 +1,6 @@
 "use client";
 import { useId, useState } from "react";
-import { alteredWords, lastAnswer, lastRequest, newId, type AskedPicture, type AskedView, type Person, type Picture } from "@ljuset/domain";
-import type { Locale } from "@ljuset/i18n";
+import { lastAnswer, lastRequest, newId, PICTURES_VERSION, viewToPicture, type Person, type Picture } from "@ljuset/domain";
 import { Altered } from "@/components/Altered";
 import { Compare } from "@/components/Compare";
 import { canCompare, Gallery, useGallery, Zoomable } from "@/components/Gallery";
@@ -10,16 +9,6 @@ import { useMe } from "./me";
 import { useClientWords } from "./words";
 import css from "./Client.module.css";
 import own from "./SellerPictures.module.css";
-
-/** What the seller says yes to. A new wording gets a new version, and the old answers keep the words they were given to. */
-export const PICTURES_VERSION = "2026-12-28";
-
-/** The picture as visitors will see it, label and all. */
-function shown({ picture, label = picture.declared, original, id }: AskedView, asked: AskedPicture | undefined, alt: string, locale: Locale): Picture {
-  const what = alteredWords(label?.[locale], asked?.what);
-  const { declared: _d, ...file } = picture;
-  return { ...file, id, alt, ...(what ? { altered: { what, ...(label?.ai ? { ai: true } : {}), ...(original ? { original: { ...original, id: `${id}-original`, alt } } : {}) } } : {}) };
-}
 
 /** Adam's question about the pictures, with a yes for all of them or a wish for some. */
 export function SellerPictures({ listingId, person }: { listingId: string; person: Person }) {
@@ -36,7 +25,7 @@ export function SellerPictures({ listingId, person }: { listingId: string; perso
   if (!request?.views?.length) return null;
 
   const asked = new Map(request.pictures.map((p) => [p.id, p]));
-  const pictures = request.views.map((v, i) => shown(v, asked.get(v.id), (locale === "sv" && asked.get(v.id)?.alt) || words.nameless(i + 1), locale));
+  const pictures = request.views.map((v, i) => viewToPicture(v, asked.get(v.id), (locale === "sv" && asked.get(v.id)?.alt) || words.nameless(i + 1), locale));
   const altered = pictures.filter((p) => p.altered);
   const wishes = Object.values(notes).filter((n) => n.trim()).length;
   const terms = words.terms(pictures.length, altered.length);
