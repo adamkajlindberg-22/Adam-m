@@ -1,8 +1,8 @@
-import { pagesFor } from "@/lib/pages";
+import { studioPage } from "@/lib/pages/studio";
 
 /** Never kept: whether the door is open depends on who asks. */
 export const dynamic = "force-dynamic";
 
-const { metadata, Page } = pagesFor("en").studio;
+const { metadata, Page } = studioPage("en");
 export { metadata };
 export default Page;

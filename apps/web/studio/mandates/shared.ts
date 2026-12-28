@@ -15,9 +15,6 @@ export function useOpenPortal(): { portal: Portal; look: Look } {
   }, [library, locale]);
 }
 
-/** What Adam has written in a presentation and not saved. It stays while he looks at something else in the Studio. */
-export const unsaved = new Map<string, IntakeDraft>();
-
 export const buyersFor = (circle: Circle, draft: IntakeDraft) => buyersLike(circle, draft, (p) => p === draft.personId);
 
 /** The presentation as whoever it is for would see it, also with what has not been saved. */

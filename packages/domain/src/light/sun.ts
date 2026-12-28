@@ -101,12 +101,19 @@ export function sunDay(date: Date, at: GeoPoint = STOCKHOLM, timeZone = "Europe/
   };
 }
 
-/** Local wall-clock parts, independent of the time zone the device happens to be in. */
-export function zonedParts(date: Date, timeZone = "Europe/Stockholm") {
-  const f = new Intl.DateTimeFormat("en-GB", {
+/** Making a clock takes far longer than reading it, and a page reads it hundreds of times. */
+const clocks = new Map<string, Intl.DateTimeFormat>();
+const clockIn = (timeZone: string) => {
+  const clock = clocks.get(timeZone) ?? new Intl.DateTimeFormat("en-GB", {
     timeZone, hourCycle: "h23", year: "numeric", month: "numeric", day: "numeric", hour: "numeric", minute: "numeric", second: "numeric",
   });
-  const p = Object.fromEntries(f.formatToParts(date).map((x) => [x.type, Number(x.value)]));
+  clocks.set(timeZone, clock);
+  return clock;
+};
+
+/** Local wall-clock parts, independent of the time zone the device happens to be in. */
+export function zonedParts(date: Date, timeZone = "Europe/Stockholm") {
+  const p = Object.fromEntries(clockIn(timeZone).formatToParts(date).map((x) => [x.type, Number(x.value)]));
   return { year: p.year!, month: p.month!, day: p.day!, hour: p.hour!, minute: p.minute!, second: p.second! };
 }
 

@@ -4,7 +4,8 @@ import { EMAIL, hashCode, isPhone, newCode, newId, records, sameContact, session
 import { Icon } from "@/components/Icon";
 import { useStudio, useStudioWords } from "../context";
 import { isoToDay } from "./Client";
-import { Field, Qr, useHomes } from "./common";
+import { Field, useHomes } from "./common";
+import { Qr } from "./Share";
 import css from "../Studio.module.css";
 
 const HOUR = 3_600_000;

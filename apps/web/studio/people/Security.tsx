@@ -3,7 +3,7 @@ import { useEffect, useId, useState } from "react";
 import { Passkeys } from "@/client/Passkeys";
 import { useStudio, useStudioWords } from "../context";
 import type { SecurityGateway } from "../gateway";
-import { Qr } from "./common";
+import { Qr } from "./Share";
 import css from "../Studio.module.css";
 
 export function Security() {

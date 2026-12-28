@@ -4,10 +4,12 @@ import { AREA_KEYS, draftOf, hashCode, INTAKE_PARTS, KEY_DAYS, newCode, newId, p
 import { Photo } from "@/components/Photo";
 import { useStudio, useStudioWords } from "../context";
 import { isoToDay } from "../people/Client";
-import { Choice, Field, Share, Tick, WaitForYes } from "../people/common";
+import { Choice, Field, Tick, WaitForYes } from "../people/common";
+import { Share } from "../people/Share";
 import { Recorder } from "../people/Recorder";
 import { Pin, useIntakeState } from "./Intakes";
-import { buyersFor, meetingAt, timeOf, unsaved, useOpenPortal } from "./shared";
+import { unsaved } from "../handed";
+import { buyersFor, meetingAt, timeOf, useOpenPortal } from "./shared";
 import css from "../Studio.module.css";
 import own from "./Mandates.module.css";
 

@@ -3,7 +3,7 @@ export const sv = {
   brand: "Ljuset hemma",
   agent: "Adam Lindberg",
   skip: "Hoppa till innehållet",
-  nav: { homes: "Bostäder", agent: "Adam", saved: "Sparade", valuation: "Boka värdering", menu: "Meny", close: "Stäng", start: "Till startsidan", footer: "Sidfot", onPage: "På sidan", signIn: "Logga in", room: "Mitt rum", studio: "Studion" },
+  nav: { homes: "Bostäder", areas: "Områden", ask: "Fråga", calculators: "Kalkyler", agent: "Adam", saved: "Sparade", valuation: "Boka värdering", menu: "Meny", close: "Stäng", start: "Till startsidan", footer: "Sidfot", onPage: "På sidan", signIn: "Logga in", room: "Mitt rum", studio: "Studion" },
 
   language: { switch: "English", short: "EN", label: "Read this page in English" },
   appearance: { hold: "Håll in för att följa dagsljuset", title: "Ljus och mörker", light: "Ljust", dark: "Mörkt", auto: "Som dagsljuset", toLight: "Byt till ljust läge", toDark: "Byt till mörkt läge" },

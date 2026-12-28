@@ -2,14 +2,12 @@
 import { useRef, useState } from "react";
 import { EMAIL, hashCode, isOwner, isPhone, KEY_DAYS, newCode, newId, STAFF_PARTS, type Application, type StaffPart } from "@ljuset/domain";
 import { useStudio, useStudioWords } from "../context";
-import { Choice, Field, Share, Tick, useHomes, WaitForYes } from "./common";
+import { handed } from "../handed";
+import { Choice, Field, Tick, useHomes, WaitForYes } from "./common";
+import { Share } from "./Share";
 import css from "../Studio.module.css";
 
 type Role = "member" | "seller" | "viewing" | "assistant";
-/** Filled in from a request, and emptied when it has been used. */
-let request: Application | undefined;
-export const inviteFrom = (a: Application) => void (request = a);
-
 const inDays = (n: number) => new Date(Date.now() + n * 86_400_000).toISOString();
 
 export function Invite() {
@@ -19,8 +17,8 @@ export function Invite() {
   const words = p.invite;
   const form = useRef<HTMLFormElement>(null);
   const [from] = useState(() => {
-    const a = request;
-    request = undefined;
+    const a = handed.invite;
+    handed.invite = undefined;
     return a;
   });
   const blank = { name: from?.name ?? "", email: from && !isPhone(from.contact) ? from.contact : "", phone: from && isPhone(from.contact) ? from.contact : "", language: locale as "sv" | "en", role: "member" as Role, home: "", homes: [] as string[], greeting: "", parts: [] as StaffPart[] };

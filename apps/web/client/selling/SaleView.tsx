@@ -68,7 +68,7 @@ export function SaleView({ homes, agent, syncedAt, now }: { homes: Home[]; agent
             </p>
           </div>
           <Link href={routes.home(home.slug)} className={own.topPicture}>
-            <Photo picture={home.hero} sizes="(min-width: 60rem) 50vw, 100vw" focus={home.heroFocus} priority alt="" />
+            <Photo picture={home.hero} sizes="(min-width: 60rem) 50vw, 80vw" focus={home.heroFocus} priority alt="" />
             <Altered picture={home.hero} />
             <span className="sr">{t.room.see(home.address)}</span>
           </Link>

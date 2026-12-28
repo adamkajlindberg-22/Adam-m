@@ -1,13 +1,11 @@
 "use client";
 import { useState } from "react";
 import type { ClientQuestion, DeskTask } from "@ljuset/domain";
-import { workshopTexts } from "@ljuset/i18n/workshop";
+import { answerTexts } from "@ljuset/i18n/answers";
 import { useStudio, useStudioWords } from "../context";
 import { Field, useHomes } from "./common";
-import { presentTo } from "../mandates/Intakes";
-import { TextAnswered } from "../mandates/SaleDesk";
-import { inviteFrom } from "./Invite";
-import { PictureAnswer } from "../workshop/Approval";
+import { handed } from "../handed";
+import { PictureAnswer, TextAnswered } from "./Answers";
 import css from "../Studio.module.css";
 
 export const keyOfTask = (x: DeskTask) => `${x.kind}-${x.kind === "application" ? x.application.id : x.kind === "question" ? x.question.id : x.kind === "next" ? x.card.id : x.kind === "preview-over" ? x.preview.id : x.kind === "pictures" || x.kind === "text" ? x.answer.id : x.listingId + x.day}`;
@@ -18,7 +16,7 @@ export function DeskItem({ task: x }: { task: DeskTask }) {
   const { p, m, format, locale } = useStudioWords();
   const homes = useHomes();
   const words = p.desk;
-  const { approval } = workshopTexts(locale);
+  const { approval } = answerTexts(locale);
   switch (x.kind) {
     case "application": {
       const a = x.application;
@@ -38,11 +36,11 @@ export function DeskItem({ task: x }: { task: DeskTask }) {
           {a.message && <p className={css.said}>{a.message}</p>}
           <p className={css.choices}>
             {a.kind === "valuation" ? (
-              <a href={href("intag-nytt")} className={css.second} onClick={() => presentTo({ application: a })}>
+              <a href={href("intag-nytt")} className={css.second} onClick={() => void (handed.present = { application: a })}>
                 {m.intake.make}
               </a>
             ) : (
-              <a href={href("bjud-in")} className={css.second} onClick={() => inviteFrom(a)}>
+              <a href={href("bjud-in")} className={css.second} onClick={() => void (handed.invite = a)}>
                 {words.invite}
               </a>
             )}
@@ -63,7 +61,7 @@ export function DeskItem({ task: x }: { task: DeskTask }) {
           </p>
           <p className={css.said}>{x.question.text}</p>
           {x.question.kind === "valuation" && (
-            <a href={href("intag-nytt")} className={css.second} onClick={() => presentTo({ person: x.person })}>
+            <a href={href("intag-nytt")} className={css.second} onClick={() => void (handed.present = { person: x.person })}>
               {m.intake.make}
             </a>
           )}

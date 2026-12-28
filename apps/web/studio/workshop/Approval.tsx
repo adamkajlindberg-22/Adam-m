@@ -1,15 +1,15 @@
 "use client";
-import { approvalOf, newId, picturesToAsk, sellersOf, settleAnswer, versionInUse, type HomeRecord, type PictureAnswer as Answer, type PictureRequest } from "@ljuset/domain";
-import { workshopTexts } from "@ljuset/i18n/workshop";
+import { approvalOf, newId, picturesToAsk, sellersOf, versionInUse, type HomeRecord } from "@ljuset/domain";
+import { answerTexts } from "@ljuset/i18n/answers";
 import { useStudio, useStudioWords } from "../context";
-import { Thumb } from "../Thumb";
+import { PictureAnswer, Wishes } from "../people/Answers";
 import css from "../Studio.module.css";
 
 /** Where the seller's yes to the pictures stands, and the way to ask for it. */
 export function Approval({ record }: { record: HomeRecord }) {
   const { library, circle, act, busy, href, may } = useStudio();
   const { locale, format } = useStudioWords();
-  const { approval: w } = workshopTexts(locale);
+  const { approval: w } = answerTexts(locale);
   const { id } = record.stored.listing;
   if (!may("homes")) return null;
   const pictures = picturesToAsk(library, record);
@@ -57,51 +57,5 @@ export function Approval({ record }: { record: HomeRecord }) {
         )}
       </div>
     </details>
-  );
-}
-
-/** An answer Adam has not taken care of: a yes puts the waiting pictures on the page, and a wish leads to the picture. */
-export function PictureAnswer({ listingId, request, answer }: { listingId: string; request: PictureRequest; answer: Answer }) {
-  const { library, drafts, send, busy } = useStudio();
-  const { locale } = useStudioWords();
-  const { approval: w } = workshopTexts(locale);
-  const edit = library.edits.find((e) => e.id === listingId) ?? { id: listingId };
-  const next = settleAnswer(edit, request, answer);
-  const shown = answer.says === "yes" ? Object.keys(edit.waiting ?? {}).length - Object.keys(next.waiting ?? {}).length : 0;
-  const settle = () => {
-    const draft = drafts.get(listingId);
-    if (draft) drafts.set(listingId, { ...draft, edit: settleAnswer(draft.edit, request, answer) });
-    void send({ do: "edit", edit: next });
-  };
-  return (
-    <>
-      <Wishes answer={answer} request={request} />
-      <button type="button" className={css.second} disabled={busy} onClick={settle}>
-        {shown ? w.show(shown) : w.seen}
-      </button>
-    </>
-  );
-}
-
-function Wishes({ answer, request }: { answer: Answer; request: PictureRequest }) {
-  const { href, library } = useStudio();
-  const { locale } = useStudioWords();
-  const { darkroom } = workshopTexts(locale);
-  const notes = Object.entries(answer.notes).filter(([id]) => library.media[id]);
-  if (!notes.length) return null;
-  return (
-    <ul className={css.wishes}>
-      {notes.map(([id, note]) => (
-        <li key={id}>
-          <Thumb id={request.pictures.find((p) => p.id === id)?.version ?? id} sizes="7.5rem" />
-          <div>
-            <p className={css.said}>{note}</p>
-            <a href={href(`bild-${request.listingId}.${id}`)} className="quiet">
-              {darkroom.open}
-            </a>
-          </div>
-        </li>
-      ))}
-    </ul>
   );
 }

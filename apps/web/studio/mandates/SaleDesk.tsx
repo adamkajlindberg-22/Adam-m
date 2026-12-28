@@ -255,31 +255,3 @@ function TextApproval({ record }: { record: HomeRecord }) {
     </section>
   );
 }
-
-/** An answer about the words that Adam has not taken care of. */
-export function TextAnswered({ listingId, answer }: { listingId: string; answer: TextAnswer }) {
-  const { library, drafts, send, busy, href } = useStudio();
-  const { m } = useStudioWords();
-  const w = m.sale.text;
-  const edit = library.edits.find((e) => e.id === listingId) ?? { id: listingId };
-  const settle = () => {
-    const draft = drafts.get(listingId);
-    if (draft) drafts.set(listingId, { ...draft, edit: { ...draft.edit, seenText: answer.id } });
-    void send({ do: "edit", edit: { ...edit, seenText: answer.id } });
-  };
-  return (
-    <>
-      {answer.note && <p className={css.said}>{answer.note}</p>}
-      <p className={css.choices}>
-        {answer.says === "changes" && (
-          <a href={href(`text-${listingId}`)} className={css.second}>
-            {w.open}
-          </a>
-        )}
-        <button type="button" className={css.second} disabled={busy} onClick={settle}>
-          {w.seen}
-        </button>
-      </p>
-    </>
-  );
-}

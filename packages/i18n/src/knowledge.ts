@@ -2,8 +2,6 @@ import type { Locale } from "./index";
 
 /** The words for what the portal knows: the calculators, the areas, the association check, the comparison and the concierge. */
 const sv = {
-  nav: { ask: "Fråga", calculators: "Kalkyler", areas: "Områden" },
-
   source: {
     title: "Källor",
     checked: (d: string) => `kontrollerad ${d}`,
@@ -262,8 +260,6 @@ const sv = {
 export type KnowledgeWords = typeof sv;
 
 const en: KnowledgeWords = {
-  nav: { ask: "Ask", calculators: "Calculators", areas: "Areas" },
-
   source: {
     title: "Sources",
     checked: (d) => `checked ${d}`,

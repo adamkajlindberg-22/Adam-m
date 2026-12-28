@@ -3,7 +3,8 @@ import { cardsOf, draftOf } from "@ljuset/domain";
 import { nearHome } from "@ljuset/domain/areas";
 import { Presentation } from "@/client/selling/Presentation";
 import { useStudio, useStudioWords } from "../context";
-import { shownIntake, unsaved, useOpenPortal } from "./shared";
+import { unsaved } from "../handed";
+import { shownIntake, useOpenPortal } from "./shared";
 import css from "../Studio.module.css";
 
 /** The presentation exactly as the client sees it, with what Adam has written but not saved. */

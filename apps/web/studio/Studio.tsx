@@ -1,6 +1,6 @@
 "use client";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { entriesToCheck } from "@ljuset/domain/knowledge";
+import type { entriesToCheck } from "@ljuset/domain/knowledge";
 import { clearDue, deskTasks, sellerAnswers, isOwner, records, staffMay, tasksOf, type Circle, type Draft, type Library, type StaffCommand, type StudioCommand } from "@ljuset/domain";
 import { AppearanceButton } from "@/components/Appearance";
 import { LanguageLink } from "@/components/LanguageLink";
@@ -9,27 +9,9 @@ import { useWords } from "@/lib/words";
 import { StudioContext, useStudioWords, type StudioState } from "./context";
 import { StudioError, type StudioGateway } from "./gateway";
 import type { Work } from "./workshop/Darkroom";
-import { FileImport } from "./FileImport";
-import { HomeEditor } from "./HomeEditor";
-import { Homes } from "./Homes";
-import { Log } from "./Log";
-import { Knowledge } from "./Knowledge";
-import { IntakeEditor } from "./mandates/IntakeEditor";
-import { IntakeRoom, NewIntake } from "./mandates/Intakes";
-import { SaleDesk } from "./mandates/SaleDesk";
-import { GoalsView, MorningLetter } from "./mandates/Today";
-import { unsaved } from "./mandates/shared";
-import { Profile } from "./Profile";
+import { Begin, Begun, fetchTheRest, fetchView, Later } from "./later";
+import { unsaved } from "./handed";
 import { Tasks } from "./Tasks";
-import { Client } from "./people/Client";
-import { Clients } from "./people/Clients";
-import { Invite } from "./people/Invite";
-import { More } from "./people/More";
-import { Outbox } from "./people/Outbox";
-import { Rules } from "./people/Rules";
-import { Security } from "./people/Security";
-import { ViewingMode } from "./people/ViewingMode";
-import { ViewingsDesk } from "./people/ViewingsDesk";
 import css from "./Studio.module.css";
 
 const Preview = lazy(() => import("./Preview"));
@@ -63,6 +45,8 @@ export function Studio({ gateway, view, href, here }: Props) {
   const [error, setError] = useState<StudioError["code"]>();
   const [said, setSaid] = useState("");
   const [busy, setBusy] = useState(false);
+  /** Which answers someone must look at again. The answers themselves are many, so they come last. */
+  const [toCheck, setToCheck] = useState<typeof entriesToCheck>();
   const drafts = useRef(new Map<string, Draft>());
   const work = useRef(new Map<string, Work>());
   const main = useRef<HTMLElement>(null);
@@ -178,11 +162,21 @@ export function Studio({ gateway, view, href, here }: Props) {
   // An address nobody knows leads to what there is to do.
   const kind = asked in UNDER || TABS.has(asked) ? asked : "";
 
+  const ready = !!state;
+  // What the address asks for is fetched beside the library, not after it, and the rest when both have come.
+  useEffect(() => void fetchView(kind === "intag" ? (id === "nytt" ? "intag-nytt" : id ? "intag" : "intag-alla") : kind), [kind, id]);
+  useEffect(() => {
+    if (!ready) return;
+    const timer = setTimeout(() => {
+      void fetchTheRest();
+      void import("@ljuset/domain/knowledge").then((m) => setToCheck(() => m.entriesToCheck));
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, [ready]);
   /** A new view starts from its heading, for the eye and for a screen reader. */
   const shown = useRef(view);
-  const ready = !!state;
-  useEffect(() => {
-    if (!ready || shown.current === view) return;
+  const begin = useCallback(() => {
+    if (shown.current === view) return;
     shown.current = view;
     scrollTo(0, 0);
     const at = part && document.getElementById(part);
@@ -191,9 +185,9 @@ export function Studio({ gateway, view, href, here }: Props) {
       at.scrollIntoView({ block: "start" });
       at.querySelector("summary")?.focus({ preventScroll: true });
     } else main.current?.querySelector<HTMLElement>("h1")?.focus({ preventScroll: true });
-  }, [view, part, ready]);
+  }, [view, part]);
 
-  const count = state ? (state.may("homes") ? tasksOf(state.library).length + entriesToCheck(state.library, new Date().toISOString().slice(0, 10)).length : 0) + deskOf(state).length : 0;
+  const count = state ? (state.may("homes") ? tasksOf(state.library).length + (toCheck?.(state.library, new Date().toISOString().slice(0, 10)).length ?? 0) : 0) + deskOf(state).length : 0;
   const tabs = [
     ["", t.nav.tasks, count],
     ...(!state || state.may("homes") ? ([["bostader", t.nav.homes, 0]] as const) : []),
@@ -209,9 +203,11 @@ export function Studio({ gateway, view, href, here }: Props) {
   if (state && (kind === "visa" || (kind === "prov" && made(id)))) {
     return (
       <StudioContext value={state}>
-        <Suspense fallback={<p className={css.loading}>{t.source.fetching}</p>}>
-          {kind === "visa" ? <Preview id={id} /> : <IntakePreview id={id} />}
-        </Suspense>
+        <Begin value={begin}>
+          <Suspense fallback={<p className={css.loading}>{t.source.fetching}</p>}>
+            <Begun>{kind === "visa" ? <Preview id={id} /> : <IntakePreview id={id} />}</Begun>
+          </Suspense>
+        </Begin>
       </StudioContext>
     );
   }
@@ -251,40 +247,48 @@ export function Studio({ gateway, view, href, here }: Props) {
           )
         ) : (
           <StudioContext value={state}>
-            {kind === "" && <Tasks />}
-            {state.may("homes") && (
-              <>
-                {kind === "bostader" && <Homes />}
-                {kind === "kunskap" && <Knowledge />}
-                {kind === "ny" && <HomeEditor key="ny" />}
-                {kind === "hem" && (known(id) ? <HomeEditor key={view} id={id} part={part} /> : <Homes />)}
-                {WORKSHOPS.has(kind) && known(id) && (
-                  <Suspense fallback={<Waiting />}>
-                    {kind === "bild" && part && <Darkroom key={view} homeId={id} id={part} />}
-                    {kind === "regi" && <Director key={view} id={id} />}
-                    {kind === "film" && <Films key={view} id={id} />}
-                    {kind === "text" && <Texts key={view} id={id} />}
-                    {kind === "serie" && <Series key={view} homeId={id} />}
-                  </Suspense>
-                )}
-                {kind === "salj" && (known(id) ? <SaleDesk key={id} id={id} /> : <Homes />)}
-                {kind === "fil" && <FileImport />}
-                {kind === "profil" && <Profile />}
-                {kind === "hamtningar" && <Log />}
-              </>
-            )}
-            {kind === "kunder" && <Clients />}
-            {kind === "bjud-in" && <Invite />}
-            {state.may("clients") && (kind === "intag" || kind === "prov") && (id === "nytt" ? <NewIntake /> : made(id) ? <IntakeEditor key={id} id={id} /> : <IntakeRoom />)}
-            {kind === "morgon" && <MorningLetter />}
-            {kind === "mal" && owner && <GoalsView />}
-            {kind === "kund" && (state.circle.people.some((x) => x.id === id) ? <Client key={id} id={id} /> : <Clients />)}
-            {kind === "visningar" && <ViewingsDesk />}
-            {kind === "visning" && <ViewingMode key={view} listingId={id} day={part ?? ""} />}
-            {kind === "mer" && <More />}
-            {kind === "utskick" && <Outbox />}
-            {kind === "regler" && owner && <Rules />}
-            {kind === "sakerhet" && <Security />}
+            <Begin value={begin}>
+              {kind === "" && (
+                <Begun>
+                  <Tasks />
+                </Begun>
+              )}
+              {state.may("homes") && (
+                <>
+                  {kind === "bostader" && <Later view="bostader" waiting={<Waiting />} />}
+                  {kind === "kunskap" && <Later view="kunskap" waiting={<Waiting />} />}
+                  {kind === "ny" && <Later view="ny" key="ny" waiting={<Waiting />} />}
+                  {kind === "hem" && (known(id) ? <Later view="hem" key={view} id={id} part={part} waiting={<Waiting />} /> : <Later view="bostader" waiting={<Waiting />} />)}
+                  {WORKSHOPS.has(kind) && known(id) && (
+                    <Suspense fallback={<Waiting />}>
+                      <Begun>
+                        {kind === "bild" && part && <Darkroom key={view} homeId={id} id={part} />}
+                        {kind === "regi" && <Director key={view} id={id} />}
+                        {kind === "film" && <Films key={view} id={id} />}
+                        {kind === "text" && <Texts key={view} id={id} />}
+                        {kind === "serie" && <Series key={view} homeId={id} />}
+                      </Begun>
+                    </Suspense>
+                  )}
+                  {kind === "salj" && (known(id) ? <Later view="salj" key={id} id={id} waiting={<Waiting />} /> : <Later view="bostader" waiting={<Waiting />} />)}
+                  {kind === "fil" && <Later view="fil" waiting={<Waiting />} />}
+                  {kind === "profil" && <Later view="profil" waiting={<Waiting />} />}
+                  {kind === "hamtningar" && <Later view="hamtningar" waiting={<Waiting />} />}
+                </>
+              )}
+              {kind === "kunder" && <Later view="kunder" waiting={<Waiting />} />}
+              {kind === "bjud-in" && <Later view="bjud-in" waiting={<Waiting />} />}
+              {state.may("clients") && (kind === "intag" || kind === "prov") && (id === "nytt" ? <Later view="intag-nytt" waiting={<Waiting />} /> : made(id) ? <Later view="intag" key={id} id={id} waiting={<Waiting />} /> : <Later view="intag-alla" waiting={<Waiting />} />)}
+              {kind === "morgon" && <Later view="morgon" waiting={<Waiting />} />}
+              {kind === "mal" && owner && <Later view="mal" waiting={<Waiting />} />}
+              {kind === "kund" && (state.circle.people.some((x) => x.id === id) ? <Later view="kund" key={id} id={id} waiting={<Waiting />} /> : <Later view="kunder" waiting={<Waiting />} />)}
+              {kind === "visningar" && <Later view="visningar" waiting={<Waiting />} />}
+              {kind === "visning" && <Later view="visning" key={view} listingId={id} day={part ?? ""} waiting={<Waiting />} />}
+              {kind === "mer" && <Later view="mer" waiting={<Waiting />} />}
+              {kind === "utskick" && <Later view="utskick" waiting={<Waiting />} />}
+              {kind === "regler" && owner && <Later view="regler" waiting={<Waiting />} />}
+              {kind === "sakerhet" && <Later view="sakerhet" waiting={<Waiting />} />}
+            </Begin>
           </StudioContext>
         )}
         {state && gateway.leave && kind === "mer" && (

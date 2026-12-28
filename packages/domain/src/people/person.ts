@@ -1,7 +1,8 @@
 import { NOTICES, type Notices, type Person, type Role } from "./types";
 
+let days: Intl.DateTimeFormat | undefined;
 /** The day in Stockholm, as 2026-12-28. */
-export const dayOf = (iso: string) => new Date(iso).toLocaleDateString("sv-SE", { timeZone: "Europe/Stockholm" });
+export const dayOf = (iso: string) => (days ??= new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Stockholm" })).format(new Date(iso));
 
 export type Contact = Pick<Person, "name" | "email" | "phone" | "language">;
 export const NO_NOTICES: Notices = { room: [], answer: [], viewing: [], preview: [], match: [], sale: [], reminder: [] };

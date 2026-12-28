@@ -1,7 +1,7 @@
-import { pagesFor } from "@/lib/pages";
+import { presentationPage } from "@/lib/pages/presentation";
 
 export const dynamic = "force-dynamic";
 
-const { metadata, Page } = pagesFor("en").presentation;
+const { metadata, Page } = presentationPage("en");
 export { metadata };
 export default Page;

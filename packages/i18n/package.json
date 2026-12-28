@@ -11,7 +11,8 @@
     "./knowledge": "./src/knowledge.ts",
     "./workshop": "./src/workshop.ts",
     "./selling": "./src/selling.ts",
-    "./mandates": "./src/mandates.ts"
+    "./mandates": "./src/mandates.ts",
+    "./answers": "./src/answers.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

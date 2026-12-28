@@ -1,6 +1,7 @@
 "use client";
 import { useId, useRef, useState } from "react";
 import { AROUND, placePicture, roomOf, versionInUse, type MediaItem } from "@ljuset/domain";
+import { answerTexts } from "@ljuset/i18n/answers";
 import { workshopTexts } from "@ljuset/i18n/workshop";
 import { useStudio, useStudioWords } from "./context";
 import { ExportPictures } from "./workshop/ExportPictures";
@@ -141,7 +142,7 @@ function PictureForm({ item, cover, saved, shown, edit, onEdit, onClose }: Secti
           <>
             {saved ? (
               <a href={href(`bild-${edit.id}.${item.id}`)} className="action" onClick={onClose}>
-                {workshop.darkroom.open}
+                {answerTexts(locale).edit}
               </a>
             ) : (
               <p className="soft">{workshop.darkroom.saveFirst}</p>

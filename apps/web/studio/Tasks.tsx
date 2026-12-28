@@ -7,7 +7,7 @@ import { deskOf } from "./Studio";
 import { Thumb } from "./Thumb";
 import { useStudio, useStudioWords } from "./context";
 import { SourceLine } from "./Log";
-import { workshopTexts } from "@ljuset/i18n/workshop";
+import { answerTexts } from "@ljuset/i18n/answers";
 import css from "./Studio.module.css";
 
 /** Everything only Adam can settle, home by home, with the answer right beside the question. */
@@ -64,7 +64,7 @@ const keyOf = (task: Task) => `${task.kind}-${task.kind === "question" ? task.qu
 export function TaskItem({ task, record }: { task: Task; record: HomeRecord }) {
   const { t, fact, format, locale } = useStudioWords();
   const { send, busy, href } = useStudio();
-  const { outdated } = workshopTexts(locale);
+  const { outdated } = answerTexts(locale);
   const { edit } = record;
   const { listing } = record.stored;
   const save = (next: typeof edit) => void send({ do: "edit", edit: next });

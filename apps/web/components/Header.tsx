@@ -7,7 +7,6 @@ import { AppearanceButton, AppearanceChoice } from "./Appearance";
 import { Icon } from "./Icon";
 import { LanguageLink } from "./LanguageLink";
 import { useMe } from "@/client/me";
-import { knowledgeTexts } from "@ljuset/i18n/knowledge";
 import { useWords } from "@/lib/words";
 import css from "./Header.module.css";
 
@@ -20,21 +19,20 @@ interface Props {
 
 export function Header({ here, over }: Props) {
   const { say, routes, locale } = useWords();
-  const know = knowledgeTexts(locale).nav;
   const dialog = useRef<HTMLDialogElement>(null);
   const saved = useSaved().length;
   const { who } = useMe();
   const close = () => dialog.current?.close();
   const links = [
     [routes.homes, say.nav.homes],
-    [routes.areas, know.areas],
-    [routes.ask, know.ask],
+    [routes.areas, say.nav.areas],
+    [routes.ask, say.nav.ask],
     [routes.agent, say.nav.agent],
     [routes.saved, say.nav.saved],
     who === "staff" ? [routes.studio, say.nav.studio] : who === "client" ? [routes.room, say.nav.room] : [routes.signIn, say.nav.signIn],
   ] as const;
   /** The menu has room for one more than the row does. */
-  const all = [...links.slice(0, 3), [routes.calculators, know.calculators] as const, ...links.slice(3)];
+  const all = [...links.slice(0, 3), [routes.calculators, say.nav.calculators] as const, ...links.slice(3)];
   const label = (href: string, text: string) => (href === routes.saved && saved ? `${text} (${saved})` : text);
 
   return (

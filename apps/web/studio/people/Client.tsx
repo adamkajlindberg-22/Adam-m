@@ -2,10 +2,12 @@
 import { useRef, useState } from "react";
 import { EMAIL, hashCode, isOwner, isPhone, KEY_DAYS, keyState, newCode, newId, sameContact, STAFF_PARTS, zonedTime, type ClientCard, type ClientQuestion, type ClientRoom, type HomeLink, type Person, type Role } from "@ljuset/domain";
 import { useStudio, useStudioWords } from "../context";
-import { IntakeList, presentTo } from "../mandates/Intakes";
+import { handed } from "../handed";
+import { IntakeList } from "../mandates/Intakes";
 import { Thumb } from "../Thumb";
 import { Answer } from "./Desk";
-import { Choice, Field, Share, Tick, useHomes } from "./common";
+import { Choice, Field, Tick, useHomes } from "./common";
+import { Share } from "./Share";
 import { Recorder } from "./Recorder";
 import css from "../Studio.module.css";
 
@@ -159,7 +161,7 @@ function Ties({ person }: { person: Person }) {
         </div>
       )}
       {person.state === "active" && (
-        <a href={href("intag-nytt")} className="quiet" onClick={() => presentTo({ person })}>
+        <a href={href("intag-nytt")} className="quiet" onClick={() => void (handed.present = { person })}>
           {m.intake.make}
         </a>
       )}

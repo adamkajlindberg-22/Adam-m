@@ -61,8 +61,8 @@ export function RoomView({ portal, now }: { portal: Cards; now: string }) {
           )}
         </div>
 
-        {sells.map((h) => (
-          <Sale key={h.id} home={h} />
+        {sells.map((h, i) => (
+          <Sale key={h.id} home={h} first={i === 0} />
         ))}
 
         {presented && (
@@ -222,8 +222,11 @@ function VisitLine({ visit: v, home }: { visit: Visit; home: HomeSummary }) {
   );
 }
 
+/** On a phone the picture says which home it is. The full size is for the home's own page. */
+const LIGHT = "(min-width: 60rem) 50vw, 80vw";
+
 /** The seller's own home, and the way to everything about the sale. */
-function Sale({ home: h }: { home: HomeSummary }) {
+function Sale({ home: h, first }: { home: HomeSummary; first: boolean }) {
   const { say, t, routes, locale } = useClientWords();
   const { circle } = useMe();
   const { sale: w } = sellingTexts(locale).room;
@@ -232,7 +235,7 @@ function Sale({ home: h }: { home: HomeSummary }) {
     <section className={css.sale}>
       <article>
         <Link href={routes.sale} className={css.view} onClick={choose}>
-          <Photo picture={h.hero} sizes="(min-width: 60rem) 50vw, 100vw" focus={h.heroFocus} priority alt="" />
+          <Photo picture={h.hero} sizes={LIGHT} focus={h.heroFocus} priority={first} alt="" />
           <span className="sr">{w.open}</span>
         </Link>
         <Altered picture={h.hero} place="above" />

@@ -4,13 +4,10 @@ import { AREA_KEYS, areaOf, EMAIL, isPhone, newId, openHomes, type Application, 
 import { sellingTexts } from "@ljuset/i18n/selling";
 import { MAP_AREA, PortalMap } from "@/components/PortalMap";
 import { useStudio, useStudioWords } from "../context";
+import { handed } from "../handed";
 import { Choice, Field, WaitForYes } from "../people/common";
 import css from "../Studio.module.css";
 import own from "./Mandates.module.css";
-
-/** Filled in from a request for a valuation or from a client's card, and emptied when it has been used. */
-let request: { application?: Application; person?: Person } | undefined;
-export const presentTo = (from: NonNullable<typeof request>) => void (request = from);
 
 export function useIntakeState() {
   const { m, format } = useStudioWords();
@@ -112,8 +109,8 @@ export function NewIntake() {
   const w = m.intake;
   const form = useRef<HTMLFormElement>(null);
   const [from] = useState(() => {
-    const kept = request;
-    request = undefined;
+    const kept = handed.present;
+    handed.present = undefined;
     return kept;
   });
   const a = from?.application;

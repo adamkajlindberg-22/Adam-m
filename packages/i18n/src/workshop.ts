@@ -7,7 +7,6 @@ const sv = {
   darkroom: {
     title: "Bilden",
     back: "Till bostadens bilder",
-    open: "Redigera bilden",
     series: "Samma ton i alla bilder",
     saveFirst: "Spara bostaden först, så kan du redigera bilden.",
     loading: "Hämtar bilden",
@@ -157,24 +156,6 @@ const sv = {
     text: "Alla bilder i full storlek med bildtexter. Ändrade bilder har märkningen inritad, och den går inte att välja bort.",
     get: "Hämta alla bilder",
     getting: "Packar bilderna",
-  },
-  approval: {
-    title: "Säljarens godkännande",
-    text: "Säljaren ser bilderna så som de kommer att visas, med etiketter och original, och svarar i sin del av portalen.",
-    noSeller: "Ingen säljare är kopplad till bostaden än.",
-    invite: "Bjud in säljaren",
-    ask: (n: number, who: string) => `Be ${who} titta på ${count(n, "bild", "bilder")}`,
-    askAgain: (n: number, who: string) => `Be ${who} titta igen på ${count(n, "bild", "bilder")}`,
-    sent: (d: string) => `Du frågade ${d}. Svaret har inte kommit än.`,
-    yes: (who: string, d: string) => `${who} godkände bilderna ${d}.`,
-    changes: (who: string, d: string) => `${who} vill ändra något, ${d}.`,
-    since: (n: number) => (n === 1 ? "En bild är ny eller ändrad sedan du frågade." : `${n} bilder är nya eller ändrade sedan du frågade.`),
-    waiting: (n: number) => (n === 1 ? "En ändrad bild väntar på säljaren och visas inte än." : `${n} ändrade bilder väntar på säljaren och visas inte än.`),
-    brief: { sent: "Väntar på svar", yes: "Godkända", changes: "Säljaren vill ändra", since: "Ändrade efter svaret" },
-    desk: { yes: (who: string, a: string) => `${who} har godkänt bilderna av ${a}`, changes: (who: string, a: string) => `${who} vill ändra i bilderna av ${a}` },
-    show: (n: number) => (n === 1 ? "Visa den godkända bilden" : `Visa de ${n} godkända bilderna`),
-    seen: "Klart",
-    words: "Det här svarade säljaren på",
   },
   /** Said when something typed on the home's own page cannot be read. */
   stopped: "Något på bostadens sida behöver rättas först. Öppna den.",
@@ -428,7 +409,6 @@ const sv = {
     since: "Bilder har ändrats sedan dess",
     show: "Visa",
   },
-  outdated: { title: "Bilden är utbytt hos Mäklarringen", text: "Din ändring gjordes på den gamla bilden och visas därför inte längre. Öppna bilden och gör om ändringen.", open: "Öppna bilden" },
 };
 
 export type WorkshopWords = typeof sv;
@@ -437,7 +417,6 @@ const en: WorkshopWords = {
   darkroom: {
     title: "The picture",
     back: "To the home's pictures",
-    open: "Edit the picture",
     series: "The same tone in every picture",
     saveFirst: "Save the home first, and then you can edit the picture.",
     loading: "Fetching the picture",
@@ -584,24 +563,6 @@ const en: WorkshopWords = {
     text: "Every picture in full size with captions. Altered pictures have the label drawn in, and it cannot be left out.",
     get: "Download all pictures",
     getting: "Packing the pictures",
-  },
-  approval: {
-    title: "The seller's approval",
-    text: "The seller sees the pictures as they will be shown, with labels and originals, and answers in their part of the portal.",
-    noSeller: "No seller is connected to the home yet.",
-    invite: "Invite the seller",
-    ask: (n, who) => `Ask ${who} to look at ${count(n, "picture", "pictures")}`,
-    askAgain: (n, who) => `Ask ${who} to look at ${count(n, "picture", "pictures")} again`,
-    sent: (d) => `You asked on ${d}. No answer yet.`,
-    yes: (who, d) => `${who} approved the pictures on ${d}.`,
-    changes: (who, d) => `${who} wants something changed, ${d}.`,
-    since: (n) => (n === 1 ? "One picture is new or changed since you asked." : `${n} pictures are new or changed since you asked.`),
-    waiting: (n) => (n === 1 ? "One altered picture is waiting for the seller and is not shown yet." : `${n} altered pictures are waiting for the seller and are not shown yet.`),
-    brief: { sent: "Waiting for an answer", yes: "Approved", changes: "The seller wants changes", since: "Changed after the answer" },
-    desk: { yes: (who, a) => `${who} has approved the pictures of ${a}`, changes: (who, a) => `${who} wants changes in the pictures of ${a}` },
-    show: (n) => (n === 1 ? "Show the approved picture" : `Show the ${n} approved pictures`),
-    seen: "Done",
-    words: "This is what the seller answered",
   },
   stopped: "Something on the home's page has to be put right first. Open it.",
   director: {
@@ -854,7 +815,6 @@ const en: WorkshopWords = {
     since: "Pictures have changed since then",
     show: "Show",
   },
-  outdated: { title: "The picture has been replaced at Mäklarringen", text: "Your change was made on the old picture and is therefore no longer shown. Open the picture and make the change again.", open: "Open the picture" },
 };
 
 export const workshopTexts = (locale: Locale): WorkshopWords => (locale === "sv" ? sv : en);

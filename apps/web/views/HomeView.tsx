@@ -70,7 +70,7 @@ export function HomeView({ home: h, next, agent, syncedAt, now, rates }: Props) 
     ...(hasHouse(h) ? [{ id: "huset", label: t.sections.house }] : []),
     ...(h.association || h.documents.length ? [{ id: "foreningen", label: h.association ? t.sections.association : t.documents.title }] : []),
     ...(hasPlace(h) ? [{ id: "laget", label: t.sections.place }] : []),
-    ...(h.locked ? [] : [{ id: "fraga", label: knowledgeTexts(locale).nav.ask }]),
+    ...(h.locked ? [] : [{ id: "fraga", label: say.nav.ask }]),
     { id: "visning", label: t.sections.viewing },
   ];
 
