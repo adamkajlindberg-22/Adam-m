@@ -3,9 +3,10 @@ import { createServer } from "node:http";
 import { createServer as createHttp2, type ServerHttp2Stream } from "node:http2";
 import type { AddressInfo, Server } from "node:net";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { hashCode, newCode, type MessageKind, type StaffCommand } from "@ljuset/domain";
+import { buyersLike, hashCode, newCode, type MessageKind, type StaffCommand } from "@ljuset/domain";
 import {
   androidOrigins, applePush, dropPhone, endSession, fingerprintsOf, googlePush, keepPhone, openCircle, openOwn, pushSenders, readPhone, readSession, runClient, runStaff, sendPushes, useKey,
+  closeReviewer, openReviewer, REVIEWER,
   type Phone, type PushSender, type Role, type Session, type Told,
 } from "../src/index";
 import { testDb } from "./setup";
@@ -236,5 +237,37 @@ describe("the services", () => {
     const print = Array.from({ length: 32 }, (_, i) => i.toString(16).padStart(2, "0")).join(":");
     expect(fingerprintsOf(`${print}, nonsense`)).toEqual([print.toUpperCase()]);
     expect(androidOrigins(print)).toEqual([`android:apk-key-hash:${Buffer.from(Array.from({ length: 32 }, (_, i) => i)).toString("base64url")}`]);
+  });
+});
+
+describe("the account for those who review the app", () => {
+  const enter = (code: string) => useKey(db, code, "test", {});
+  it("opens until it is taken away, and a new key shuts the old", async () => {
+    const first = await openReviewer(db, "adam");
+    expect((await enter(first.code)).status).toBe("open");
+    await db.own("update portal.invitations set used_at = now() - interval '40 days'");
+    expect((await enter(first.code)).status).toBe("open");
+    const second = await openReviewer(db, "adam");
+    expect((await enter(first.code)).status).toBe("spent");
+    expect((await enter(second.code)).status).toBe("open");
+    expect((await openCircle(db, "adam")).people.filter((p) => p.trial).map((p) => p.id)).toEqual([REVIEWER]);
+    await closeReviewer(db, "adam");
+    expect((await enter(second.code)).status).toBe("unknown");
+    expect((await openCircle(db, "adam")).people.some((p) => p.id === REVIEWER)).toBe(false);
+  });
+  it("sees nobody else, and is part of no number", async () => {
+    const mia = await person("mia");
+    const { code } = await openReviewer(db, "adam");
+    await enter(code);
+    expect((await openOwn(db, REVIEWER)).people.map((p) => p.id)).toEqual([REVIEWER]);
+    const wish = (id: string) => ({ do: "wish" as const, wish: { id, areas: [], rooms: 2 } });
+    await runClient(db, REVIEWER, wish("w1"));
+    const count = async () => (await db.pg.query<{ n: number }>("select portal.buyers_like('{\"rooms\":3}', '{}') as n")).rows[0]!.n;
+    expect(await count()).toBe(0);
+    await runClient(db, mia.personId, wish("w2"));
+    expect(await count()).toBe(1);
+    expect(buyersLike(await openCircle(db, "adam"), { rooms: 3 } as never)).toBe(1);
+    const counted = async (who: string) => (await db.pg.query<{ yes: boolean }>("select portal.is_counted($1) as yes", [who])).rows[0]!.yes;
+    expect([await counted(REVIEWER), await counted("adam"), await counted("mia")]).toEqual([false, false, true]);
   });
 });

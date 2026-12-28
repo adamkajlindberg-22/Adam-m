@@ -20,7 +20,7 @@ export function Questions({ homes, about: only, title, text: lead }: { homes: Ho
   const home = (listing?: string) => homes.find((h) => h.id === listing)?.address;
   const date = (iso: string) => format.date(new Date(iso));
   return (
-    <section className={css.part}>
+    <section id="fragor" className={css.part}>
       <h2>{title ?? t.room.ask}</h2>
       {lead && <p className="lead">{lead}</p>}
       <form

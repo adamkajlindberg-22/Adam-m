@@ -130,7 +130,7 @@ export function RoomView({ portal, now }: { portal: Cards; now: string }) {
         )}
 
         {(looks || visits.length > 0) && (
-          <section className={css.part}>
+          <section id="visningar" className={css.part}>
             <h2>{t.room.viewings}</h2>
             {visits.length ? (
               <ul className={css.lines}>

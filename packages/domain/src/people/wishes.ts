@@ -1,5 +1,6 @@
 import { areaOf } from "../areas/near";
 import type { Home, HomeSummary } from "../portal/model";
+import { isCounted } from "./person";
 import type { Circle, Likeness, Wish } from "./types";
 
 /** `roomCount` must be said, since a listing calls it something else. */
@@ -24,6 +25,6 @@ export const fits = (home: Seen, w: Wanted): boolean => home.status !== "sold" &
  * Each person counts once, and nobody who works here or sells this very home counts at all.
  */
 export function buyersLike(circle: Circle, home: Likeness, besides: (personId: string) => boolean = () => false): number {
-  const counted = new Set(circle.people.filter((p) => p.state === "active" && !p.roles.some((r) => r === "owner" || r === "assistant") && !besides(p.id)).map((p) => p.id));
+  const counted = new Set(circle.people.filter((p) => p.state === "active" && isCounted(p) && !besides(p.id)).map((p) => p.id));
   return new Set(circle.wishes.filter((w) => counted.has(w.personId) && suits(home, w)).map((w) => w.personId)).size;
 }

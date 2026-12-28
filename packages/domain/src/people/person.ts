@@ -5,6 +5,8 @@ let days: Intl.DateTimeFormat | undefined;
 export const dayOf = (iso: string) => (days ??= new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Stockholm" })).format(new Date(iso));
 
 export type Contact = Pick<Person, "name" | "email" | "phone" | "language">;
+/** Whether someone is a real client. Whoever works here, or tries the app for a store, is never part of a number that is shown to anyone. */
+export const isCounted = (p: Pick<Person, "roles" | "trial">) => !p.trial && !p.roles.some((r) => r === "owner" || r === "assistant");
 export const NO_NOTICES: Notices = { room: [], answer: [], viewing: [], preview: [], match: [], sale: [], reminder: [] };
 /** Whoever left an e-mail address or a number asked to be reached there about the homes. Marketing is something else. */
 export const usual = ({ email, phone }: Pick<Person, "email" | "phone">): Notices[keyof Notices] => (email ? ["email"] : phone ? ["sms"] : []);

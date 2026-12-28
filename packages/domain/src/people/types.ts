@@ -48,6 +48,8 @@ export interface Person {
   book?: boolean;
   /** Has the app on a phone that may be told things. Never written by hand. */
   app?: boolean;
+  /** Tries the app for Apple or Google. Is shown to Adam as anyone else, and counted nowhere. */
+  trial?: boolean;
 }
 
 /** Adam's own card about a client. The client never sees it. */

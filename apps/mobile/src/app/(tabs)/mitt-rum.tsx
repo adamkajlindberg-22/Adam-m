@@ -15,7 +15,6 @@ import { Altered, Photo } from "@/pictures";
 import { Screen } from "@/screen";
 import { useTheme, useWords } from "@/settings";
 import { useHomes, useApp, useMe, useNow } from "@/state";
-import { gutter } from "@/theme";
 import { Action, Area, Body, Display, Part, Quiet, Second } from "@/ui";
 
 export default function Room() {
@@ -149,15 +148,15 @@ function Mine() {
 
 function Chosen({ home: h, comment, voice }: { home: Home; comment?: string; voice?: Voice }) {
   const theme = useTheme();
-  const { say, format, t } = useWords();
+  const { say, format } = useWords();
   return (
     <View style={{ gap: 12 }}>
       <Link href={{ pathname: "/bostader/[slug]", params: { slug: h.slug } }} asChild>
-        <Pressable accessibilityRole="link" accessibilityLabel={t.room.see(h.address)} style={{ gap: 12 }}>
+        <Pressable accessibilityRole="link" style={{ gap: 12 }}>
           <Link.AppleZoom>
             <Photo picture={h.hero} width={1200} focus={h.heroFocus} decorative style={{ aspectRatio: 4 / 3 }} />
           </Link.AppleZoom>
-          <View style={{ paddingHorizontal: gutter, gap: 4 }}>
+          <Part gap={4}>
             {h.early ? <Body strong>{say.home.early.title(format.date(new Date(h.early)))}</Body> : null}
             <Display size={36} level={3}>
               {h.address}
@@ -168,15 +167,17 @@ function Chosen({ home: h, comment, voice }: { home: Home; comment?: string; voi
               {!!h.roomCount && <Body>{say.facts.roomCount(format.decimal(h.roomCount))}</Body>}
               {!!h.livingArea && <Area value={h.livingArea} />}
             </View>
-          </View>
+          </Part>
         </Pressable>
       </Link>
       <Altered picture={h.hero} style={{ position: "absolute", top: 0, left: 0, right: 0 }} />
       {(comment || voice) && (
-        <View style={{ marginHorizontal: gutter, paddingLeft: 16, borderLeftWidth: 1, borderColor: theme.accent, gap: 12 }}>
-          {comment ? <Body lead>{comment}</Body> : null}
-          {voice && <VoicePlayer voice={voice} />}
-        </View>
+        <Part>
+          <View style={{ paddingLeft: 16, borderLeftWidth: 1, borderColor: theme.accent, gap: 12 }}>
+            {comment ? <Body lead>{comment}</Body> : null}
+            {voice && <VoicePlayer voice={voice} />}
+          </View>
+        </Part>
       )}
     </View>
   );

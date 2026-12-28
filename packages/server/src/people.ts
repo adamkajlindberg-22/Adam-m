@@ -134,8 +134,8 @@ export async function loadForDoor(q: Query, hash: string, signedIn?: string): Pr
 
 const ROWS = {
   users: (p: Person): Row => {
-    const { language, notices, marketingAt, aiAt, leavingAt, tip } = p;
-    return { id: p.id, name: p.name, email: p.email, phone: p.phone, state: p.state, data: json({ language, notices, marketingAt, aiAt, leavingAt, tip }), created_at: time(p.createdAt) };
+    const { language, notices, marketingAt, aiAt, leavingAt, tip, trial } = p;
+    return { id: p.id, name: p.name, email: p.email, phone: p.phone, state: p.state, data: json({ language, notices, marketingAt, aiAt, leavingAt, tip, trial }), created_at: time(p.createdAt) };
   },
   invitations: (k: Circle["keys"][number]): Row => ({ id: k.id, kind: k.kind, user_id: k.personId, listing_id: k.listingId, code_hash: k.hash, data: json({ greeting: k.greeting, opens: k.opens, code: k.code, viewingId: k.viewingId, again: k.again }), created_at: time(k.createdAt), expires_at: time(k.expiresAt), used_at: time(k.usedAt), revoked_at: time(k.revokedAt) }),
   client_cards: (c: Circle["cards"][number]): Row => ({ user_id: c.id, card: json(c) }),

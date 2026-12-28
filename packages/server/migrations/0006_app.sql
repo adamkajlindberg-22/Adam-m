@@ -48,3 +48,36 @@ create function portal.drop_device(gone text) returns void language sql security
 revoke all on function portal.has_app(text), portal.take_pushes(int), portal.give_back_push(text), portal.drop_device(text) from public;
 grant execute on function portal.has_app(text) to portal_studio, portal_person, portal_door;
 grant execute on function portal.take_pushes(int), portal.give_back_push(text), portal.drop_device(text) to portal_sender;
+
+/* ---- Those who try the app for a store ---- */
+
+-- They are clients like any other, except that they are no part of any number. A visitor nobody knows is counted.
+create function portal.is_counted(who text) returns boolean language sql stable security definer set search_path = '' as $$
+  select not portal.works_here(who) and not exists (select from portal.users u where u.id = who and coalesce((u.data->>'trial')::boolean, false)) $$;
+revoke all on function portal.is_counted(text) from public;
+create or replace function portal.buyers_like(home jsonb, besides text[]) returns int language sql stable security definer set search_path = '' as $$
+  select count(distinct s.user_id)::int from portal.saved_searches s join portal.users u on u.id = s.user_id
+  where u.state = 'active' and portal.is_counted(s.user_id) and s.user_id <> all (besides) and portal.suits(home, s.wish) $$;
+create or replace function portal.sale_numbers(listing text) returns jsonb language sql stable security definer set search_path = '' as $$
+  with counted as (
+    select u.id from portal.users u
+    where portal.is_counted(u.id) and not exists (select from portal.memberships m where m.user_id = u.id and m.listing_id = listing and m.as_role = 'seller')
+  ), days as (
+    select to_char(coalesce(a.start_at, a.checked_in_at, a.created_at) at time zone 'Europe/Stockholm', 'YYYY-MM-DD') as day, count(*) as signed, count(a.checked_in_at) as came,
+      count(*) filter (where f.answer->>'interest' = 'yes') as yes, count(*) filter (where f.answer->>'interest' = 'maybe') as maybe, count(*) filter (where f.answer->>'interest' = 'no') as no
+    from portal.attendances a join counted c on c.id = a.user_id left join portal.feedback f on f.attendance_id = a.id
+    where a.listing_id = listing and a.cancelled_at is null group by 1
+  )
+  select jsonb_strip_nulls(jsonb_build_object(
+    'id', listing,
+    'views', (select jsonb_build_object('all', sum(v.n), 'week', coalesce(sum(v.n) filter (where v.day > (now() at time zone 'Europe/Stockholm')::date - 7), 0)) from portal.home_views v where v.listing_id = listing having count(*) > 0),
+    'saved', (select count(*) from portal.plans p join counted c on c.id = p.user_id where p.plan->'saved' ? listing),
+    'questions', (select count(*) from portal.questions q join counted c on c.id = q.user_id where q.listing_id = listing),
+    'days', (select coalesce(jsonb_agg(to_jsonb(d) order by d.day), '[]') from days d),
+    'buyers', portal.buyers_like(portal.likeness((select h.home from portal.published_homes h where h.listing_id = listing and h.locale = 'sv')), array(select m.user_id from portal.memberships m where m.listing_id = listing and m.as_role = 'seller'))))
+  where portal.sells(listing) or portal.staff_may('homes') $$;
+create or replace function portal.count_view(listing text) returns void language sql security definer set search_path = '' as $$
+  insert into portal.home_views (listing_id, day, n)
+  select h.listing_id, (now() at time zone 'Europe/Stockholm')::date, 1 from portal.published_homes h
+  where h.listing_id = listing and h.locale = 'sv' and h.open and portal.is_counted(portal.me()) and not portal.sells(listing)
+  on conflict (listing_id, day) do update set n = portal.home_views.n + 1 $$;

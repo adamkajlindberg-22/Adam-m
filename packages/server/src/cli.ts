@@ -7,13 +7,14 @@
  *   check              asks the sources whether they still say what our answers build on
  *   dump <file>        writes the whole library to a file, and the documents' words to pages.json beside it, for the private test link
  *   reset [e-mail]     takes away the passkeys, codes and sessions of Adam or an assistant who has lost their phone
+ *   reviewer [off]     makes the key that Apple and Google try the app with, or takes the account away again
  */
 import { existsSync } from "node:fs";
 import { readFile, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { buildPortal, englishOf, tasksOf, untranslated, type DocumentPage, type ListingOverride } from "@ljuset/domain";
 import { ENTRANCE, LISTING_OVERRIDES, OVERRIDES_IN_ENGLISH } from "@ljuset/domain/overrides";
-import { ADAM, ADAM_ID, checkSources, connect, DATA_DIR, diskFiles, maklarringenSource, openLibrary, readDocuments, syncOnce, type Query } from "./index";
+import { ADAM, ADAM_ID, checkSources, closeReviewer, connect, DATA_DIR, diskFiles, maklarringenSource, openLibrary, openReviewer, readDocuments, syncOnce, type Query } from "./index";
 import { loadLibrary, lock } from "./library";
 import { publish } from "./publish";
 import { resetFactors } from "./door";
@@ -84,8 +85,18 @@ try {
       console.log("Signed out everywhere. The next sign-in asks for a new second factor.");
       break;
     }
+    case "reviewer": {
+      if (argument === "off") {
+        await closeReviewer(db, ADAM_ID, diskFiles(DATA_DIR));
+        console.log("The account is gone, and its key opens nothing.");
+        break;
+      }
+      const { code, until } = await openReviewer(db, ADAM_ID);
+      console.log(`${process.env.SITE_URL ?? ""}/en/nyckel/${code}\nopens until ${until.slice(0, 10)}. Write it in the notes to the reviewer and nowhere else.`);
+      break;
+    }
     default:
-      throw new Error("Say migrate, seed, sync, read, check, dump or reset");
+      throw new Error("Say migrate, seed, sync, read, check, dump, reset or reviewer");
   }
 } finally {
   await db.close();

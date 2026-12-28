@@ -1,7 +1,7 @@
 import type { PresentedListing } from "../listings/types";
 import { lastAnswer, lastRequest } from "../pictures/approval";
 import { same } from "../same";
-import { dayOf } from "./person";
+import { dayOf, isCounted } from "./person";
 import { lastConsent } from "./rights";
 import type { AskedText, Circle, Likeness, PictureAnswer, PictureRequest, Preview, SaleDay, SaleNumbers, SaleStep, SaleUpdate, SellerConsent, TextAnswer, TextRequest } from "./types";
 import { buyersLike } from "./wishes";
@@ -42,7 +42,7 @@ export function textApprovalOf(circle: Circle, listingId: string, now: AskedText
 
 /** The database counts the same for the seller, in `portal.sale_numbers`. */
 export function saleNumbers(circle: Circle, listingId: string, home: Likeness): SaleNumbers {
-  const counts = new Set(circle.people.filter((p) => !p.roles.some((r) => r === "owner" || r === "assistant") && !p.homes.some((h) => h.id === listingId && h.as === "seller")).map((p) => p.id));
+  const counts = new Set(circle.people.filter((p) => isCounted(p) && !p.homes.some((h) => h.id === listingId && h.as === "seller")).map((p) => p.id));
   const days = new Map<string, SaleDay>();
   for (const v of circle.visits) {
     if (v.listingId !== listingId || v.cancelledAt || !counts.has(v.personId)) continue;

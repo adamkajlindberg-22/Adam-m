@@ -112,7 +112,9 @@ export interface Goals {
   /** Requests that came through a link a client has passed on. */
   tips: number;
 }
-export function goalsOf(circle: Circle, now: string, months = 6): Goals {
+export function goalsOf(all: Circle, now: string, months = 6): Goals {
+  const trial = new Set(all.people.filter((p) => p.trial).map((p) => p.id));
+  const circle: Circle = trial.size ? { ...all, people: all.people.filter((p) => !trial.has(p.id)), questions: all.questions.filter((q) => !trial.has(q.personId)), visits: all.visits.filter((v) => !trial.has(v.personId)), intakes: all.intakes.filter((i) => !trial.has(i.personId)) } : all;
   const monthOf = (iso: string) => dayOf(iso).slice(0, 7);
   const [y, m] = monthOf(now).split("-").map(Number) as [number, number];
   const names = Array.from({ length: months }, (_, i) => new Date(Date.UTC(y, m - 1 - i, 1)).toISOString().slice(0, 7));
