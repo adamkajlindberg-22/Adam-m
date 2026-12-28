@@ -6,6 +6,7 @@ import { Labelled } from "@/pictures";
 import { useTheme, useWords } from "@/settings";
 import { type } from "@/theme";
 import { Body, Display, Icon, Line, Part, Press, Quiet, Row } from "@/ui";
+import { Long } from "./long";
 import { AssociationCheck, capital } from "./money";
 import { WIDEST } from "./rooms";
 import { SunPath } from "./sun-path";
@@ -15,6 +16,8 @@ const HOUSE = ["energyClass", "tenure", "buildingType", "builtYear", "bedrooms",
 export const hasHouse = (h: Home) => HOUSE.some((k) => h[k] !== undefined);
 export const hasPlace = (h: Home) => !!h.position || h.areaTexts.length > 0 || h.surroundings.length > 0;
 
+/** What a phone shows of the facts before anyone asks for the rest. */
+const FIRST = 6;
 /** A long value goes below its label, since a phone has no room for it beside. */
 const Fact = ({ label, value }: { label: string; value?: string | number }) => (typeof value === "string" && value.length > 28 ? <Row label={label} below={<Body select>{value}</Body>}>{" "}</Row> : <Row label={label}>{value}</Row>);
 
@@ -22,7 +25,27 @@ export function House({ home: h }: { home: Home }) {
   const t = useTheme();
   const { say, format } = useWords();
   const w = say.home.house;
+  const [all, setAll] = useState(false);
   const yes = h.elevator === undefined ? undefined : h.elevator ? w.yes : w.no;
+  const facts = (
+    [
+      [w.rows.tenure, h.tenure],
+      [w.rows.buildingType, h.buildingType],
+      [w.rows.builtYear, h.builtYear && String(h.builtYear)],
+      [w.rows.bedrooms, h.bedrooms],
+      [w.rows.elevator, yes],
+      [w.rows.outdoorNote, h.outdoorNote],
+      [w.rows.parkingNote, h.parkingNote],
+      [w.rows.otherBuildings, h.otherBuildings],
+      [w.rows.heating, h.heating],
+      [w.rows.ventilation, h.ventilation],
+      [w.rows.windows, h.windows],
+      [w.rows.broadband, h.broadband],
+      [w.rows.renovations, h.renovations],
+      [w.rows.areaSource, h.areaSource && capital(h.areaSource)],
+      [w.rows.apartmentNumber, h.apartmentNumber],
+    ] as [string, string | number | undefined][]
+  ).filter(([, value]) => value !== undefined && value !== "");
   return (
     <Part title={w.title}>
       {h.energyClass && (
@@ -38,21 +61,10 @@ export function House({ home: h }: { home: Home }) {
         </View>
       )}
       <View>
-        <Fact label={w.rows.tenure} value={h.tenure} />
-        <Fact label={w.rows.buildingType} value={h.buildingType} />
-        <Fact label={w.rows.builtYear} value={h.builtYear && String(h.builtYear)} />
-        <Fact label={w.rows.bedrooms} value={h.bedrooms} />
-        <Fact label={w.rows.elevator} value={yes} />
-        <Fact label={w.rows.outdoorNote} value={h.outdoorNote} />
-        <Fact label={w.rows.parkingNote} value={h.parkingNote} />
-        <Fact label={w.rows.otherBuildings} value={h.otherBuildings} />
-        <Fact label={w.rows.heating} value={h.heating} />
-        <Fact label={w.rows.ventilation} value={h.ventilation} />
-        <Fact label={w.rows.windows} value={h.windows} />
-        <Fact label={w.rows.broadband} value={h.broadband} />
-        <Fact label={w.rows.renovations} value={h.renovations} />
-        <Fact label={w.rows.areaSource} value={h.areaSource && capital(h.areaSource)} />
-        <Fact label={w.rows.apartmentNumber} value={h.apartmentNumber} />
+        {(all ? facts : facts.slice(0, FIRST)).map(([label, value]) => (
+          <Fact key={label} label={label} value={value} />
+        ))}
+        {facts.length > FIRST + 1 && <Quiet label={all ? say.home.less : w.all} accessibilityState={{ expanded: all }} aria-expanded={all} onPress={() => setAll(!all)} />}
       </View>
     </Part>
   );
@@ -149,7 +161,9 @@ export function Place({ home: h, now, near, onOpen }: { home: Home; now: Date; n
             <Display size={24} level={3}>
               {p.texts[x.kind]}
             </Display>
-            <Body>{x.text}</Body>
+            <Long about={p.texts[x.kind]} fits={260}>
+              {[x.text]}
+            </Long>
           </View>
         ))}
         {around && (

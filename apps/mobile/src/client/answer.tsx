@@ -214,9 +214,9 @@ function NextStep({ next, homes, onAdam, sent }: { next?: Next; homes: Home[]; o
   const step = (): [string, () => void] | undefined => {
     switch (next?.do) {
       case "calculator":
-        return next.slug && homeOf(next.slug) ? [t.calculator, () => router.push({ pathname: "/bostader/[slug]", params: { slug: next.slug!, del: "money" } })] : [t.calculator, web("/kalkyler")];
+        return next.slug && homeOf(next.slug) ? [t.calculator, () => router.push({ pathname: "/bostader/[slug]", params: { slug: next.slug!, del: "money" } })] : [t.calculator, () => router.push("/kalkyler")];
       case "sale":
-        return [t.sale, web("/kalkyler#salja")];
+        return [t.sale, () => router.push({ pathname: "/kalkyler", params: { del: "salja" } })];
       case "home": {
         const home = homeOf(next.slug);
         return home && [next.section ? t[next.section] : t.home(home.address), () => router.push({ pathname: "/bostader/[slug]", params: { slug: next.slug, ...(next.section ? { del: next.section } : {}) } })];

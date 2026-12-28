@@ -39,10 +39,15 @@ async function check(page: Page) {
       const box = e.getBoundingClientRect();
       if (!box.width || !e.checkVisibility({ visibilityProperty: true, opacityProperty: true }) || box.right <= innerWidth + 1) continue;
       // What can be scrolled sideways may be wider than the phone.
-      let up = e.parentElement;
-      while (up && !["auto", "scroll", "hidden"].includes(getComputedStyle(up).overflowX)) up = up.parentElement;
-      if (!up || up.id === "root" || up.getBoundingClientRect().right > innerWidth + 1) out.push(`${e.tagName} ${e.textContent?.slice(0, 40)} ${Math.round(box.right)}`);
-      else if (e.childElementCount === 0 && e.textContent && getComputedStyle(up).overflowX === "hidden") out.push(`cut ${e.textContent.slice(0, 40)}`);
+      const inside = (kinds: string[]) => {
+        let up = e.parentElement;
+        while (up && up.id !== "root" && !(kinds.includes(getComputedStyle(up).overflowX) && up.getBoundingClientRect().right <= innerWidth + 1)) up = up.parentElement;
+        return up?.id === "root" ? null : up;
+      };
+      if (inside(["auto", "scroll"])) continue;
+      const up = inside(["hidden"]);
+      if (!up) out.push(`${e.tagName} ${e.textContent?.slice(0, 40)} ${Math.round(box.right)}`);
+      else if (e.childElementCount === 0 && e.textContent) out.push(`cut ${e.textContent.slice(0, 40)}`);
     }
     return out.slice(0, 5);
   });
@@ -51,7 +56,7 @@ async function check(page: Page) {
   expect.soft(violations.map((v) => `${v.id}: ${v.nodes.slice(0, 3).map((n) => `${n.html.slice(0, 160)} ${n.failureSummary?.split("\n")[1] ?? ""}`).join(" | ")}`)).toEqual([]);
 }
 
-const PUBLIC = ["/", "/visning", "/mitt-rum", "/fraga", "/konto", "/logga-in", "/begar-tilltrade", "/skanna", "/integritet", "/bostader/provgatan-1", "/finns-inte"];
+const PUBLIC = ["/", "/visning", "/mitt-rum", "/fraga", "/konto", "/logga-in", "/begar-tilltrade", "/skanna", "/integritet", "/kalkyler", "/kalkyler?del=byta", "/sa-gar-det-till", "/bostader/provgatan-1", "/finns-inte"];
 const MINE = ["/mitt-rum", "/visning", "/konto", "/fraga", "/bostader/provgatan-1", "/visningspass/besok", "/vardeboken", "/forsaljning", "/presentation"];
 for (const [look, language] of [["Ljust", "Svenska"], ["Mörkt", "English"]] as const) {
   const choose = async (page: Page) => {
@@ -108,6 +113,44 @@ test("a picture that has been altered says so, and the original is one press awa
   await expect(label).toBeVisible();
   await page.getByRole("button", { name: /originalet/i }).first().click();
   await expect(page.getByText("Möblerna är tillagda i bilden").first()).toBeHidden();
+});
+
+test("the next step is always at hand, until the viewing itself is on the screen", async ({ page }) => {
+  await enter(page);
+  await go(page, "/bostader/provgatan-1");
+  const next = button(page, "Boka visning");
+  await expect(next).toHaveCount(0);
+  await seen(page, "Köket har fönster mot gården.").scrollIntoViewIfNeeded();
+  await expect(next).toBeVisible();
+  await next.click();
+  await expect(button(page, "Jag kommer")).toBeInViewport();
+  await expect(next).toHaveCount(0);
+});
+
+test("the sums tell what someone can afford, and what a sale leaves", async ({ page }) => {
+  await open(page, "/kalkyler?del=rad");
+  const fill = (name: string, value: string) => page.getByRole("textbox", { name }).filter({ visible: true }).fill(value);
+  await fill("Pengar till kontantinsatsen", "300000");
+  await fill("Så mycket vill du betala i månaden", "15000");
+  // A tenth of the price has to be one's own, so 300 000 reaches 3 000 000.
+  await expect(seen(page, /^3\s000\s000\skr$/)).toBeVisible();
+  await page.getByRole("radio", { name: "När du säljer" }).click();
+  await fill("Säljer för", "3000000");
+  await fill("Köpte för", "2000000");
+  await expect(seen(page, /^2\s780\s000\skr$/)).toBeVisible();
+  // Moving home starts from the same sale.
+  await page.getByRole("radio", { name: "Byta bostad" }).click();
+  await expect(page.getByRole("textbox", { name: "Säljer för" }).filter({ visible: true })).toHaveValue(/3\s000\s000/);
+});
+
+test("the guide says what a rule is, and where it stands", async ({ page }) => {
+  await open(page, "/sa-gar-det-till");
+  await expect(page.getByRole("heading", { name: "Så går det till" })).toBeVisible();
+  await button(page, "Läs mer: Lånelöfte").click();
+  await expect(seen(page, /Källa: Konsumenternas/)).toBeVisible();
+  await page.getByRole("radio", { name: "När du säljer" }).click();
+  await button(page, "Räkna på försäljningen").or(page.getByRole("link", { name: "Räkna på försäljningen" })).first().click();
+  await expect(page.getByRole("radio", { name: "När du säljer" }).filter({ visible: true }).last()).toBeChecked();
 });
 
 test("the code in the hall checks in, and the notes are the client's own", async ({ page }) => {

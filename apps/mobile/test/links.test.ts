@@ -11,6 +11,8 @@ describe("an address", () => {
     expect(hrefOf("https://example.com/mitt-rum#fragor")).toBe("/mitt-rum#fragor");
     expect(hrefOf("https://example.com/en/bostader/provgatan-1?x=1")).toBe("/bostader/provgatan-1");
     expect(hrefOf("/en")).toBe("/");
+    expect(hrefOf("https://example.com/kalkyler#salja")).toBe("/kalkyler#salja");
+    expect(hrefOf("/en/sa-gar-det-till")).toBe("/sa-gar-det-till");
     expect(hrefOf(`https://example.com/en/nyckel/${CODE}`)).toBe(`/nyckel/${CODE}`);
     expect(hrefOf("/visningspass/abc/")).toBe("/visningspass/abc");
   });

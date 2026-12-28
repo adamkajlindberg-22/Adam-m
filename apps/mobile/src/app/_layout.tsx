@@ -65,6 +65,8 @@ function Screens() {
         <Stack.Screen name="forsaljning" options={{ title: w.sale.title }} />
         <Stack.Screen name="vardeboken" options={{ title: w.book.title }} />
         <Stack.Screen name="presentation" options={{ title: w.presentation.title }} />
+        <Stack.Screen name="kalkyler" options={{ title: "" }} />
+        <Stack.Screen name="sa-gar-det-till" options={{ title: "" }} />
         <Stack.Screen name="integritet" options={{ title: say.footer.privacy }} />
         <Stack.Screen name="logga-in" options={sheet} />
         <Stack.Screen name="begar-tilltrade" options={sheet} />

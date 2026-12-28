@@ -5,7 +5,9 @@ import Animated, { cubicBezier, useReducedMotion } from "react-native-reanimated
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { Home, Picture } from "@ljuset/domain";
 import { gateway } from "@/gateway";
+import { ContactBar } from "@/homes/contact-bar";
 import { Association, hasHouse, hasPlace, House, Place } from "@/homes/house";
+import { Long } from "@/homes/long";
 import { Money } from "@/homes/money";
 import { Plan, RoomPictures } from "@/homes/rooms";
 import { SaveButton } from "@/homes/save-button";
@@ -54,6 +56,7 @@ function Whole({ home: h }: { home: Home }) {
   const [reached, setReached] = useState(0);
   const [dark, setDark] = useState(true);
   const [open, setOpen] = useState<number>();
+  const [bar, setBar] = useState(false);
   const today = now.toISOString().slice(0, 10);
   const rates = portal?.guide?.rates;
   const hero = Math.round(height * 0.62);
@@ -70,6 +73,8 @@ function Whole({ home: h }: { home: Home }) {
     if (next > reached) setReached(next);
     const over = contentOffset.y < hero - insets.top - 44;
     if (over !== dark) setDark(over);
+    const between = contentOffset.y > hero && contentOffset.y + height * 0.75 < (tops.current.viewing ?? Infinity);
+    if (between !== bar) setBar(between);
   };
   const near = (id: string) => (tops.current[id] ?? Infinity) < (reached / 2 + 2.5) * height;
   /** A part of the page that can be gone to, and whose pictures wait until someone comes close. */
@@ -103,7 +108,7 @@ function Whole({ home: h }: { home: Home }) {
   ];
   return (
     <View style={{ flex: 1, backgroundColor: t.ground }}>
-      <Stack.Screen options={{ title: dark ? "" : h.address, headerTintColor: dark ? "#fff" : t.ink, headerStyle: { backgroundColor: dark ? "transparent" : t.ground }, headerRight: () => <SaveButton home={h} /> }} />
+      <Stack.Screen options={{ title: dark ? "" : h.address, headerTintColor: dark ? "#fff" : t.ink, headerStyle: { backgroundColor: dark ? "transparent" : t.ground }, headerRight: () => <SaveButton home={h} plain={!dark} /> }} />
       {dark && <WhiteClock />}
       <ScrollView ref={scroll} onScroll={onScroll} scrollEventThrottle={64} refreshControl={<Pull top={insets.top} />} contentInsetAdjustmentBehavior="never" contentContainerStyle={{ gap: 56 }}>
         <View>
@@ -161,11 +166,11 @@ function Whole({ home: h }: { home: Home }) {
               </Body>
             ) : null}
             {h.headline && <Display size={36}>{h.headline}</Display>}
-            {h.description.map((p, i) => (
-              <Body key={i} lead={i === 0}>
-                {p}
-              </Body>
-            ))}
+            {h.description.length > 0 && (
+              <Long lead about={h.address}>
+                {h.description}
+              </Long>
+            )}
             {h.highlights.length > 0 && (
               <View style={{ gap: 6, paddingLeft: 16, borderLeftWidth: 1, borderColor: t.accent }}>
                 {h.highlights.map((x) => (
@@ -195,6 +200,7 @@ function Whole({ home: h }: { home: Home }) {
           </Night>,
         )}
       </ScrollView>
+      <ContactBar home={h} agent={portal?.agent} now={now} shown={bar} onViewing={() => goTo("viewing")} />
       <Gallery pictures={pictures} open={open} onClose={() => setOpen(undefined)} />
     </View>
   );

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { FlatList, useWindowDimensions, View } from "react-native";
+import { GoodToHave } from "@/homes/good-to-have";
 import { HomeCard } from "@/homes/home-card";
 import { Pull, Reach, useTop } from "@/screen";
 import { useTheme, useWords } from "@/settings";
@@ -57,6 +58,7 @@ export default function Homes() {
         </View>
       }
       ListEmptyComponent={show === "saved" ? <Notice title={a.homes.none.title} text={a.homes.none.text} /> : <Notice title={say.homes.empty.title} text={say.homes.empty.text} />}
+      ListFooterComponent={<GoodToHave />}
       refreshControl={<Pull top={top} />}
       renderItem={({ item, index }) => <HomeCard home={item} first={index === 0} columns={columns} />}
     />

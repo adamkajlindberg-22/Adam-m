@@ -4,6 +4,7 @@ import { Linking, View } from "react-native";
 import { CHANNELS, EMAIL, isPhone, NOTICES, type Channel, type Notice, type Notices } from "@ljuset/domain";
 import { Passkeys } from "@/client/passkeys";
 import { gateway, isDemo } from "@/gateway";
+import { GoodToHave } from "@/homes/good-to-have";
 import { AgentLines } from "@/homes/viewing";
 import { useNotices, version } from "@/phone/notifications";
 import { handOver } from "@/phone/files";
@@ -40,6 +41,7 @@ export default function Account() {
           <AgentLines agent={portal.agent} />
         </Part>
       )}
+      <GoodToHave />
       <Part gap={4}>
         <Quiet label={say.footer.privacy} accessibilityRole="link" onPress={() => router.push("/integritet")} />
         <Body small soft>

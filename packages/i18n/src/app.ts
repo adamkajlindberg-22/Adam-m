@@ -23,6 +23,8 @@ const sv = {
     documents: "Dokumenten öppnas i webbläsaren och kräver täckning.",
     plan: "Tryck på ett rum för att se bilderna därifrån.",
   },
+  good: { title: "Bra att ha", guide: "Så går ett köp och en försäljning till", sums: "Kalkyler" },
+  sums: { sale: "Gäller en privatbostad i Sverige. Det du skriver om din försäljning sparas inte." },
   calendar: { add: "Lägg i kalendern", title: (a: string) => `Visning, ${a}`, failed: "Kalendern gick inte att öppna." },
   viewing: {
     title: "Visning",
@@ -109,6 +111,8 @@ const en: AppWords = {
     documents: "Documents open in the browser and need signal.",
     plan: "Press a room to see the pictures from there.",
   },
+  good: { title: "Good to have", guide: "How buying and selling works", sums: "Calculators" },
+  sums: { sale: "For a private home in Sweden. What you write about your sale is not kept." },
   calendar: { add: "Add to calendar", title: (a) => `Viewing, ${a}`, failed: "The calendar could not be opened." },
   viewing: {
     title: "Viewing",
