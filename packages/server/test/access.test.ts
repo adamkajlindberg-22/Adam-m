@@ -28,8 +28,8 @@ const refused = (role: Role, text: string) => expect(run(role, text), `${role}: 
 const touchesNothing = async (role: Role, text: string) => expect(await run(role, `${text} returning 1`), `${role}: ${text}`).toEqual([]);
 
 const inner = ["stores", "listings", "listing_overrides", "profile", "media", "documents", "translations", "sync_runs", "audit_log", "guide", "knowledge_sources", "document_reads", "document_pages", "media_versions", "model_results", "films"];
-/** Everything about people. `people.test.ts` and `mandates.test.ts` try to get at every one of them from the wrong side. */
-const PEOPLE_TABLES = ["applications", "attempts", "attendances", "challenges", "client_cards", "diaries", "document_access", "feedback", "invitations", "memberships", "messages", "observations", "passkeys", "person_files", "previews", "published_homes", "questions", "roles", "room_homes", "rooms", "second_factors", "seller_consents", "sessions", "settings", "users", "conversations", "conversation_turns", "saved_searches", "plans", "ai_usage", "picture_requests", "picture_answers", "intakes", "sale_steps", "sale_updates", "text_requests", "text_answers", "home_views", "homes", "home_events", "receipts", "home_reminders"];
+/** Everything about people. `people.test.ts`, `mandates.test.ts` and `app.test.ts` try to get at every one of them from the wrong side. */
+const PEOPLE_TABLES = ["applications", "attempts", "attendances", "challenges", "client_cards", "diaries", "document_access", "feedback", "invitations", "memberships", "messages", "observations", "passkeys", "person_files", "previews", "published_homes", "questions", "roles", "room_homes", "rooms", "second_factors", "seller_consents", "sessions", "settings", "users", "conversations", "conversation_turns", "saved_searches", "plans", "ai_usage", "picture_requests", "picture_answers", "intakes", "sale_steps", "sale_updates", "text_requests", "text_answers", "home_views", "homes", "home_events", "receipts", "home_reminders", "devices"];
 
 describe("the database", () => {
   it("has row level security on every table, and none that this test has missed", async () => {

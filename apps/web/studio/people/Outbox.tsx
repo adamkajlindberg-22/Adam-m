@@ -27,7 +27,8 @@ export function Outbox() {
                   {m.listingId && `, ${homes.address(m.listingId)}`}
                   <br />
                   <span className="soft">
-                    {person?.name}. {words.to(m.to)}
+                    {person?.name}. {m.channel === "push" ? words.toApp : words.to(m.to)}
+                    {m.sentAt && `. ${words.sent(moment(m.sentAt))}`}
                   </span>
                 </p>
                 {m.kind === "signin" && m.text && now - Date.parse(m.at) < 15 * 60_000 && (

@@ -1,8 +1,8 @@
 import { readGuest } from "@ljuset/domain";
-import { useKey as openWithKey, readSession, worksHere } from "@ljuset/server";
+import { useKey as openWithKey } from "@ljuset/server";
 import { answer, guard, no, readJson } from "@/lib/api";
 import { database } from "@/lib/server";
-import { caller, currentSession, device, hasAccounts, keepSession } from "@/lib/session";
+import { caller, currentSession, device, hasAccounts, letIn } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 
@@ -15,8 +15,5 @@ export const POST = (request: Request) =>
     const opened = await openWithKey(database()!, String(code ?? ""), await caller(), { signedIn, device: await device(), ...(guest === undefined ? {} : { guest: readGuest(guest, "guest") }) });
     if (opened.status !== "open") return answer({ status: opened.status }, opened.status === "wait" ? 429 : 410);
     if (!opened.token) return answer({ status: "open", staff: false });
-    const session = await readSession(database()!, opened.token);
-    const staff = worksHere(session);
-    await keepSession(opened.token, staff);
-    return answer({ status: "open", staff });
+    return answer({ status: "open", ...(await letIn(opened.token)) });
   });

@@ -7,6 +7,7 @@ export * from "./media";
 export * from "./door";
 export * from "./papers";
 export * from "./people";
+export * from "./push";
 export * from "./reading";
 export * from "./secrets";
 export * from "./studio";

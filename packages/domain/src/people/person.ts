@@ -7,7 +7,7 @@ export const dayOf = (iso: string) => (days ??= new Intl.DateTimeFormat("sv-SE",
 export type Contact = Pick<Person, "name" | "email" | "phone" | "language">;
 export const NO_NOTICES: Notices = { room: [], answer: [], viewing: [], preview: [], match: [], sale: [], reminder: [] };
 /** Whoever left an e-mail address or a number asked to be reached there about the homes. Marketing is something else. */
-const usual = ({ email, phone }: Pick<Person, "email" | "phone">): Notices[keyof Notices] => (email ? ["email"] : phone ? ["sms"] : []);
+export const usual = ({ email, phone }: Pick<Person, "email" | "phone">): Notices[keyof Notices] => (email ? ["email"] : phone ? ["sms"] : []);
 /** What someone has chosen. A kind of notice that came later than their choice starts as usual. */
 export const noticesOf = (p: Pick<Person, "email" | "phone"> & { notices?: Partial<Notices> }): Notices => Object.fromEntries(NOTICES.map((n) => [n, p.notices?.[n] ?? (n === "sale" || n === "reminder" ? usual(p) : [])])) as Notices;
 

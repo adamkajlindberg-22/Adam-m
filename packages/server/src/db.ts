@@ -1,7 +1,7 @@
 import postgres from "postgres";
 
 /** `portal_studio` and `portal_person` are always a certain person as well. */
-export type Role = "anon" | "portal_importer" | "portal_studio" | "portal_person" | "portal_door";
+export type Role = "anon" | "portal_importer" | "portal_studio" | "portal_person" | "portal_door" | "portal_sender";
 /** Values are always sent apart from the text. Objects go in as JSON text and are cast in the statement. */
 export type Query = <T = Record<string, unknown>>(text: string, values?: unknown[]) => Promise<T[]>;
 

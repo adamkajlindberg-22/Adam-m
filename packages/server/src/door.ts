@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { generateAuthenticationOptions, generateRegistrationOptions, verifyAuthenticationResponse, verifyRegistrationResponse, type AuthenticationResponseJSON, type RegistrationResponseJSON } from "@simplewebauthn/server";
-import { applyLead, emptyCircle, hashCode, isCode, newCode, newId, openKey, tryKey, type Door, type Guest, type Lead, type Role, type StaffPart, type Visit } from "@ljuset/domain";
+import { applyLead, emptyCircle, hashCode, InputError, isCode, newCode, newId, openKey, tryKey, type Door, type Guest, type Lead, type Role, type StaffPart, type Visit } from "@ljuset/domain";
 import type { Db, Query } from "./db";
 import { loadForDoor, saveCircle } from "./people";
 import { decrypt, encrypt, matchTotp, newTotpSecret } from "./secrets";
@@ -71,6 +71,27 @@ export const readSession = (db: Db, token: string): Promise<Session | undefined>
 export const endSession = (db: Db, id: string) => db.as("portal_door", async (q) => void (await q("delete from portal.sessions where id = $1", [id])));
 export const endOtherSessions = (db: Db, s: Session) => db.as("portal_door", async (q) => void (await q("delete from portal.sessions where user_id = $1 and id <> $2", [s.personId, s.id])));
 const raise = (q: Query, sessionId: string) => q("update portal.sessions set level = 2 where id = $1", [sessionId]);
+
+/* ---- The phones of whoever is signed in ---- */
+
+export const PLATFORMS = ["ios", "android"] as const;
+export interface Phone {
+  token: string;
+  platform: (typeof PLATFORMS)[number];
+}
+export function readPhone(body: unknown): Phone {
+  const { token, platform } = (body ?? {}) as Partial<Phone>;
+  if (platform !== "ios" && platform !== "android") throw new InputError("platform");
+  if (typeof token !== "string" || !(platform === "ios" ? /^[0-9a-f]{64,200}$/i : /^[\w:.-]{32,4096}$/).test(token)) throw new InputError("token");
+  return { token, platform };
+}
+/** The phone this session lives in. Someone else who signs in on it takes it over. */
+export const keepPhone = (db: Db, s: Session, { token, platform }: Phone): Promise<void> =>
+  db.as("portal_door", async (q) => {
+    await q("delete from portal.devices where session_id = $1 and token <> $2", [s.id, token]);
+    await q("insert into portal.devices (token, user_id, session_id, platform) values ($1, $2, $3, $4) on conflict (token) do update set user_id = excluded.user_id, session_id = excluded.session_id, platform = excluded.platform, seen_at = now()", [token, s.personId, s.id, platform]);
+  });
+export const dropPhone = (db: Db, s: Session): Promise<void> => db.as("portal_door", async (q) => void (await q("delete from portal.devices where session_id = $1", [s.id])));
 
 /* ---- Keys ---- */
 
@@ -205,7 +226,10 @@ export const showPhoneCode = (db: Db, s: Session, secret: string, code: string):
 export interface Site {
   origin: string;
   id: string;
+  /** How the Android app says who it is. The iPhone app answers with the site's own origin. */
+  apps?: string[];
 }
+const origins = (site: Site) => [site.origin, ...(site.apps ?? [])];
 const keepChallenge = async (q: Query, challenge: string, personId?: string) => {
   const id = randomBytes(24).toString("base64url");
   await q("delete from portal.challenges where expires_at < now()");
@@ -236,7 +260,7 @@ export const addPasskey = (db: Db, s: Session, site: Site, challenge: string, re
   db.as("portal_door", async (q) => {
     const expectedChallenge = await takeChallenge(q, challenge, s.personId);
     if (!expectedChallenge || !(await mayAdd(q, s))) return false;
-    const { verified, registrationInfo } = await verifyRegistrationResponse({ response, expectedChallenge, expectedOrigin: site.origin, expectedRPID: site.id, requireUserVerification: true });
+    const { verified, registrationInfo } = await verifyRegistrationResponse({ response, expectedChallenge, expectedOrigin: origins(site), expectedRPID: site.id, requireUserVerification: true });
     if (!verified) return false;
     const { credential } = registrationInfo;
     await q("insert into portal.passkeys (id, user_id, public_key, counter, transports, name) values ($1, $2, $3, $4::bigint, array(select jsonb_array_elements_text($5::text::jsonb)), $6)", [
@@ -272,7 +296,7 @@ export const signInWithPasskey = (db: Db, site: Site, challenge: string, respons
     const { verified, authenticationInfo } = await verifyAuthenticationResponse({
       response,
       expectedChallenge,
-      expectedOrigin: site.origin,
+      expectedOrigin: origins(site),
       expectedRPID: site.id,
       requireUserVerification: true,
       credential: { id: response.id, publicKey: new Uint8Array(Buffer.from(known.public_key, "base64url")), counter: Number(known.counter), transports: known.transports as never },

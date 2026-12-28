@@ -1,9 +1,9 @@
-import { ACCESS_LEVELS, CHECKS, NOTICES, STAFF_PARTS, type Application, type Circle, type ClientCard, type ClientRoom, type HomeLink, type Key, type Message, type MessageKind, type Observation, type Person, type Preview, type Role, type AskedText, type Intake, type Rules, type SaleStep, type SaleUpdate, type SellerConsent, type StaffPart, type Visit } from "./types";
+import { ACCESS_LEVELS, CHECKS, NOTICES, STAFF_PARTS, type Application, type Channel, type Circle, type ClientCard, type ClientRoom, type HomeLink, type Key, type Message, type MessageKind, type Observation, type Person, type Preview, type Role, type AskedText, type Intake, type Rules, type SaleStep, type SaleUpdate, type SellerConsent, type StaffPart, type Visit } from "./types";
 import { fail, filled, flag, id, InputError, isRecord, list, number, object, oneOf, readDay, readFile, text, when, type Reader } from "../library/read";
 import type { AskedPicture } from "../pictures/approval";
 import { newId } from "./code";
 import { keepIntake, readIntake, type IntakeDraft, type Look } from "./intake";
-import { newPerson, noticesOf, type Contact } from "./person";
+import { newPerson, noticesOf, usual, type Contact } from "./person";
 import { isOwner, lastConsent, staffMay } from "./rights";
 
 /** How long a personal key waits to be used, and how long it still opens once it has been. */
@@ -59,11 +59,15 @@ export function tell(circle: Circle, personId: string, kind: MessageKind, now: s
   if (p?.state !== "active") return circle;
   // What someone has to answer or has asked for by hand comes whatever they have chosen to be told about.
   const notice = NOTICES.find((n) => n === kind);
-  const wanted = notice ? noticesOf(p)[notice] : p.email ? (["email"] as const) : (["sms"] as const);
-  const messages = wanted.flatMap((channel): Message[] => {
-    const to = channel === "email" ? p.email : p.phone;
-    return to ? [{ id: newId(), personId, kind, channel, to, at: now, ...more }] : [];
-  });
+  const reach = (channels: Channel[]) =>
+    channels.flatMap((channel): Message[] => {
+      const to = channel === "email" ? p.email : channel === "sms" ? p.phone : p.app ? "app" : undefined;
+      return to ? [{ id: newId(), personId, kind, channel, to, at: now, ...more }] : [];
+    });
+  const wanted = notice ? noticesOf(p)[notice] : [...usual(p), "push" as const];
+  // Someone who chose the app and no longer has it still wanted to know.
+  const chosen = reach(wanted);
+  const messages = chosen.length || !wanted.length ? chosen : reach(usual(p));
   return messages.length ? { ...circle, messages: [...circle.messages, ...messages] } : circle;
 }
 

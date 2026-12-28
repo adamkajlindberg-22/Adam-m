@@ -151,7 +151,7 @@ export function tryKey(circle: Circle, key: Key | undefined, now: string, signed
   if (!key) return "unknown";
   if (key.revokedAt) return "spent";
   if (key.expiresAt <= now) return "expired";
-  if (key.usedAt && (key.kind === "signin" || (key.kind === "personal" && Date.parse(now) - Date.parse(key.usedAt) > KEY_HOURS_AFTER_USE * 3_600_000))) return "spent";
+  if (key.usedAt && !key.again && (key.kind === "signin" || (key.kind === "personal" && Date.parse(now) - Date.parse(key.usedAt) > KEY_HOURS_AFTER_USE * 3_600_000))) return "spent";
   if (key.kind === "viewing") return signedIn && circle.people.some((p) => p.id === signedIn && p.state === "active") ? "open" : "ask-name";
   const person = circle.people.find((p) => p.id === key.personId);
   return !person || person.state === "leaving" ? "unknown" : person.state === "paused" ? "paused" : "open";
@@ -201,7 +201,7 @@ export const applyLead = (circle: Circle, lead: Lead, now: string): Circle => ({
 const label = text(300);
 /** Short enough to stand in a link, and long enough that nobody lands on someone else's. */
 const readTip: Reader<string> = (v, p) => (typeof v === "string" && /^[a-z0-9]{10}$/.test(v) ? v : fail(p));
-const channels = list(oneOf(...CHANNELS), 2);
+const channels = list(oneOf(...CHANNELS), CHANNELS.length);
 const COMMANDS: { [K in ClientCommand["do"]]: Reader<unknown> } = {
   diary: object({ do: label, visitId: id, notes: text(10_000), checks: readChecks, pictures: list(object({ file: readFile, width: number(1, 1e5), height: number(1, 1e5) }, ["file", "width", "height"]), 40) }, ["visitId", "checks", "pictures"]),
   "sign-up": object({ do: label, id, listingId: id, viewingId: label, start: label }, ["id", "listingId", "viewingId"]),

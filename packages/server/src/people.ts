@@ -42,13 +42,13 @@ export async function write(q: Query, table: string, key: string, before: Row | 
 /* ---- Reading ---- */
 
 const peopleSql = (where = "true") => `(select coalesce(jsonb_agg(jsonb_strip_nulls('{"language":"sv"}'::jsonb || u.data || jsonb_build_object(
-    'id', u.id, 'name', u.name, 'email', u.email, 'phone', u.phone, 'state', u.state, 'createdAt', portal.iso(u.created_at), 'seenAt', portal.iso(u.seen_at), 'book', portal.has_book(u.id),
+    'id', u.id, 'name', u.name, 'email', u.email, 'phone', u.phone, 'state', u.state, 'createdAt', portal.iso(u.created_at), 'seenAt', portal.iso(u.seen_at), 'book', portal.has_book(u.id), 'app', portal.has_app(u.id),
     'roles', (select coalesce(jsonb_agg(r.role order by r.role), '[]') from portal.roles r where r.user_id = u.id),
     'parts', (select to_jsonb(r.parts) from portal.roles r where r.user_id = u.id and r.role = 'assistant'),
     'homes', (select coalesce(jsonb_agg(jsonb_build_object('id', m.listing_id, 'as', m.as_role) order by m.listing_id, m.as_role), '[]') from portal.memberships m where m.user_id = u.id)
   )) order by u.created_at, u.id), '[]') from portal.users u where ${where})`;
 const agg = (columns: string, table: string, order: string) => `(select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object(${columns})) order by ${order}), '[]') from portal.${table} t)`;
-const KEYS = "'id', id, 'kind', kind, 'hash', code_hash, 'personId', user_id, 'listingId', listing_id, 'greeting', data->>'greeting', 'opens', data->>'opens', 'code', data->>'code', 'viewingId', data->>'viewingId', 'createdAt', portal.iso(created_at), 'expiresAt', portal.iso(expires_at), 'usedAt', portal.iso(used_at), 'revokedAt', portal.iso(revoked_at)";
+const KEYS = "'id', id, 'kind', kind, 'hash', code_hash, 'personId', user_id, 'listingId', listing_id, 'greeting', data->>'greeting', 'opens', data->>'opens', 'code', data->>'code', 'viewingId', data->>'viewingId', 'again', data->'again', 'createdAt', portal.iso(created_at), 'expiresAt', portal.iso(expires_at), 'usedAt', portal.iso(used_at), 'revokedAt', portal.iso(revoked_at)";
 const VISITS = "'id', id, 'personId', user_id, 'listingId', listing_id, 'viewingId', viewing_id, 'start', portal.iso(start_at), 'createdAt', portal.iso(created_at), 'checkedInAt', portal.iso(checked_in_at), 'cancelledAt', portal.iso(cancelled_at)";
 const REQUESTS = "'id', id, 'listingId', listing_id, 'pictures', pictures, 'at', portal.iso(asked_at)";
 const SHARED = {
@@ -137,7 +137,7 @@ const ROWS = {
     const { language, notices, marketingAt, aiAt, leavingAt, tip } = p;
     return { id: p.id, name: p.name, email: p.email, phone: p.phone, state: p.state, data: json({ language, notices, marketingAt, aiAt, leavingAt, tip }), created_at: time(p.createdAt) };
   },
-  invitations: (k: Circle["keys"][number]): Row => ({ id: k.id, kind: k.kind, user_id: k.personId, listing_id: k.listingId, code_hash: k.hash, data: json({ greeting: k.greeting, opens: k.opens, code: k.code, viewingId: k.viewingId }), created_at: time(k.createdAt), expires_at: time(k.expiresAt), used_at: time(k.usedAt), revoked_at: time(k.revokedAt) }),
+  invitations: (k: Circle["keys"][number]): Row => ({ id: k.id, kind: k.kind, user_id: k.personId, listing_id: k.listingId, code_hash: k.hash, data: json({ greeting: k.greeting, opens: k.opens, code: k.code, viewingId: k.viewingId, again: k.again }), created_at: time(k.createdAt), expires_at: time(k.expiresAt), used_at: time(k.usedAt), revoked_at: time(k.revokedAt) }),
   client_cards: (c: Circle["cards"][number]): Row => ({ user_id: c.id, card: json(c) }),
   attendances: (v: Circle["visits"][number]): Row => ({ id: v.id, user_id: v.personId, listing_id: v.listingId, viewing_id: v.viewingId, start_at: time(v.start), created_at: time(v.createdAt), checked_in_at: time(v.checkedInAt), cancelled_at: time(v.cancelledAt) }),
   diaries: ({ id, personId, ...diary }: Circle["diaries"][number]): Row => ({ attendance_id: id, user_id: personId, diary: json(diary) }),

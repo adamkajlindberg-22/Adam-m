@@ -162,9 +162,9 @@ const sv = {
     language: "Språk",
     languages: { sv: "Svenska", en: "English" },
     notices: "Vad vill du veta, och hur?",
-    noticesText: "Bara det du kryssar för. Notiser i mobilen kommer med appen.",
+    noticesText: "Bara det du kryssar för.",
     notice: { room: "När Adam lägger något nytt i ditt rum", answer: "När Adam svarar på en fråga", viewing: "När en visning du är anmäld till ändras", preview: "När en förhandsvisning öppnar", match: "När en bostad passar din bevakning", sale: "När Adam skriver om din försäljning", reminder: "När något i din Värdebok ska göras" },
-    channel: { email: "E-post", sms: "Sms" },
+    channel: { email: "E-post", sms: "Sms", push: "App" },
     marketing: "Nyheter och inbjudningar från Adam",
     marketingText: "Frivilligt, och påverkar inget annat i portalen.",
     save: "Spara",
@@ -355,9 +355,9 @@ const en: ClientWords = {
     language: "Language",
     languages: { sv: "Svenska", en: "English" },
     notices: "What do you want to know, and how?",
-    noticesText: "Only what you tick. Notifications on the phone come with the app.",
+    noticesText: "Only what you tick.",
     notice: { room: "When Adam puts something new in your room", answer: "When Adam answers a question", viewing: "When a viewing you signed up for changes", preview: "When a preview opens", match: "When a home fits what you are looking for", sale: "When Adam writes about your sale", reminder: "When something in your Home Book needs doing" },
-    channel: { email: "E-mail", sms: "Text" },
+    channel: { email: "E-mail", sms: "Text", push: "App" },
     marketing: "News and invitations from Adam",
     marketingText: "Optional, and changes nothing else in the portal.",
     save: "Save",
@@ -387,6 +387,26 @@ const en: ClientWords = {
 };
 
 const all: Record<Locale, ClientWords> = { sv, en };
+
+/** What stands on a locked phone. Anyone may look at it, so it never says which home, who has written or what. The page is the one on the web. */
+const PUSH = {
+  room: { page: "/mitt-rum", sv: ["Något nytt i ditt rum", "Adam har lagt till något åt dig."], en: ["Something new in your room", "Adam has added something for you."] },
+  answer: { page: "/mitt-rum#fragor", sv: ["Adam har svarat", "Öppna för att läsa svaret."], en: ["Adam has answered", "Open to read the answer."] },
+  viewing: { page: "/mitt-rum#visningar", sv: ["Ändrad visningstid", "En visning du är anmäld till har fått en ny tid."], en: ["Changed viewing time", "A viewing you signed up for has a new time."] },
+  preview: { page: "/mitt-rum", sv: ["En förhandsvisning har öppnat", "Se bostaden innan den annonseras."], en: ["A preview has opened", "See the home before it is advertised."] },
+  match: { page: "/bostader", sv: ["En bostad som passar dig", "Den stämmer med det du letar efter."], en: ["A home that fits you", "It matches what you are looking for."] },
+  followup: { page: "/mitt-rum", sv: ["En hälsning från Adam", "Den gäller en visning du var på."], en: ["A note from Adam", "It is about a viewing you went to."] },
+  pictures: { page: "/forsaljning", sv: ["Bilder att godkänna", "Adam väntar på ditt svar."], en: ["Pictures to approve", "Adam is waiting for your answer."] },
+  text: { page: "/forsaljning", sv: ["Text att godkänna", "Adam väntar på ditt svar."], en: ["Text to approve", "Adam is waiting for your answer."] },
+  sale: { page: "/forsaljning", sv: ["Nytt om din försäljning", "Adam har skrivit en uppdatering."], en: ["News about your sale", "Adam has written an update."] },
+  reminder: { page: "/vardeboken", sv: ["Påminnelse från Värdeboken", "Något är dags att göra hemma."], en: ["Reminder from the Home Book", "Something at home is due."] },
+  morning: { page: "/mitt-rum", sv: ["Morgonbrevet", "Dagen är sammanfattad."], en: ["The morning letter", "Your day in brief."] },
+  signin: { page: "/logga-in", sv: ["Logga in", "Öppna länken du bad om."], en: ["Sign in", "Open the link you asked for."] },
+} satisfies Record<string, { page: string } & Record<Locale, [string, string]>>;
+export function pushWords(locale: Locale, kind: keyof typeof PUSH): { title: string; body: string; url: string } {
+  const told: { page: string } & Record<Locale, string[]> = PUSH[kind];
+  return { title: told[locale][0]!, body: told[locale][1]!, url: told.page };
+}
 export const clientTexts = (locale: Locale): ClientWords => all[locale];
 /** "Anna" out of "Anna Prov". Swedish names that end in s take no more of them. */
 export const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? name;

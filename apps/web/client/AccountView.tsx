@@ -17,6 +17,7 @@ export function AccountView({ agent, syncedAt }: { agent?: AgentView; syncedAt?:
   const { person, circle, gateway, send, busy, error, run } = useMe();
   const id = useId();
   const words = t.account;
+  const channels = CHANNELS.filter((c) => c !== "push" || person?.app);
   const [told, setTold] = useState(() => ({ name: person?.name ?? "", email: person?.email ?? "", phone: person?.phone ?? "", language: person?.language ?? locale, notices: person?.notices ?? ({} as Notices), marketing: !!person?.marketingAt }));
   const [wrong, setWrong] = useState<"name" | "email" | "phone">();
   const [saved, setSaved] = useState(false);
@@ -86,7 +87,7 @@ export function AccountView({ agent, syncedAt }: { agent?: AgentView; syncedAt?:
               <thead>
                 <tr>
                   <td />
-                  {CHANNELS.map((c) => (
+                  {channels.map((c) => (
                     <th key={c} scope="col">
                       {words.channel[c]}
                     </th>
@@ -97,7 +98,7 @@ export function AccountView({ agent, syncedAt }: { agent?: AgentView; syncedAt?:
                 {NOTICES.filter((n) => (n !== "sale" || person.homes.some((h) => h.as === "seller")) && (n !== "reminder" || circle.books.length > 0)).map((n) => (
                   <tr key={n}>
                     <th scope="row">{words.notice[n]}</th>
-                    {CHANNELS.map((c) => (
+                    {channels.map((c) => (
                       <td key={c}>
                         <label>
                           <input type="checkbox" checked={told.notices[n]?.includes(c)} onChange={(e) => change({ notices: { ...told.notices, [n]: e.target.checked ? [...told.notices[n], c] : told.notices[n].filter((x) => x !== c) } })} />

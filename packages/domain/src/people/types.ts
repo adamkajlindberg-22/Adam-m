@@ -18,8 +18,8 @@ export interface HomeLink {
 
 export const NOTICES = ["room", "answer", "viewing", "preview", "match", "sale", "reminder"] as const;
 export type Notice = (typeof NOTICES)[number];
-/** Push comes with the app in stage 7. */
-export const CHANNELS = ["email", "sms"] as const;
+/** `push` reaches the app, and only whoever has it. */
+export const CHANNELS = ["email", "sms", "push"] as const;
 export type Channel = (typeof CHANNELS)[number];
 export type Notices = Record<Notice, Channel[]>;
 
@@ -46,6 +46,8 @@ export interface Person {
   tip?: string;
   /** Has a book of value. The Studio is told that much and no more. Never written by hand. */
   book?: boolean;
+  /** Has the app on a phone that may be told things. Never written by hand. */
+  app?: boolean;
 }
 
 /** Adam's own card about a client. The client never sees it. */
@@ -74,6 +76,8 @@ export interface Key {
   expiresAt: string;
   usedAt?: string;
   revokedAt?: string;
+  /** Opens again and again until it expires. Only for those at Apple and Google who try the app before it is let in. */
+  again?: boolean;
 }
 
 export interface Voice {
@@ -435,7 +439,7 @@ export interface Rules {
 }
 
 export type MessageKind = "pictures" | "text" | "sale" | "reminder" | "morning" | "match" | "signin" | "room" | "answer" | "viewing" | "preview" | "followup";
-/** What would go out by e-mail or text message. Kept in the test version, where nothing is sent. */
+/** What would go out by e-mail, text message or to the app, where `to` is "app". Kept in the test version, where nothing is sent. */
 export interface Message {
   id: string;
   personId: string;

@@ -1,8 +1,8 @@
-import { addPasskey, beginPasskey, beginSignIn, factorsOf, removePasskey, signInWithPasskey, readSession, worksHere } from "@ljuset/server";
+import { addPasskey, beginPasskey, beginSignIn, factorsOf, removePasskey, signInWithPasskey } from "@ljuset/server";
 import { texts } from "@ljuset/i18n";
 import { answer, forClient, guard, no, readJson } from "@/lib/api";
 import { database } from "@/lib/server";
-import { caller, currentSession, device, hasAccounts, keepSession, site } from "@/lib/session";
+import { caller, currentSession, device, hasAccounts, letIn, site } from "@/lib/session";
 
 export const dynamic = "force-dynamic";
 export const GET = forClient(async ({ db, session }) => answer(await factorsOf(db, session.personId)));
@@ -18,9 +18,7 @@ export const POST = (request: Request) =>
     if (body.do === "enter") {
       const done = await signInWithPasskey(db, here, String(body.challenge), body.response!, await caller(), await device()).catch(() => undefined);
       if (!done) return no("wrong", 401);
-      const staff = worksHere(await readSession(db, done.token));
-      await keepSession(done.token, staff);
-      return answer({ staff });
+      return answer(await letIn(done.token));
     }
     const session = await currentSession();
     if (!session) return no("closed", 401);

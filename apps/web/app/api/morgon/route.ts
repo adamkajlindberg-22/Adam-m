@@ -2,6 +2,7 @@ import { letterHomes, morningLetter, records, zonedParts } from "@ljuset/domain"
 import { ADAM_ID, openCircle, openLibrary, postLetter, remind, sameSecret } from "@ljuset/server";
 import { getPortal } from "@/lib/data";
 import { letterText } from "@/lib/letter";
+import { tellPhones } from "@/lib/push";
 import { database, files } from "@/lib/server";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +20,7 @@ export async function GET(request: Request) {
   const now = new Date();
   if (zonedParts(now).hour < HOUR) return Response.json({ status: "early" });
   const reminded = await remind(db, ADAM_ID);
+  tellPhones();
   const owner = (await openCircle(db, ADAM_ID, files)).people.find((p) => p.id === ADAM_ID);
   const to = owner?.email ?? (await getPortal("sv")).agent?.email;
   const library = await openLibrary(db);
