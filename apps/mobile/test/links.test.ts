@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { newCode } from "@ljuset/domain";
 import { texts } from "@ljuset/i18n";
 import { appTexts } from "@ljuset/i18n/app";
-import { codeIn, hrefOf } from "../src/phone/links";
+import { codeIn, hrefOf, hrefOfLink } from "../src/phone/links";
 import { sameDay, shownFor } from "../src/widgets/shown";
 
 const CODE = newCode();
@@ -15,6 +15,12 @@ describe("an address", () => {
     expect(hrefOf("/en/sa-gar-det-till")).toBe("/sa-gar-det-till");
     expect(hrefOf(`https://example.com/en/nyckel/${CODE}`)).toBe(`/nyckel/${CODE}`);
     expect(hrefOf("/visningspass/abc/")).toBe("/visningspass/abc");
+  });
+  it("may begin with the app's own scheme", () => {
+    expect(hrefOfLink(`ljusethemma:///nyckel/${CODE}`)).toBe(`/nyckel/${CODE}`);
+    expect(hrefOfLink("ljusethemma://bostader/provgatan-1")).toBe("/bostader/provgatan-1");
+    expect(hrefOfLink("https://example.com/kalkyler")).toBe("/kalkyler");
+    expect(hrefOfLink("ljusethemma://studio")).toBe("/");
   });
   it("never leads anywhere the app does not have", () => {
     for (const x of ["/studio", "/studio/kunder", "/../x", "javascript:alert(1)", "//evil.example/x", "/bostader/a/b", ""]) expect(hrefOf(x), x).toBe("/");

@@ -9,6 +9,8 @@ export function hrefOf(address: string): Href {
   if (/^\/nyckel\/[^/]+$/.test(clean) || /^\/bostader\/[^/]+$/.test(clean) || /^\/visningspass\/[^/]+$/.test(clean)) return `${clean}${hash ?? ""}` as Href;
   return (PAGES.has(clean) ? `${clean}${hash ?? ""}` : "/") as Href;
 }
+/** The same for a link as the phone hands it over, which may begin with the app's own scheme. */
+export const hrefOfLink = (link: string): Href => hrefOf(link.replace(/^ljusethemma:\/\/\/?/, "/"));
 /** The code in whatever a camera has read or a client has pasted: a whole link, or the code by itself. */
 export function codeIn(text: string): string | undefined {
   const found = /(?:^|\/nyckel\/)([a-z0-9]{26})(?:[?#/]|$)/.exec(text.trim())?.[1];
