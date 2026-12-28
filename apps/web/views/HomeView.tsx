@@ -306,11 +306,11 @@ function Association({ home: h }: { home: Home }) {
                 <a href={d.url} target="_blank" rel="noopener noreferrer">
                   {d.name}
                 </a>
-                <span className="soft">{d.changedAt ? t.documents.updated(format.date(new Date(d.changedAt))) : t.documents.opens}</span>
+                <span className="soft">{d.changedAt ? t.documents.updated(format.date(new Date(d.changedAt))) : d.own ? "" : t.documents.opens}</span>
               </li>
             ))}
           </ul>
-          <p className="soft">{t.documents.opens}.</p>
+          {h.documents.some((d) => !d.own) && <p className="soft">{t.documents.opens}.</p>}
         </div>
       )}
     </section>
@@ -377,9 +377,11 @@ function Viewing({ home: h, agent, now }: { home: Home; agent?: AgentView; now: 
           <div className={css.bidding}>
             <h3>{v.bidding.title}</h3>
             <p>{v.bidding.text}</p>
-            <a href={h.sourceUrl} className="quiet" target="_blank" rel="noopener noreferrer">
-              {v.bidding.link}
-            </a>
+            {!h.own && (
+              <a href={h.sourceUrl} className="quiet" target="_blank" rel="noopener noreferrer">
+                {v.bidding.link}
+              </a>
+            )}
           </div>
         )}
         {agent && (
@@ -392,9 +394,11 @@ function Viewing({ home: h, agent, now }: { home: Home; agent?: AgentView; now: 
             </address>
           </div>
         )}
-        <a href={h.sourceUrl} className="quiet" target="_blank" rel="noopener noreferrer">
-          {t.original}
-        </a>
+        {!h.own && (
+          <a href={h.sourceUrl} className="quiet" target="_blank" rel="noopener noreferrer">
+            {t.original}
+          </a>
+        )}
       </div>
       <LeadForm kinds={["viewing", "question"]} listingId={h.id} />
     </section>

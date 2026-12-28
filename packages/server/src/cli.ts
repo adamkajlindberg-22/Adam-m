@@ -1,0 +1,64 @@
+/**
+ * The portal from the command line:
+ *   migrate            builds the database, or brings it up to date
+ *   seed [folder]      puts in Adam's layer from the repository, and translations and questions from a private folder
+ *   sync               reads Adam's profile now
+ *   dump <file>        writes the whole library to a file, for the private test link
+ */
+import { existsSync } from "node:fs";
+import { readFile, writeFile } from "node:fs/promises";
+import { join, resolve } from "node:path";
+import { buildPortal, englishOf, tasksOf, untranslated, type ListingOverride } from "@ljuset/domain";
+import { ENTRANCE, LISTING_OVERRIDES, OVERRIDES_IN_ENGLISH } from "@ljuset/domain/overrides";
+import { ADAM, connect, DATA_DIR, diskFiles, maklarringenSource, openLibrary, syncOnce, type Query } from "./index";
+import { lock, publish, loadLibrary } from "./library";
+import { migrate } from "./migrate";
+
+const url = process.env.DATABASE_URL;
+if (!url) throw new Error("DATABASE_URL is not set");
+const [command, argument] = process.argv.slice(2);
+const db = connect(url);
+
+const readJson = async <T>(file: string): Promise<T | undefined> => (existsSync(file) ? (JSON.parse(await readFile(file, "utf8")) as T) : undefined);
+
+/** Only fills what is empty. What Adam has written since is his. */
+async function seed(q: Query, folder: string) {
+  const english = (await readJson<Record<string, string>>(join(folder, "en.json"))) ?? {};
+  const questions = (await readJson<Record<string, ListingOverride["questions"]>>(join(folder, "questions.json"))) ?? {};
+  await lock(q);
+  for (const [sv, en] of Object.entries(english)) await q("insert into portal.translations (swedish, english) values ($1, $2) on conflict (swedish) do update set english = excluded.english", [sv, en]);
+  const { stores, edits } = await loadLibrary(q);
+  const homes = new Set(stores.flatMap((s) => s.listings.map((l) => l.listing.id)));
+  const written = new Set(edits.map((e) => e.id));
+  const fresh = LISTING_OVERRIDES.filter((o) => homes.has(o.id) && !written.has(o.id)).map((o) => ({ ...o, ...(questions[o.id] ? { questions: questions[o.id] } : {}) }));
+  for (const edit of fresh) await q("insert into portal.listing_overrides (listing_id, edit) values ($1, $2::text::jsonb)", [edit.id, JSON.stringify(edit)]);
+  await publish(q, await loadLibrary(q));
+  return `${fresh.length} layers and ${Object.keys(english).length} translations`;
+}
+
+try {
+  switch (command) {
+    case "migrate":
+      console.log((await migrate(url)).join("\n") || "nothing new");
+      break;
+    case "seed":
+      console.log(await db.as("portal_studio", (q) => seed(q, resolve(process.env.INIT_CWD ?? ".", argument ?? "packages/domain/src/fixtures/private"))));
+      break;
+    case "sync": {
+      const result = await syncOnce({ db, files: diskFiles(DATA_DIR), source: maklarringenSource(), agentId: ADAM.id, startedBy: "hand" });
+      const library = await openLibrary(db);
+      console.log(JSON.stringify(result, null, 1));
+      for (const task of tasksOf(library)) console.log("for Adam:", JSON.stringify(task));
+      for (const text of untranslated(buildPortal(library, ENTRANCE), englishOf(library, OVERRIDES_IN_ENGLISH))) console.log("no English yet:", text.slice(0, 90));
+      if (result.status === "failed") process.exitCode = 1;
+      break;
+    }
+    case "dump":
+      await writeFile(resolve(process.env.INIT_CWD ?? ".", argument!), JSON.stringify(await openLibrary(db)));
+      break;
+    default:
+      throw new Error("Say migrate, seed, sync or dump");
+  }
+} finally {
+  await db.close();
+}

@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { samplePage } from "../src/fixtures/maklarringen-page";
 import { parseListing } from "../src/listings/maklarringen";
-import { forPublicFeed, present, presentStore, reconcile } from "../src/listings/reconcile";
+import { emptyLibrary, forPublicFeed, openHomes, present, type ListingOverride } from "../src/index";
+import { reconcile, type Store } from "../src/listings/reconcile";
 import type { SourceSnapshot } from "../src/listings/source";
 import { upcomingViewings } from "../src/listings/viewings";
 
 const listing = (over = {}) => parseListing(samplePage(over), "https://example.org/x");
 const snap = (fetchedAt: string, listings = [listing()]): SourceSnapshot => ({ source: "test", fetchedAt, agent: { id: "A", name: "Test", about: [] }, listings });
+
+const presentStore = (store: Store, edits: ListingOverride[]) => openHomes({ ...emptyLibrary(), stores: [store], edits });
 
 describe("reconcile", () => {
   it("reports new, unchanged and changed listings", () => {
@@ -41,7 +44,7 @@ describe("reconcile", () => {
 
   it("takes a doubtful value off the page without touching the import", () => {
     const l = listing();
-    const shown = present(l, { id: l.id, hidden: [{ field: "operatingCost", reason: "Waiting for Adam" }] });
+    const shown = present(l, { id: l.id, hidden: [{ field: "operatingCost", reason: { sv: "Fråga", en: "Ask" } }] });
     expect("operatingCost" in shown).toBe(false);
     expect(l.operatingCost).toBe(6000);
   });
@@ -61,7 +64,7 @@ describe("reconcile", () => {
 
   it("never lets a portal-only home into a public feed", () => {
     const open = present(listing());
-    const secret = present(listing(), { id: "x", portalOnly: true });
+    const secret = present(listing(), { id: "x" }, true);
     expect(forPublicFeed([open, secret])).toEqual([open]);
   });
 });

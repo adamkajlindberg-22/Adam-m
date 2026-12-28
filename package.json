@@ -12,7 +12,7 @@
     "test": "vitest run",
     "typecheck": "pnpm -r --parallel typecheck",
     "e2e": "pnpm --filter @ljuset/web e2e",
-    "import:listings": "pnpm --filter @ljuset/import start"
+    "portal": "pnpm --filter @ljuset/server portal"
   },
   "devDependencies": {
     "typescript": "7.1.2",

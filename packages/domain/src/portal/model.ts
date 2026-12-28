@@ -50,6 +50,7 @@ export interface EntranceView {
 
 export interface AgentView extends Omit<Agent, "portraitUrl"> {
   portrait?: Picture;
+  quotes: { id: string; text: string; author: string }[];
 }
 
 export interface Portal {

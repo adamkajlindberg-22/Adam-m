@@ -5,20 +5,21 @@
 import { cp, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { build } from "esbuild";
-import { ENTRANCE, LISTING_OVERRIDES, OVERRIDES_IN_ENGLISH } from "@ljuset/domain/overrides";
+import { ENTRANCE, OVERRIDES_IN_ENGLISH } from "@ljuset/domain/overrides";
 import { texts } from "@ljuset/i18n";
 import { lightScript } from "../lib/light-script";
-import { buildPortal, translatePortal, type Picture, type StoredPicture } from "@ljuset/domain";
+import { buildPortal, englishOf, translatePortal, type Library, type Picture } from "@ljuset/domain";
 
 const root = resolve(import.meta.dirname, "..");
 const out = join(root, "preview/dist");
-const data = join(root, "../../packages/domain/src/fixtures/private");
+const data = join(root, "../../.data");
 const LARGE = 1600;
 const SMALL = 960;
 
 const json = async (file: string) => JSON.parse(await readFile(join(data, file), "utf8"));
-const media: Record<string, StoredPicture> = await json("media.json");
-const portal = buildPortal(await json("store.json"), media, LISTING_OVERRIDES, ENTRANCE);
+/** Written by `pnpm portal dump .data/library.json`. */
+const library: Library = await json("library.json");
+const portal = buildPortal({ ...library, documents: {} }, ENTRANCE);
 
 await rm(out, { recursive: true, force: true });
 await mkdir(join(out, "media"), { recursive: true });
@@ -56,7 +57,7 @@ async function shorten(p: Picture) {
     renamed.set(p.path, next);
     for (const w of widths) {
       files.push(`${next.path}-${w}.webp`);
-      await cp(join(root, "public/media", `${p.path}-${w}.webp`), join(out, "media", files.at(-1)!));
+      await cp(join(data, "files/media", `${p.path}-${w}.webp`), join(out, "media", files.at(-1)!));
     }
   }
   return next;
@@ -72,7 +73,7 @@ const shown = JSON.parse(JSON.stringify(portal)) as typeof portal;
 await walk(shown);
 for (const dir of ["fonts", "map", "vendor"]) await cp(join(root, "public", dir), join(out, dir), { recursive: true });
 const { say } = texts("sv");
-const both = { sv: shown, en: translatePortal(shown, { ...OVERRIDES_IN_ENGLISH, ...(await json("en.json")) }) };
+const both = { sv: shown, en: translatePortal(shown, englishOf(library, OVERRIDES_IN_ENGLISH)) };
 await writeFile(join(out, "portal.js"), `window.PORTAL=${JSON.stringify(both)}`);
 await writeFile(
   join(out, "index.html"),

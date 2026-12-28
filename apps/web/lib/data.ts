@@ -1,19 +1,19 @@
 import "server-only";
-import { existsSync, readFileSync } from "node:fs";
-import { join } from "node:path";
 import { cache } from "react";
-import { ENTRANCE, LISTING_OVERRIDES, OVERRIDES_IN_ENGLISH } from "@ljuset/domain/overrides";
-import { buildPortal, translatePortal } from "@ljuset/domain";
+import { revalidatePath } from "next/cache";
+import type { Portal } from "@ljuset/domain";
 import type { Locale } from "@ljuset/i18n";
+import { readPortal } from "@ljuset/server";
+import { database } from "./server";
 
-const PRIVATE = join(process.cwd(), "../../packages/domain/src/fixtures/private");
-const read = (name: string) => {
-  const file = join(PRIVATE, name);
-  return existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : undefined;
-};
+/** Reads the finished pages as a visitor. If the database does not answer, the last good page stays up. */
+export const getPortal = cache(async (locale: Locale): Promise<Portal> => (await database()?.as("anon", (q) => readPortal(q, locale))) ?? { homes: [] });
 
-/** Reads what the import stored. Without an import there are no homes, and never made-up ones. */
-export const getPortal = cache((locale: Locale) => {
-  const portal = buildPortal(read("store.json"), read("media.json") ?? {}, LISTING_OVERRIDES, ENTRANCE);
-  return locale === "sv" ? portal : translatePortal(portal, { ...OVERRIDES_IN_ENGLISH, ...read("en.json") });
-});
+/** Every page and what the app reads are built anew at the next visit. */
+export function refreshPages() {
+  revalidatePath("/", "layout");
+  revalidatePath("/en", "layout");
+  revalidatePath("/api/portal/[locale]", "page");
+  revalidatePath("/api/portal/sv");
+  revalidatePath("/api/portal/en");
+}

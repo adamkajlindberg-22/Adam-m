@@ -1,3 +1,5 @@
+import type { FactKey, FactValues } from "./facts";
+
 /**
  * A fact the source does not give is left out. The interface then leaves the field out too;
  * nothing in the portal may fill a gap with an estimate.
@@ -32,6 +34,8 @@ export interface ListingDocument {
   url: string;
   access: DocumentAccess;
   changedAt?: string;
+  /** The address is our own copy, which opens even when the source is down. */
+  own?: boolean;
 }
 
 export type ListingStatus = "coming" | "for-sale" | "bidding" | "reserved" | "sold" | "withdrawn";
@@ -130,9 +134,24 @@ export interface RoomScene {
   plan?: [number, number, number, number][];
 }
 
+/** Words the Studio shows to Adam, in both languages. */
+export interface Bilingual {
+  sv: string;
+  en: string;
+}
+
+/** A source value taken off the page until Adam has answered. */
+export interface Held {
+  field: FactKey;
+  /** Fields that only make sense together with this one, such as the parts of a sum. */
+  also?: (keyof Listing)[];
+  reason: Bilingual;
+  /** Adam has looked at it and wants it to stay off the page. */
+  settled?: boolean;
+}
+
 /**
  * Adam's own layer. The import never writes here, and what stands here wins over the source.
- * `hidden` takes a doubtful source value off the page until Adam has answered; `reason` tells why.
  */
 export interface ListingOverride {
   id: string;
@@ -145,11 +164,29 @@ export interface ListingOverride {
   /** Pictures that need a visible label, with what was changed. */
   altered?: Record<string, { what: string; originalId?: string }>;
   mandatoryExtras?: { label: string; monthly: number }[];
-  hidden?: { field: keyof Listing; reason: string }[];
-  set?: Partial<Pick<Listing, "headline" | "highlights" | "description" | "status">>;
+  hidden?: Held[];
+  /** Adam's own values, by fact. */
+  set?: FactValues;
+  /** What the source said when he wrote them. If it says something else later, he is asked to look again. */
+  base?: FactValues;
+  /** Pictures Adam has added himself. */
+  pictures?: MediaItem[];
+  viewings?: Viewing[];
+  position?: { lat: number; lng: number };
+  /** English for his own texts, by the Swedish sentence. */
+  english?: Record<string, string>;
+  visibility?: Visibility;
+  /** What Adam decided when the source stopped listing the home. Holds only for that disappearance. */
+  afterSource?: { as: "sold" | "away"; since: string };
+  questions?: (Bilingual & { id: string; answered?: boolean })[];
+  /** Asked for before a home that Adam entered himself is shown to anyone. */
+  sellerApprovedAt?: string;
   /** Only ever shown in the portal. Must never be sent to a public listing service. */
   portalOnly?: boolean;
 }
+
+/** `draft` is only seen in the Studio. `hidden` is a home the source lists but Adam wants off the portal. */
+export type Visibility = "open" | "hidden" | "draft";
 
 export interface PresentedListing extends Listing {
   /** The rooms in the order one walks through them. `rooms` stays the number of rooms. */
@@ -161,4 +198,6 @@ export interface PresentedListing extends Listing {
   altered: Record<string, { what: string; originalId?: string }>;
   mandatoryExtras: { label: string; monthly: number }[];
   portalOnly: boolean;
+  /** Entered by Adam, so there is no page at the source to link to. */
+  own: boolean;
 }

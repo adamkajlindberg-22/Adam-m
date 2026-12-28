@@ -171,11 +171,13 @@
  "hidden": [
   {
    "field": "operatingCost",
-   "reason": "Unit not confirmed."
-  },
-  {
-   "field": "operatingCostParts",
-   "reason": "Unit not confirmed."
+   "also": [
+    "operatingCostParts"
+   ],
+   "reason": {
+    "sv": "Beloppet är lågt för ett helt år. Gäller det per månad?",
+    "en": "The amount is low for a whole year. Is it per month?"
+   }
   }
  ]
 }

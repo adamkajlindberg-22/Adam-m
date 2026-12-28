@@ -19,8 +19,9 @@ __pycache__/
 packages/domain/src/fixtures/private/*
 !packages/domain/src/fixtures/private/.gitkeep
 
-# Written by the import (own copies of the listing pictures) and by the map build around the listings.
-apps/web/public/media/
+# Written by the import: the local database and our own copies of pictures and documents.
+.data/
+# Written by the map build around the listings.
 apps/web/public/map/buildings.json
 
 # Copied from packages at build time.

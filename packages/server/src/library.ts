@@ -1,0 +1,88 @@
+import { buildPortal, emptyLibrary, englishOf, OWN, same, translatePortal, type Library, type Portal, type StoredListing } from "@ljuset/domain";
+import { ENTRANCE, OVERRIDES_IN_ENGLISH } from "@ljuset/domain/overrides";
+import type { Query } from "./db";
+
+const json = (value: unknown) => JSON.stringify(value);
+
+/** One writer at a time, so a reading of the source and an edit in the Studio never build on an old library. */
+export const lock = (q: Query) => q("select pg_advisory_xact_lock(hashtext('portal.library'))");
+
+export async function loadLibrary(q: Query): Promise<Library> {
+  type Rows = { stores: Omit<Library["stores"][number], "listings">[]; listings: (StoredListing & { source: string })[] } & Omit<Library, "stores">;
+  // One statement, so everything comes from the same moment.
+  const [row] = await q<{ library: Rows }>(`
+    select jsonb_build_object(
+      'stores', (select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('source', source, 'syncedAt', portal.iso(synced_at), 'agent', agent)) order by source = '${OWN}', source), '[]') from portal.stores),
+      'listings', (select coalesce(jsonb_agg(jsonb_build_object('source', source, 'listing', facts, 'firstSeen', portal.iso(first_seen), 'lastSeen', portal.iso(last_seen))
+        || case when missing_since is null then '{}' else jsonb_build_object('missingSince', portal.iso(missing_since)) end order by first_seen, id), '[]') from portal.listings),
+      'edits', (select coalesce(jsonb_agg(edit order by listing_id), '[]') from portal.listing_overrides),
+      'profile', (select edit from portal.profile),
+      'media', (select coalesce(jsonb_object_agg(id, picture), '{}') from portal.media),
+      'documents', (select coalesce(jsonb_object_agg(id, file), '{}') from portal.documents),
+      'english', (select coalesce(jsonb_object_agg(swedish, english), '{}') from portal.translations),
+      'runs', (select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('id', id, 'source', source, 'startedBy', started_by, 'startedAt', portal.iso(started_at),
+        'finishedAt', portal.iso(finished_at), 'status', status, 'report', report, 'failedFiles', failed_files, 'error', error)) order by started_at desc), '[]')
+        from (select * from portal.sync_runs order by started_at desc limit 30) recent)
+    ) as library`);
+  const { listings, stores, profile, ...rest } = row!.library;
+  return {
+    ...emptyLibrary(),
+    ...rest,
+    ...(profile ? { profile } : {}),
+    stores: stores.map((s) => ({ ...s, listings: listings.filter((l) => l.source === s.source).map(({ source: _s, ...l }) => l) })),
+  };
+}
+
+/** Writes only what differs, so the log tells what really changed. */
+export async function saveLibrary(q: Query, before: Library, after: Library, owner: "source" | "adam") {
+  const known = new Map(before.stores.flatMap((s) => s.listings.map((l) => [l.listing.id, l])));
+  for (const store of after.stores) {
+    if (before.stores.includes(store)) continue;
+    await q(
+      `insert into portal.stores (source, synced_at, agent) values ($1, $2::timestamptz, $3::text::jsonb)
+       on conflict (source) do update set synced_at = excluded.synced_at, agent = excluded.agent`,
+      [store.source, store.syncedAt, store.agent ? json(store.agent) : null],
+    );
+    for (const { listing, firstSeen, lastSeen, missingSince } of store.listings) {
+      const old = known.get(listing.id);
+      if (old && old.lastSeen === lastSeen && old.missingSince === missingSince && same(old.listing, listing)) continue;
+      // Adam's role may not write `missing_since` afterwards: his own homes are never missing.
+      const rest = owner === "source" ? ", missing_since = excluded.missing_since" : "";
+      await q(
+        `insert into portal.listings (id, source, facts, first_seen, last_seen, missing_since) values ($1, $2, $3::text::jsonb, $4::timestamptz, $5::timestamptz, $6::timestamptz)
+         on conflict (id) do update set facts = excluded.facts, last_seen = excluded.last_seen${rest}`,
+        [listing.id, store.source, json(listing), firstSeen, lastSeen, missingSince ?? null],
+      );
+    }
+  }
+  for (const edit of after.edits) {
+    if (before.edits.includes(edit)) continue;
+    await q("insert into portal.listing_overrides (listing_id, edit) values ($1, $2::text::jsonb) on conflict (listing_id) do update set edit = excluded.edit, updated_at = now()", [edit.id, json(edit)]);
+  }
+  if (after.profile && after.profile !== before.profile) {
+    await q("insert into portal.profile (edit) values ($1::text::jsonb) on conflict (only_one) do update set edit = excluded.edit, updated_at = now()", [json(after.profile)]);
+  }
+  for (const [id, picture] of Object.entries(after.media)) {
+    if (same(before.media[id], picture)) continue;
+    const change = owner === "source" ? "do update set picture = excluded.picture" : "do nothing";
+    await q(`insert into portal.media (id, owner, picture) values ($1, $2, $3::text::jsonb) on conflict (id) ${change}`, [id, owner, json(picture)]);
+  }
+  for (const [id, file] of Object.entries(after.documents)) {
+    if (same(before.documents[id], file)) continue;
+    await q("insert into portal.documents (id, file) values ($1, $2::text::jsonb) on conflict (id) do update set file = excluded.file", [id, json(file)]);
+  }
+}
+
+/** Builds the pages anew from the library. The same step after a reading of the source and after an edit by Adam. */
+export async function publish(q: Query, library: Library) {
+  const sv = buildPortal(library, ENTRANCE);
+  const en = translatePortal(sv, englishOf(library, OVERRIDES_IN_ENGLISH));
+  for (const [locale, portal] of Object.entries({ sv, en })) {
+    await q("insert into portal.published (locale, portal) values ($1, $2::text::jsonb) on conflict (locale) do update set portal = excluded.portal, published_at = now()", [locale, json(portal)]);
+  }
+}
+
+export async function readPortal(q: Query, locale: string): Promise<Portal> {
+  const [row] = await q<{ portal: Portal }>("select portal from portal.published where locale = $1", [locale]);
+  return row?.portal ?? { homes: [] };
+}

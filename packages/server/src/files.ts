@@ -1,0 +1,35 @@
+import { mkdir, readFile, rename, stat, writeFile } from "node:fs/promises";
+import { dirname, join, resolve } from "node:path";
+import { randomUUID } from "node:crypto";
+
+/** Where pictures and documents are kept. The disk now; a storage service in the EU behind the same three calls later. */
+export interface Files {
+  has(path: string): Promise<boolean>;
+  read(path: string): Promise<Buffer | undefined>;
+  write(path: string, bytes: Uint8Array): Promise<void>;
+}
+
+/** The folder with our own copies. Outside the pages' folder, because pictures arrive while the site is running. */
+export const DATA_DIR = resolve(/* turbopackIgnore: true */ process.env.DATA_DIR || "../../.data/files");
+
+/** Letters, digits, dash and underscore, folders between. Nothing that can climb out of the folder. */
+export const safePath = (path: string) => /^[a-z0-9_-]+(\/[a-z0-9_-]+)*\.[a-z0-9]+$/i.test(path);
+
+export function diskFiles(root: string): Files {
+  const at = (path: string) => {
+    if (!safePath(path)) throw new Error(`Not a file name: ${path}`);
+    return join(/* turbopackIgnore: true */ root, path);
+  };
+  return {
+    has: (path) => stat(at(path)).then((s) => s.isFile(), () => false),
+    read: (path) => readFile(at(path)).catch((e: NodeJS.ErrnoException) => { if (e.code === "ENOENT") return undefined; throw e; }),
+    async write(path, bytes) {
+      const file = at(path);
+      const part = `${file}.${randomUUID()}.part`;
+      await mkdir(dirname(file), { recursive: true });
+      // Moved into place when it is whole, so a stopped run never leaves half a file.
+      await writeFile(part, bytes);
+      await rename(part, file);
+    },
+  };
+}

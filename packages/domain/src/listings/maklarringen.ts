@@ -5,7 +5,7 @@ import type { Association, DocumentKind, Listing, ListingStatus } from "./types"
 
 /**
  * Reads the structured data Mäklarringen's own pages carry. Pure functions: no network, no disk.
- * Vitec Connect replaces this file once access is granted; nothing outside `listings/` depends on it.
+ * All that depends on how those pages are built is here, so a change there is mended in one place.
  */
 type Json = Record<string, unknown>;
 interface Row {

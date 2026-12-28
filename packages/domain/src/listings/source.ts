@@ -17,11 +17,13 @@ export interface SourceSnapshot {
   fetchedAt: string;
   agent: Agent;
   listings: Listing[];
+  /** Homes the source still lists but whose page made no sense. They stay as they were and are reported. */
+  unreadable?: { id: string; message: string }[];
 }
 
 /**
- * Every place listings can come from. Vitec Connect, the public page and manual entry
- * all return the same snapshot, so the rest of the portal never knows which one is in use.
+ * Every place homes can be fetched from gives the same snapshot, so the rest of the portal never knows
+ * which one is in use. Adam's public profile at Mäklarringen is the one behind it today.
  */
 export interface ListingSource {
   readonly name: string;

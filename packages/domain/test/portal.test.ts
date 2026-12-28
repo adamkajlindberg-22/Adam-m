@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildPortal, summarize } from "../src/index";
+import { buildPortal as build, emptyLibrary, summarize } from "../src/index";
 import type { Entrance } from "../src/listings/overrides/index";
 import type { Listing, ListingOverride } from "../src/index";
 import type { Store } from "../src/listings/reconcile";
@@ -28,6 +28,8 @@ const store = (...all: Listing[]): Store => ({
 const picture = (path: string) => ({ path, widths: [960], width: 3, height: 2, blur: "" });
 const media = Object.fromEntries(["1a", "1b", "2a", "2b"].map((id) => [id, picture(id)]));
 const entrance = { lights: {}, threshold: { listing: "gone" }, rooms: [] } as unknown as Entrance;
+const buildPortal = (stored: Store | undefined, pictures: typeof media, edits: ListingOverride[], e: Entrance) =>
+  build({ ...emptyLibrary(), stores: stored ? [stored] : [], media: pictures, edits }, e);
 const heroes: ListingOverride[] = [{ id: "1", hero: "1a" }, { id: "2", hero: "2b" }];
 
 describe("buildPortal", () => {

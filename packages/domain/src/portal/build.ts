@@ -1,16 +1,16 @@
 import type { Entrance } from "../listings/overrides/index";
-import { presentStore, type Store } from "../listings/reconcile";
-import type { ListingOverride, PresentedListing } from "../listings/types";
-import type { EntranceView, Home, HomeSummary, Picture, Portal } from "./model";
-
-export type StoredPicture = Pick<Picture, "path" | "widths" | "width" | "height" | "blur">;
+import { openHomes, OWN, type Library } from "../library/library";
+import type { PresentedListing } from "../listings/types";
+import type { AgentView, EntranceView, Home, HomeSummary, Picture, Portal } from "./model";
 
 const ORDER = { bidding: 0, "for-sale": 1, coming: 2, reserved: 3, sold: 4, withdrawn: 5 } as const;
 
-/** Joins facts, Adam's layer and our own pictures into what the pages show. Pure, so any store can feed it. */
-export function buildPortal(store: Store | undefined, media: Record<string, StoredPicture>, overrides: ListingOverride[], entrance: Entrance): Portal {
-  if (!store) return { homes: [] };
-
+/**
+ * Joins facts, Adam's layer and our own pictures into what the pages show. Pure, so the server, the test link
+ * and the Studio's preview all give the same page. `shown` is every open home unless the Studio asks for others.
+ */
+export function buildPortal(library: Library, entrance: Entrance, shown: PresentedListing[] = openHomes(library)): Portal {
+  const { media } = library;
   const pictures = new Map<string, Picture>();
   const picture = (listing: PresentedListing, id: string): Picture | undefined => {
     const stored = media[id];
@@ -25,7 +25,7 @@ export function buildPortal(store: Store | undefined, media: Record<string, Stor
   };
   const some = (list: (Picture | undefined)[]) => list.filter((p): p is Picture => !!p);
 
-  const homes = presentStore(store, overrides)
+  const homes = shown
     .flatMap((l): Home[] => {
       const hero = l.hero ? picture(l, l.hero) : undefined;
       if (!hero) return [];
@@ -35,6 +35,7 @@ export function buildPortal(store: Store | undefined, media: Record<string, Stor
       return [
         {
           ...facts,
+          documents: l.documents.map((d) => (library.documents[d.id] ? { ...d, url: `/dokument/${library.documents[d.id]!.path}`, own: true } : d)),
           hero,
           roomCount: rooms,
           walk: known.map(({ media: ids, ...room }) => ({ ...room, pictures: some(ids.map((id) => picture(l, id))) })).filter((r) => r.pictures.length),
@@ -45,13 +46,20 @@ export function buildPortal(store: Store | undefined, media: Record<string, Stor
     })
     .sort((a, b) => ORDER[a.status] - ORDER[b.status] || a.address.localeCompare(b.address, "sv"));
 
-  const portrait = media.agent;
-  const { portraitUrl: _p, ...agent } = store.agent;
+  const imported = library.stores.find((s) => s.source !== OWN);
+  return { homes, syncedAt: imported?.syncedAt, agent: buildAgent(library), entrance: buildEntrance(homes, pictures, entrance) };
+}
+
+function buildAgent({ stores, media, profile }: Library): AgentView | undefined {
+  const source = stores.find((s) => s.agent)?.agent;
+  if (!source) return undefined;
+  const { portraitUrl: _p, ...agent } = { ...source, ...profile?.set };
+  const portrait = (profile?.portrait && media[profile.portrait]) || media.agent;
   return {
-    homes,
-    syncedAt: store.syncedAt,
-    agent: { ...agent, portrait: portrait && { id: "agent", alt: agent.name, ...portrait, blur: "" } },
-    entrance: buildEntrance(homes, pictures, entrance),
+    ...agent,
+    portrait: portrait && { id: "agent", alt: agent.name, ...portrait, blur: "" },
+    // A client's words are never shown before the client has said yes.
+    quotes: (profile?.quotes ?? []).filter((q) => q.consentAt).map(({ id, text, author }) => ({ id, text, author })),
   };
 }
 

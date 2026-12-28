@@ -1,7 +1,8 @@
+import type { Library } from "../library/library";
 import type { Portal } from "./model";
 
 /** Names, addresses and codes read the same in every language. */
-const KEEP = new Set(["id", "slug", "address", "name", "status", "kind", "path", "blur", "hash", "url", "sourceUrl", "website", "bookingUrl", "email", "phone", "orgNumber", "energyClass", "apartmentNumber", "access"]);
+const KEEP = new Set(["id", "slug", "address", "name", "status", "kind", "path", "blur", "hash", "url", "sourceUrl", "website", "bookingUrl", "email", "phone", "orgNumber", "energyClass", "apartmentNumber", "access", "author"]);
 
 /**
  * Swaps each Swedish text for its translation. The Swedish text itself is the key, so when the source
@@ -29,3 +30,12 @@ export function untranslated(portal: Portal, words: Record<string, string>): str
   look(portal);
   return [...found];
 }
+
+/** Every English text there is: ours, the ones made for the source's texts, and Adam's own, which win. */
+export const englishOf = (library: Library, ours: Record<string, string>): Record<string, string> => ({
+  ...ours,
+  ...library.english,
+  ...Object.assign({}, ...library.edits.map((e) => e.english)),
+  ...library.profile?.english,
+  ...Object.fromEntries((library.profile?.quotes ?? []).flatMap((q) => (q.english ? [[q.text, q.english]] : []))),
+});

@@ -28,7 +28,7 @@ export function pagesFor(locale: Locale) {
   const { say } = texts(locale);
   const findHome = async (params: SlugProps["params"]) => {
     const { slug } = await params;
-    const { homes } = getPortal(locale);
+    const { homes } = await getPortal(locale);
     const i = homes.findIndex((h) => h.slug === slug);
     return { home: homes[i], next: homes.length > 1 ? homes[(i + 1) % homes.length] : undefined };
   };
@@ -60,12 +60,12 @@ export function pagesFor(locale: Locale) {
         </html>
       ),
     },
-    start: { Page: () => <EntranceView portal={getPortal(locale)} /> },
-    homes: { metadata: { title: say.homes.title } satisfies Metadata, Page: () => <HomesView portal={getPortal(locale)} /> },
-    saved: { metadata: { title: say.saved.title } satisfies Metadata, Page: () => <SavedView portal={getPortal(locale)} /> },
-    agent: { metadata: { title: say.agent } satisfies Metadata, Page: () => <AgentPage portal={getPortal(locale)} /> },
+    start: { Page: async () => <EntranceView portal={await getPortal(locale)} /> },
+    homes: { metadata: { title: say.homes.title } satisfies Metadata, Page: async () => <HomesView portal={await getPortal(locale)} /> },
+    saved: { metadata: { title: say.saved.title } satisfies Metadata, Page: async () => <SavedView portal={await getPortal(locale)} /> },
+    agent: { metadata: { title: say.agent } satisfies Metadata, Page: async () => <AgentPage portal={await getPortal(locale)} /> },
     home: {
-      generateStaticParams: () => getPortal(locale).homes.map(({ slug }) => ({ slug })),
+      generateStaticParams: async () => (await getPortal(locale)).homes.map(({ slug }) => ({ slug })),
       generateMetadata: async ({ params }: SlugProps): Promise<Metadata> => {
         const { home } = await findHome(params);
         return home ? { title: home.address, description: home.headline } : {};
@@ -73,7 +73,7 @@ export function pagesFor(locale: Locale) {
       Page: async ({ params }: SlugProps) => {
         const { home, next } = await findHome(params);
         if (!home) notFound();
-        const { agent, syncedAt } = getPortal(locale);
+        const { agent, syncedAt } = await getPortal(locale);
         return <HomeView home={home} next={next} agent={agent} syncedAt={syncedAt} now={new Date().toISOString()} />;
       },
     },

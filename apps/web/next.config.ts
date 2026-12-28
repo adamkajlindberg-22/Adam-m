@@ -1,7 +1,8 @@
 import type { NextConfig } from "next";
 
 const config: NextConfig = {
-  transpilePackages: ["@ljuset/design", "@ljuset/domain", "@ljuset/i18n"],
+  transpilePackages: ["@ljuset/design", "@ljuset/domain", "@ljuset/i18n", "@ljuset/server"],
+  serverExternalPackages: ["postgres", "sharp"],
   poweredByHeader: false,
   reactStrictMode: true,
   async headers() {
@@ -16,7 +17,6 @@ const config: NextConfig = {
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
         ],
       },
-      { source: "/media/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
     ];
   },
 };
