@@ -22,11 +22,11 @@ interface Part {
   about: string;
   steps: Step[];
 }
-const studio = (locale: "sv" | "en", view = "") => `../webb/#${locale === "en" ? "en-" : ""}studio${view && `-${view.replaceAll("_", "---").replaceAll(".", "--")}`}`;
+const studio = (locale: "sv" | "en", view = "") => `../#${locale === "en" ? "en-" : ""}studio${view && `-${view.replaceAll("_", "---").replaceAll(".", "--")}`}`;
 
 export function partsIn(locale: "sv" | "en", o: Opens): Part[] {
   const sv = locale === "sv";
-  const web = (page: string) => `../webb/#${sv ? "" : "en-"}${page}`;
+  const web = (page: string) => `../#${sv ? "" : "en-"}${page}`;
   const say = (a: string, b: string) => (sv ? a : b);
   return [
     {
@@ -76,7 +76,7 @@ export function partsIn(locale: "sv" | "en", o: Opens): Part[] {
       title: say("Din Studio", "Your Studio"),
       about: say("Ändra vad du vill. Det syns i portalen här, men aldrig hos Mäklarringen.", "Change what you like. It shows in the portal here, but never at Mäklarringen."),
       steps: [
-        { id: "att-gora", to: studio(locale), eyes: "adam", name: say("Att göra", "To do"), what: say("Frågorna om dina annonser och kunderna som väntar på svar.", "The questions about your listings, and the clients waiting for an answer.") },
+        { id: "att-gora", to: studio(locale), eyes: "adam", name: say("Att göra", "To do"), what: say("Kunderna som väntar på svar. Frågorna om dina annonser finns bara i den privata testlänken.", "The clients waiting for an answer. The questions about your listings are only in the private test link.") },
         { id: "morgon", to: studio(locale, "morgon"), eyes: "adam", name: say("Morgonbrevet", "The morning letter"), what: say("Dagens visningar och vilka du bör höra av dig till.", "Today's viewings and whom to contact.") },
         { id: "objekt", to: studio(locale, `hem-${o.home.id}`), eyes: "adam", name: say(`${o.home.address} i Studion`, `${o.home.address} in the Studio`), what: say("Fakta, dina egna texter, bilder och godkännanden.", "Facts, your own texts, pictures and approvals.") },
         { id: "bilder", to: studio(locale, `hem-${o.home.id}.pictures`), eyes: "adam", name: say("Bildredigeraren", "The picture editor"), what: say("Öppna en bild och prova ljus, beskärning och text.", "Open a picture and try light, cropping and text.") },
@@ -119,15 +119,12 @@ export const words = {
       "Prova ljust och mörkt läge och engelska på varje sida. Knapparna finns överst.",
       "I raden överst i portalen väljer du vems ögon du ser den med. Där finns också vägen tillbaka hit.",
       "Nycklar och QR-koder som du skapar i Studion fungerar bara i den här webbläsaren. Mejl och sms skickas inte.",
-      "Länken är din. Den som har den kan läsa allt här, så lägg bara in påhittade kunder.",
+      "Sidan är öppen för alla, men det du skriver och ändrar ser bara du. Lägg ändå bara in påhittade kunder.",
     ],
     costs: "Kostnadsöversikten",
     restart: "Börja om",
     restartAsk: "Allt du har ändrat i testversionen tas bort, även bockarna och anteckningarna här. Bostäderna och Kim läggs tillbaka som från början.",
     restartYes: "Ta bort och börja om",
-    lock: "Lås",
-    lockAsk: "Nyckeln glöms i den här webbläsaren. Du öppnar igen med länken. Det du har ändrat finns kvar.",
-    lockYes: "Lås testversionen",
     no: "Avbryt",
     other: "English",
     light: "Ljust läge",
@@ -149,15 +146,12 @@ export const words = {
       "Try light and dark and Swedish on every page. The buttons are at the top.",
       "In the row at the top of the portal you choose whose eyes you see it with. The way back here is there too.",
       "Keys and QR codes that you make in the Studio only work in this browser. No e-mails or texts are sent.",
-      "The link is yours. Whoever has it can read everything here, so only add made-up clients.",
+      "The page is open to everyone, but only you see what you write and change. Still, only add made-up clients.",
     ],
     costs: "The cost overview",
     restart: "Start over",
     restartAsk: "Everything you have changed in this version is removed, and so are the ticks and notes here. The homes and Kim are put back as they were.",
     restartYes: "Remove and start over",
-    lock: "Lock",
-    lockAsk: "The key is forgotten in this browser. You open it again with the link. What you have changed stays.",
-    lockYes: "Lock this version",
     no: "Cancel",
     other: "Svenska",
     light: "Light mode",

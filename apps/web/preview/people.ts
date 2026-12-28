@@ -119,7 +119,7 @@ export class LinkPeople {
     // Someone kept before a kind of notice existed gets what a new client begins with.
     return kept ? { ...emptyCircle(), ...kept, people: kept.people.map((p) => ({ ...p, notices: noticesOf(p) })) } : { ...emptyCircle(), people: [adam] };
   }
-  /** Where nobody else can write anything, the page begins with a made-up client who has something in every room. */
+  /** Where each browser remembers for itself, the page begins with a made-up client who has something in every room. */
   async #made(): Promise<Circle> {
     const [{ demoCircle }, { TRY_CODES }] = await Promise.all([import("@ljuset/domain/demo"), import("@ljuset/domain/demo/codes")]);
     const circle = plain(await demoCircle(this.#seen.all!.sv.homes, TRY_CODES));
@@ -260,6 +260,8 @@ export class LinkPeople {
     save: (name, text) => this.#download(name, text),
     file: (id) => this.#sounds.get(id) ?? `/_blob/${id}`,
     sendForm: async (lead) => {
+      // Here anyone may be writing, and nobody would ever read it. So nothing is kept, and the page says that.
+      if (window.TRY_AT) return "not-sent";
       await this.change((c) => applyLead(c, lead, now()));
       return "delivered";
     },

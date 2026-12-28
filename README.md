@@ -249,26 +249,23 @@ server, and the rows of its data store into `.data/link`.
   `studio/voice-*`: they are the agent's own trials with made-up clients.
 - Set `LINK_ADDRESS` to the link's address when building, so that keys and QR codes point to it.
 
-### Everything on GitHub Pages, behind a lock
+### Everything on GitHub Pages, open to everyone
 
-Pages is open to everyone and so is this repository, so nothing readable about a home may lie there. `preview:pages` puts
-the website, the app on trial and an overview with ticks and notes into `.data/pages`, every file locked with AES-256-GCM
-under a name that says nothing. It prints the link, and the key is only at the end of that.
+The agent has said that Mäklarringen approves and wants it open (2026-12-28). `preview:pages` puts the website, the app on
+trial and an overview with ticks and notes into `.data/pages`. The website opens at the address itself.
 
 ```bash
-export LINK_ADDRESS=https://<owner>.github.io/<repository>/webb/
+export LINK_ADDRESS=https://<owner>.github.io/<repository>/
 pnpm --filter @ljuset/web preview:build
 apps/mobile/demo/build.sh "$PWD/.data/app-portal.js" "$PWD/apps/web/preview/dist/media" "$PWD/.data/app" frame
 pnpm --filter @ljuset/web preview:pages https://<owner>.github.io/<repository>/
 ```
 
-- The key is made once and kept in `.data/pages-key`, which git never sees. On a new machine, put the end of the link that
-  has been given there first, or that link stops working. Never write the key in a file, a commit or a log.
-- To take the link away from whoever has it, remove `.data/pages-key` and pack again. What was locked before can still be
-  opened with the old key by someone who has kept the files, and the old files stay in the history of the branch.
-- `preview/pages/sw.ts` unlocks each file in the browser as it is asked for. `preview/pages/host.ts` stands in for the
-  private link's store: rows and pictures lie in that browser only, and there is no AI.
-- The first page, the letters and the worker are the only things anyone can read.
-- Pages shows the branch `main`, which holds the content of `.data/pages` and nothing of the code. Pushing there needs a yes
-  each time.
+- Two things are left out, and must stay out: the questions about the listings that the agent has still to settle, and the
+  words of the associations' documents, which name private people. The figures from the annual reports are there.
+- Nothing anyone writes leaves their browser (`preview/pages/host.ts`), there is no AI, and the forms say that nothing is sent.
+- `preview/pages/minne.ts` finds the pictures someone has added again. `sw.js` and `prov/` only lead browsers away from
+  the locked version that lay there for a day, and can go when nobody has it left.
+- Pages shows the branch `main`, which holds the content of `.data/pages` and nothing of the code. What has been there stays
+  in its history, also when a home is taken away. Push there only when the agent has asked for it.
 - `packages/domain/src/demo` holds the made-up client that both the app on trial and this version begin with.

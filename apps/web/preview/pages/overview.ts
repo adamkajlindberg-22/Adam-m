@@ -1,8 +1,8 @@
 import { APPEARANCE_KEY } from "../../lib/light-script";
 import { partsIn, words, type Opens } from "./texts";
-import { clear, put } from "./vault";
+import { clear, put } from "./kept";
 
-/** The page behind the lock: what there is to go through, ticks, notes to copy, and the way out. */
+/** What there is to go through, with ticks and notes to copy. */
 declare global {
   interface Window {
     OPENS: Opens;
@@ -137,10 +137,6 @@ function draw() {
               sessionStorage.removeItem(VIEW);
               await Promise.all([clear("rows"), clear("blobs"), put("kept", "rows", "")]);
               location.reload();
-            }),
-            asking(t.lock, t.lockAsk, t.lockYes, t.no, async () => {
-              await put("kept", "key", "");
-              location.replace("../");
             }),
           ),
         ),

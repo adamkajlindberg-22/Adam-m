@@ -1,4 +1,4 @@
-import { get, put } from "./vault";
+import { get, put } from "./kept";
 
 /**
  * Stands in for what the private link has around it: a store for rows, one for pictures, and a way to save a file. All of
@@ -55,4 +55,6 @@ const downloads = {
   },
 };
 const has: Record<string, unknown> = { db, assets, downloads };
-Object.assign(window, { TRY_AT: "../oversikt/", claude: { use: (name: string) => (name in has ? Promise.resolve(has[name]) : Promise.reject(new Error("not here"))) } });
+// Pictures someone adds are found again by a worker that does nothing else.
+void navigator.serviceWorker?.register("./minne.js").catch(() => {});
+Object.assign(window, { TRY_AT: "./oversikt/", claude: { use: (name: string) => (name in has ? Promise.resolve(has[name]) : Promise.reject(new Error("not here"))) } });

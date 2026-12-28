@@ -22,7 +22,7 @@ export interface Assets {
 declare global {
   interface Window {
     claude?: { use(name: string): Promise<unknown> };
-    /** The way back to the overview, in the version that lies behind a lock on a page of its own. */
+    /** The way back to the overview, in the version on GitHub Pages. */
     TRY_AT?: string;
   }
 }
