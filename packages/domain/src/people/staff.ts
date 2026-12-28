@@ -29,7 +29,7 @@ export type StaffCommand =
   | { do: "application"; id: string; handled: boolean }
   | { do: "rules"; rules: Rules }
   | { do: "consent"; consent: SellerConsent }
-  | { do: "preview"; preview: Omit<Preview, "consentId" | "stoppedAt"> }
+  | { do: "preview"; preview: Omit<Preview, "from" | "consentId" | "stoppedAt"> }
   | { do: "stop-preview"; id: string };
 
 export const NO_NOTICES: Person["notices"] = { room: [], answer: [], viewing: [], preview: [] };
@@ -173,11 +173,11 @@ export function applyStaff(circle: Circle, command: StaffCommand, by: string, no
       const { preview } = command;
       const { rules } = circle;
       if (!rules.preview) fail("rules.preview");
-      if (preview.until <= preview.from || preview.until <= now || Date.parse(preview.until) - Date.parse(preview.from) > rules.preview!.days * DAY) fail("preview.until");
+      if (preview.until <= now || Date.parse(preview.until) - Date.parse(now) > rules.preview!.days * DAY) fail("preview.until");
       const consent = lastConsent(circle, preview.listingId);
       if (consent?.says !== "yes") return fail("consent");
       const stopped = circle.previews.map((p) => (p.listingId === preview.listingId && !p.stoppedAt && p.until > now ? { ...p, stoppedAt: now } : p));
-      const next = { ...circle, previews: [...stopped, { ...preview, consentId: consent.id }] };
+      const next = { ...circle, previews: [...stopped, { ...preview, from: now, consentId: consent.id }] };
       return next.people
         .filter((p) => p.roles.includes("member") && (!preview.chosen.length || preview.chosen.includes(p.id)))
         .reduce((c, p) => tell(c, p.id, "preview", now, { listingId: preview.listingId }), next);
@@ -269,7 +269,7 @@ const COMMANDS: { [K in StaffCommand["do"]]: Reader<unknown> } = {
   application: object({ do: label, id, handled: (v, p) => (typeof v === "boolean" ? v : fail(p)) }, ["id", "handled"]),
   rules: object({ do: label, rules: object({ approvedAt: when, preview: object({ days: number(1, 60) }, ["days"]), keep: object({ viewing: months, client: months, application: months }, []) }, []) }, ["rules"]),
   consent: object({ do: label, consent: object({ id, listingId: id, name: filled(120), says: oneOf("yes", "no"), how: label, text: words, version: label, at: when }, ["id", "listingId", "name", "says", "text", "version", "at"]) }, ["consent"]),
-  preview: object({ do: label, preview: object({ id, listingId: id, from: when, until: when, chosen: list(id, 200) }, ["id", "listingId", "from", "until", "chosen"]) }, ["preview"]),
+  preview: object({ do: label, preview: object({ id, listingId: id, until: when, chosen: list(id, 200) }, ["id", "listingId", "until", "chosen"]) }, ["preview"]),
   "stop-preview": object({ do: label, id }, ["id"]),
 };
 export function readStaffCommand(body: unknown): StaffCommand {

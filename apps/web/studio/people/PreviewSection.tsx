@@ -1,6 +1,6 @@
 "use client";
 import { useState } from "react";
-import { isOwner, lastConsent, newId, previewBlock, previewIsOn, records } from "@ljuset/domain";
+import { isOwner, lastConsent, newId, previewBlock, records } from "@ljuset/domain";
 import { useStudio, useStudioWords } from "../context";
 import { dayToIso, isoToDay } from "./Client";
 import { Choice, Field, Tick } from "./common";
@@ -20,7 +20,7 @@ export function PreviewSection({ id }: { id: string }) {
   if (!home || !isOwner(me)) return null;
   const block = previewBlock(circle, { id, hero: home.hero });
   const consent = lastConsent(circle, id);
-  const running = circle.previews.find((x) => x.listingId === id && previewIsOn(x, now) && !x.stoppedAt);
+  const running = circle.previews.find((x) => x.listingId === id && !x.stoppedAt && x.until > now);
   const last = circle.previews.filter((x) => x.listingId === id).at(-1);
   const days = circle.rules.preview?.days ?? 0;
   const most = isoToDay(new Date(Date.parse(now) + days * 86_400_000).toISOString());
@@ -31,7 +31,7 @@ export function PreviewSection({ id }: { id: string }) {
     // Noon on the last day, but never longer than agreed on, counted from this minute.
     const end = until && Math.min(Date.parse(dayToIso(until)) + 6 * 3_600_000, Date.now() + days * 86_400_000 - 60_000);
     if (!end || end <= Date.now() || until > most || (some && !chosen.length)) return setWrong(true);
-    await act({ do: "preview", preview: { id: newId(), listingId: id, from: new Date().toISOString(), until: new Date(end).toISOString(), chosen: some ? chosen : [] } });
+    await act({ do: "preview", preview: { id: newId(), listingId: id, until: new Date(end).toISOString(), chosen: some ? chosen : [] } });
   }
   return (
     <details id="preview" className={css.section} open={!!running}>

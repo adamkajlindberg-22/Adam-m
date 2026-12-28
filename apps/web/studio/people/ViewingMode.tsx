@@ -148,11 +148,13 @@ function Guest({ visit: v }: { visit: Visit }) {
   const old: Observation = circle.observations.find((o) => o.id === v.id) ?? { id: v.id };
   const said = circle.feedback.find((f) => f.id === v.id);
   const [note, setNote] = useState(old.note ?? "");
+  /** Shown as chosen at once, while it is being saved. */
+  const [picked, setPicked] = useState<Interest>();
   if (!person) return null;
   const others = sameContact(circle, person);
   const save = (next: Partial<Observation>) => {
     const { note: n, interest, ...rest } = { ...old, note: note.trim(), ...next };
-    void act({ do: "observe", observation: { ...rest, ...(n ? { note: n } : {}), ...(interest ? { interest } : {}) } });
+    return act({ do: "observe", observation: { ...rest, ...(n ? { note: n } : {}), ...(interest ? { interest } : {}) } });
   };
   return (
     <li>
@@ -173,7 +175,7 @@ function Guest({ visit: v }: { visit: Visit }) {
         <legend>{words.interest}</legend>
         {(["yes", "maybe", "no"] as Interest[]).map((x) => (
           <label key={x}>
-            <input type="radio" name={`interest-${v.id}`} checked={old.interest === x} disabled={busy} onChange={() => save({ interest: x })} />
+            <input type="radio" name={`interest-${v.id}`} checked={(picked ?? old.interest) === x} onChange={() => (setPicked(x), void save({ interest: x }).then(() => setPicked(undefined)))} />
             <span>{words.interests[x]}</span>
           </label>
         ))}
@@ -182,7 +184,7 @@ function Guest({ visit: v }: { visit: Visit }) {
         className={css.sheetForm}
         onSubmit={(e) => {
           e.preventDefault();
-          save({});
+          void save({});
         }}
       >
         <Field label={words.note} rows={2} value={note} onChange={setNote} />

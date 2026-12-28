@@ -30,6 +30,7 @@ export function RoomView({ portal, now }: { portal: Cards; now: string }) {
   const early = portal.homes.filter((h) => h.early && !picked.has(h.id) && !sells.includes(h));
   const visits = circle.visits.filter((v) => !v.cancelledAt && homeOf(v.listingId) && (v.checkedInAt || !v.start || v.start > now)).sort((a, b) => (b.start ?? b.createdAt).localeCompare(a.start ?? a.createdAt));
   const greeting = room?.greeting?.trim();
+  const shelf = chosen.length + early.length > 0;
 
   return (
     <>
@@ -54,47 +55,48 @@ export function RoomView({ portal, now }: { portal: Cards; now: string }) {
           <Sale key={h.id} home={h} person={person} now={now} />
         ))}
 
+        {shelf && (
+          <section className={css.chosen} aria-labelledby="utvalt">
+            <h2 id="utvalt" className="sr">
+              {t.room.chosen}
+            </h2>
+            {chosen.map(({ home, comment, voice }, i) => (
+              <article key={home.id}>
+                <Link href={routes.home(home.slug)} className={css.view}>
+                  <Morph slug={home.slug}>
+                    <Photo picture={home.hero} sizes="(min-width: 60rem) 66vw, 100vw" focus={home.heroFocus} priority={i === 0} alt="" />
+                  </Morph>
+                  <span className="sr">{t.room.see(home.address)}</span>
+                </Link>
+                <Altered picture={home.hero} place="above" />
+                <Brief home={home} />
+                {(comment || voice) && (
+                  <div className={css.says}>
+                    {comment && <p>{comment}</p>}
+                    {voice && <VoicePlayer src={gateway.file(voice.file)} seconds={voice.seconds} label={t.room.listen} length={t.room.seconds} />}
+                  </div>
+                )}
+              </article>
+            ))}
+            {early.map((home) => (
+              <article key={home.id}>
+                <Link href={routes.home(home.slug)} className={css.view}>
+                  <Photo picture={home.hero} sizes="(min-width: 60rem) 66vw, 100vw" focus={home.heroFocus} alt="" />
+                  <span className="sr">{t.room.see(home.address)}</span>
+                </Link>
+                <Altered picture={home.hero} place="above" />
+                <Brief home={home} />
+              </article>
+            ))}
+            <p>
+              <Link href={routes.homes} className="quiet">
+                {t.room.homes}
+              </Link>
+            </p>
+          </section>
+        )}
         {/* Someone who only sells is not looking for a home, so an empty shelf would say nothing. */}
-        {!chosen.length && !early.length && person.roles.every((r) => r === "seller") ? null : chosen.length || early.length ? (
-        <section className={css.chosen} aria-labelledby="utvalt">
-          <h2 id="utvalt" className="sr">
-            {t.room.chosen}
-          </h2>
-          {chosen.map(({ home, comment, voice }, i) => (
-            <article key={home.id}>
-              <Link href={routes.home(home.slug)} className={css.view}>
-                <Morph slug={home.slug}>
-                  <Photo picture={home.hero} sizes="(min-width: 60rem) 66vw, 100vw" focus={home.heroFocus} priority={i === 0} alt="" />
-                </Morph>
-                <span className="sr">{t.room.see(home.address)}</span>
-              </Link>
-              <Altered picture={home.hero} place="above" />
-              <Brief home={home} />
-              {(comment || voice) && (
-                <div className={css.says}>
-                  {comment && <p>{comment}</p>}
-                  {voice && <VoicePlayer src={gateway.file(voice.file)} seconds={voice.seconds} label={t.room.listen} length={t.room.seconds} />}
-                </div>
-              )}
-            </article>
-          ))}
-          {early.map((home) => (
-            <article key={home.id}>
-              <Link href={routes.home(home.slug)} className={css.view}>
-                <Photo picture={home.hero} sizes="(min-width: 60rem) 66vw, 100vw" focus={home.heroFocus} alt="" />
-                <span className="sr">{t.room.see(home.address)}</span>
-              </Link>
-              <Altered picture={home.hero} place="above" />
-              <Brief home={home} />
-            </article>
-          ))}
-          <p>
-            <Link href={routes.homes} className="quiet">
-              {t.room.homes}
-            </Link>
-          </p>
-        </section>
-        ) : (
+        {!shelf && person.roles.some((r) => r !== "seller") && (
           <section className={css.part}>
             <h2>{t.room.chosen}</h2>
             <p className="lead">{t.room.chosenNone}</p>

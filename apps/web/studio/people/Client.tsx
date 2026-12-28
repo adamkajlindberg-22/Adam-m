@@ -350,7 +350,7 @@ function Details({ person }: { person: Person }) {
               </li>
             ))}
           </ul>
-          {left.length > 0 && <Choice label={words.addHome} value="" options={[["", words.choose], ...left.map((r) => [r.stored.listing.id, r.home.address] as const)]} onChange={(home) => home && change({ homes: [...told.homes, { id: home, as: "viewing" }] })} />}
+          {left.length > 0 && <Choice label={words.openHome} value="" options={[["", words.choose], ...left.map((r) => [r.stored.listing.id, r.home.address] as const)]} onChange={(home) => home && change({ homes: [...told.homes, { id: home, as: "viewing" }] })} />}
         </div>
         {!same && (
           <button type="submit" className={css.second} disabled={busy}>

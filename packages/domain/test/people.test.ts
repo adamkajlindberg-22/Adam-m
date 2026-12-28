@@ -136,7 +136,7 @@ describe("Adam and his assistant", () => {
 });
 
 describe("a preview", () => {
-  const preview = { id: "p", listingId: "H2", from: NOW, until: at(5 * DAY), chosen: [] };
+  const preview = { id: "p", listingId: "H2", until: at(5 * DAY), chosen: [] };
   const seller = person("s", { roles: ["seller"], homes: [{ id: "H2", as: "seller" }] });
   const yes = { do: "consent", id: "c1", listingId: "H2", says: "yes", name: "Sara", text: "Jag vet att färre ser bostaden.", version: "1" } as const;
   it("needs the rules, then the seller's written yes, and never runs longer than the rules say", () => {

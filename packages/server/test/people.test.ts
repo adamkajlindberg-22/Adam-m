@@ -176,7 +176,7 @@ describe("the pages", () => {
 });
 
 describe("a preview", () => {
-  const preview = { id: "pv", listingId: "DRAFT", from: soon(-1000), until: soon(3 * DAY), chosen: [] };
+  const preview = { id: "pv", listingId: "DRAFT", until: soon(3 * DAY), chosen: [] };
   const sql = (consent: string, days = 3) => `insert into portal.previews (id, listing_id, from_at, until_at, consent_id) values ('sql', 'DRAFT', now(), now() + interval '${days} days', '${consent}')`;
   it("is stopped by the database without rules, without a yes and beyond the time agreed on", async () => {
     await refused("portal_studio", "adam", sql("none"));

@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 import sharp from "sharp";
+import { stepAt, totp } from "../../../packages/server/src/secrets";
 import { KEY, Stage } from "./stage";
 
 /** The promises of stage 2, from the source all the way to what a visitor sees. Made-up homes only. */
@@ -10,7 +11,7 @@ test.skip(!process.env.TEST_DATABASE_URL, "Set TEST_DATABASE_URL to run the whol
 const stage = new Stage();
 test.beforeAll(async ({}, info) => {
   info.setTimeout(60_000);
-  await stage.open(3210 + info.parallelIndex);
+  await stage.open(3210 + Number(process.env.PORT_OFFSET ?? 0) + info.parallelIndex);
   stage.agency.put("OBJ1", { StreetAddress: "ALVÄGEN 1", slug: { current: "alvagen-1-al-obj1" } });
   stage.agency.put("OBJ2", { StreetAddress: "BJÖRKVÄGEN 2", slug: { current: "bjorkvagen-2-al-obj2" } });
   expect((await stage.read()).status).toBe("ok");
@@ -22,7 +23,7 @@ const visit = async (page: Page, path: string) => {
   return res!.status();
 };
 async function studio(page: Page, view = "start") {
-  await page.request.post(`${stage.base}/api/studio/session`, { data: { key: KEY } });
+  await stage.asAdam(page.context());
   await page.goto(`${stage.base}/studio#${view}`);
   await expect(page.locator("main h1")).toBeVisible();
 }
@@ -36,7 +37,7 @@ const save = async (page: Page) => {
   await expect(page.getByRole("status").filter({ hasText: "Sparat" })).toBeVisible();
 };
 
-test("the Studio opens only with its key", async ({ page }) => {
+test("the Studio opens only with two things", async ({ page }) => {
   await page.goto(`${stage.base}/studio`);
   expect((await page.request.get(`${stage.base}/api/studio`)).status()).toBe(401);
   await page.getByLabel("Nyckel").fill("fel nyckel");
@@ -44,7 +45,18 @@ test("the Studio opens only with its key", async ({ page }) => {
   await expect(page.getByRole("alert").filter({ hasText: "Nyckeln stämmer inte" })).toBeVisible();
   await page.getByLabel("Nyckel").fill(KEY);
   await page.getByRole("button", { name: "Öppna Studion" }).click();
+  await expect(page.locator("main h1")).toHaveText("Ett lås till");
+  expect((await page.request.get(`${stage.base}/api/studio`)).status(), "the first key alone opens nothing").toBe(401);
+  await page.getByRole("button", { name: "Använd en kod från en app" }).click();
+  stage.phone = (await page.locator("code").innerText()).replace(/\s/g, "");
+  const code = page.getByLabel("Sexsiffrig kod från appen");
+  await code.fill("000000");
+  await page.getByRole("button", { name: "Lås upp" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Koden stämmer inte" })).toBeVisible();
+  await code.fill(totp(stage.phone, stepAt(Date.now())));
+  await page.getByRole("button", { name: "Lås upp" }).click();
   await expect(page.locator("main h1")).toHaveText("Inget väntar på dig");
+  await stage.keep(page.context());
 });
 
 test("Adam's own words are shown in both languages", async ({ page }) => {
@@ -84,6 +96,8 @@ test("the portal stands on its own when the source is down", async ({ page }) =>
   await expect(page.locator("article")).toHaveCount(2);
   expect(await visit(page, "/bostader/alvagen-1")).toBe(200);
   await expect.poll(() => page.locator("main img").first().evaluate((el: HTMLImageElement) => el.naturalWidth)).toBeGreaterThan(0);
+  await stage.asAdam(page.context());
+  await visit(page, "/bostader/alvagen-1");
   const paper = await page.getByRole("link", { name: "Årsredovisning 2024", exact: true }).getAttribute("href");
   expect((await page.request.get(stage.base + paper!)).headers()["content-type"]).toBe("application/pdf");
   expect(await page.content()).not.toContain(stage.agency.origin + "/picture");
