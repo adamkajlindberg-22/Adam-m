@@ -83,7 +83,7 @@ await writeFile(
 <title>${say.brand}, ${say.agent}</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<meta name="claude:search" content="Testversion av bostadsportalen Ljuset hemma för fastighetsmäklaren Adam Lindberg. Visar ${portal.homes.length} bostäder med annonskort, objektssidor, planritningar, karta, månadskalkyl och jämförelse, i ett ljus som följer dagen i Stockholm.">
+<meta name="claude:search" content="Testversion av bostadsportalen Ljuset hemma för fastighetsmäklaren Adam Lindberg. Visar ${portal.homes.length} bostäder med annonskort, objektssidor, planritningar, film genom rummen, karta, månadskalkyl och jämförelse. Finns på svenska och engelska, i ljust och mörkt läge eller i ett ljus som följer dagen i Stockholm.">
 <script>${lightScript}</script>
 <link rel="stylesheet" href="./app.css">
 <script src="./portal.js"></script>
