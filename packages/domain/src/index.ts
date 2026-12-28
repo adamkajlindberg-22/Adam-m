@@ -14,6 +14,7 @@ export * from "./pictures/film";
 export * from "./pictures/approval";
 export * from "./finance/rates";
 export * from "./finance/monthly-cost";
+export * from "./finance/home-cost";
 export * from "./finance/sale";
 export * from "./leads/gateway";
 export * from "./library/library";

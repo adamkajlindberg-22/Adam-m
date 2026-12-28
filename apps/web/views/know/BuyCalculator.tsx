@@ -1,36 +1,13 @@
 "use client";
 import { useId } from "react";
-import { monthlyCost, pageOf, type HomeSummary, type LendingRules, type RateSource } from "@ljuset/domain";
+import { costOfHome, OWN_PRICE as OWN, pageOf, type Counted, type LendingRules, type RateSource } from "@ljuset/domain";
 import { knowledgeTexts } from "@ljuset/i18n/knowledge";
-import { setNumbers, setPrice, useNumbers, type Numbers } from "@/lib/numbers-store";
+import { setNumbers, setPrice, useNumbers } from "@/lib/numbers-store";
 import { useWords } from "@/lib/words";
 import { Amount, Percent } from "./Amount";
 import css from "./Calculator.module.css";
 
-export type Counted = Pick<HomeSummary, "id" | "price" | "monthlyFee" | "mandatoryExtras" | "operatingCost">;
 const noon = (day: string) => new Date(`${day.slice(0, 10)}T12:00:00Z`);
-export const OWN = "own";
-
-/** What a home costs with the visitor's own figures. Every page that shows a monthly cost asks here, so they never differ. */
-export function costOfHome(home: Counted | undefined, n: Numbers, rules: LendingRules) {
-  const price = n.prices[home?.id ?? OWN] ?? home?.price ?? 0;
-  const least = Math.ceil(price * (1 - rules.maxLoanToValue) - 1e-6);
-  const interest = n.interest ?? rules.usual.interest;
-  const down = Math.min(n.down ?? least, price);
-  const cost = monthlyCost(
-    {
-      price,
-      downPayment: down,
-      interestPercent: interest,
-      monthlyFee: home ? home.monthlyFee : n.fee,
-      extras: home?.mandatoryExtras.map((e) => e.monthly),
-      operatingCost: home ? home.operatingCost : n.operating,
-      buyers: n.buyers ?? 1,
-    },
-    rules,
-  );
-  return { price, interest, down, cost };
-}
 
 /** The dates and the pages that the calculation leans on. */
 export function Basis({ children, sources }: { children: string; sources: [string, RateSource][] }) {

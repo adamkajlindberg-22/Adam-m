@@ -1,13 +1,13 @@
 "use client";
 import Link from "next/link";
 import { useId, useState } from "react";
-import type { Cards, LendingRules, SaleRules } from "@ljuset/domain";
+import { OWN_PRICE as OWN, type Cards, type LendingRules, type SaleRules } from "@ljuset/domain";
 import { knowledgeTexts } from "@ljuset/i18n/knowledge";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { routes as base } from "@/lib/routes";
 import { useWords } from "@/lib/words";
-import { BuyCalculator, OWN } from "./know/BuyCalculator";
+import { BuyCalculator } from "./know/BuyCalculator";
 import { SaleCalculator } from "./know/SaleCalculator";
 import css from "./know/Know.module.css";
 

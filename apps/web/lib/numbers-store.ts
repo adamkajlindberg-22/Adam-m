@@ -1,17 +1,7 @@
 "use client";
+import type { Numbers } from "@ljuset/domain";
 import { kept } from "./kept";
 
-/** What the visitor counts with. The same figures hold for every home, so that they can be compared. */
-export interface Numbers {
-  /** In kronor. Left out, the down payment is the smallest that the rules allow. */
-  down?: number;
-  interest?: number;
-  buyers?: number;
-  /** A price of one's own for a home that has none, or for one that is being bid on. `own` belongs to no home. */
-  prices: Record<string, number>;
-  fee?: number;
-  operating?: number;
-}
 const isNumber = (v: unknown): v is number => typeof v === "number" && Number.isFinite(v) && v >= 0;
 const NONE: Numbers = { prices: {} };
 export const numbers = kept<Numbers>("ljuset.numbers.v1", NONE, (v) => {
