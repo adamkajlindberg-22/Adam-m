@@ -36,7 +36,7 @@ input:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 </head>
 <body>
 <main>
-<div id="phone"><iframe id="app" title="Appen" src="./app.html"></iframe></div>
+<div id="phone"><iframe id="app" title="Appen" src="./app.html?v=65b44ffb0e"></iframe></div>
 <aside>
 <h1>Appen på prov</h1>
 <p>Bostäderna är Adams egna. Kunden Kim är påhittad, och inget du gör här skickas någonstans.</p>
@@ -59,7 +59,7 @@ input:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
     const next = document.createElement("iframe");
     next.title = "Appen";
     next.id = "app";
-    next.src = "./app.html" + (code ? "#/nyckel/" + code : "");
+    next.src = "./app.html?v=65b44ffb0e" + (code ? "#/nyckel/" + code : "");
     document.getElementById("app").replaceWith(next);
   };
   document.querySelector("fieldset").addEventListener("change", (e) => hold(e.target.value));
