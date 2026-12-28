@@ -12,6 +12,7 @@ export * from "./library/library";
 export * from "./library/commands";
 export * from "./library/draft";
 export * from "./library/file";
+export type { Entrance } from "./listings/overrides/index";
 export * from "./portal/model";
 export * from "./portal/build";
 export * from "./portal/translate";

@@ -9,6 +9,8 @@
 .pin:is(button) { cursor: pointer; }
 .pin span { order: -1; padding: 0.4375rem 0.75rem; background: var(--ground); white-space: nowrap; transition: background-color var(--quick) ease, color var(--quick) ease; }
 .pin i { width: 1px; height: 2.25rem; background: var(--ink); }
+.pin:has(span[hidden]) i { position: relative; height: 1.5rem; }
+.pin:has(span[hidden]) i::after { content: ""; position: absolute; left: 50%; top: -0.5rem; width: 0.625rem; height: 0.625rem; translate: -50% 0; border-radius: 50%; background: var(--ink); }
 .pin[data-active="true"] { z-index: 3; }
 .pin[data-active="true"] span { background: var(--action); color: var(--on-action); }
 .pin:is(button):hover span { background: var(--ink); color: var(--ground); }

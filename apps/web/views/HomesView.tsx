@@ -5,7 +5,7 @@ import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { HomeCard } from "@/components/HomeCard";
 import { PortalMap } from "@/components/PortalMap";
-import { type Portal, summarize } from "@ljuset/domain";
+import type { Cards } from "@ljuset/domain";
 import { routes as base } from "@/lib/routes";
 import { useWords } from "@/lib/words";
 import css from "./HomesView.module.css";
@@ -19,9 +19,9 @@ const filters = {
 type Filter = keyof typeof filters;
 
 /** Also stands in for the entrance when its homes are gone, so it is told which page it is. */
-export function HomesView({ portal, here = base.homes }: { portal: Portal; here?: string }) {
+export function HomesView({ portal, here = base.homes }: { portal: Cards; here?: string }) {
   const { say, routes } = useWords();
-  const homes = useMemo(() => portal.homes.map(summarize), [portal.homes]);
+  const { homes } = portal;
   const [filter, setFilter] = useState<Filter>("all");
   const [view, setView] = useState<"list" | "map">("list");
   const [picked, setPicked] = useState<string>();

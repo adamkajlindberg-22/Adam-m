@@ -1,13 +1,12 @@
 # Fixtures
 
-`private/` holds the imported listings: `store.json` (facts from the source) and nothing else. It is ignored by git.
+`private/` is ignored by git. It holds what `pnpm portal seed` reads besides the layer in the repository:
 
-The repository is public and the source has not yet approved reuse in writing, so facts, texts and pictures from
-real listings stay out of version control. Fetch them with:
+- `en.json`: English for the listings' texts, keyed by the Swedish sentence
+- `questions.json`: what we ask the agent about each home
 
-```bash
-pnpm import:listings
-```
+The repository is public and the source has not yet approved reuse in writing, so facts, texts and pictures from real
+listings stay out of version control.
 
 Our own annotations (which picture shows which room, where rooms sit in the floor plan) live in
 `packages/domain/src/listings/overrides/` and are checked in. They refer to the source by id only.

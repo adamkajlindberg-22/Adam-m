@@ -1,5 +1,5 @@
 import { Footer } from "@/components/Footer";
-import { type Portal, summarize } from "@ljuset/domain";
+import type { Cards } from "@ljuset/domain";
 import { AgentScene } from "./entrance/AgentScene";
 import { KeyScene } from "./entrance/KeyScene";
 import { Opening } from "./entrance/Opening";
@@ -9,7 +9,7 @@ import { Threshold } from "./entrance/Threshold";
 import { routes } from "@/lib/routes";
 import { HomesView } from "./HomesView";
 
-export function EntranceView({ portal }: { portal: Portal }) {
+export function EntranceView({ portal }: { portal: Cards }) {
   const { entrance, agent, syncedAt } = portal;
   if (!entrance) return <HomesView portal={portal} here={routes.start} />;
   return (
@@ -18,7 +18,7 @@ export function EntranceView({ portal }: { portal: Portal }) {
         <Opening lights={entrance.lights} />
         <Threshold threshold={entrance.threshold} />
         <Rooms rooms={entrance.rooms} home={entrance.threshold.home} />
-        <Place homes={portal.homes.map(summarize)} />
+        <Place homes={portal.homes} />
         {agent && <AgentScene agent={agent} />}
         <KeyScene />
       </main>

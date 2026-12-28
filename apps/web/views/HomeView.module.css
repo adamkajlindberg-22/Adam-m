@@ -3,6 +3,8 @@
 .picture img { width: 100%; height: 100%; object-fit: cover; }
 .hero::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to bottom, rgb(8 18 16 / 0.45), transparent 24%, transparent 45%, rgb(8 18 16 / 0.78)); }
 .title { position: absolute; inset: auto 0 0; z-index: 2; padding: 0 var(--gutter) clamp(1.75rem, 4vw, 3.5rem); display: grid; gap: 0.75rem; }
+/* On a narrow screen the label for an altered picture stands below the words, not on them. */
+@media (max-width: 47.99rem) { .hero:has(> [data-place]) .title { padding-bottom: 4.5rem; } }
 .title h1 { font-size: clamp(3.25rem, 11.5vw, 11rem); line-height: 0.86; letter-spacing: -0.03em; margin-inline-start: -0.04em; overflow-wrap: break-word; }
 
 .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 1.5rem; padding: 1rem var(--gutter) 0; }

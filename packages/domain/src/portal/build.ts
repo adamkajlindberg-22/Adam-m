@@ -1,7 +1,7 @@
 import type { Entrance } from "../listings/overrides/index";
 import { openHomes, OWN, type Library } from "../library/library";
 import type { PresentedListing } from "../listings/types";
-import type { AgentView, EntranceView, Home, HomeSummary, Picture, Portal } from "./model";
+import type { AgentView, Cards, EntranceView, Home, HomeSummary, Picture, Portal } from "./model";
 
 const ORDER = { bidding: 0, "for-sale": 1, coming: 2, reserved: 3, sold: 4, withdrawn: 5 } as const;
 
@@ -91,6 +91,8 @@ function buildEntrance(homes: Home[], pictures: Map<string, Picture>, e: Entranc
     }),
   };
 }
+
+export const cardsOf = (portal: Portal): Cards => ({ ...portal, homes: portal.homes.map(summarize) });
 
 export function summarize(h: Home): HomeSummary {
   const { id, slug, status, headline, address, area, city, municipality, position, price, monthlyFee, livingArea, roomCount, floor, floors, builtYear, energyClass, hero, heroFocus, mandatoryExtras, balcony, patio, elevator, netDebt, operatingCost } = h;

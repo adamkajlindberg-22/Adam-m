@@ -11,6 +11,7 @@ import { HomesView } from "@/views/HomesView";
 import { HomeView } from "@/views/HomeView";
 import { StudioGate } from "@/studio/Gate";
 import { SavedView } from "@/views/SavedView";
+import { cardsOf } from "@ljuset/domain";
 import { getPortal } from "./data";
 import { fontCss, PRELOAD_FONTS } from "./font-css";
 import { lightScript } from "./light-script";
@@ -63,10 +64,10 @@ export function pagesFor(locale: Locale) {
         </html>
       ),
     },
-    start: { Page: async () => <EntranceView portal={await getPortal(locale)} /> },
-    homes: { metadata: { title: say.homes.title } satisfies Metadata, Page: async () => <HomesView portal={await getPortal(locale)} /> },
-    saved: { metadata: { title: say.saved.title } satisfies Metadata, Page: async () => <SavedView portal={await getPortal(locale)} /> },
-    agent: { metadata: { title: say.agent } satisfies Metadata, Page: async () => <AgentPage portal={await getPortal(locale)} /> },
+    start: { Page: async () => <EntranceView portal={cardsOf(await getPortal(locale))} /> },
+    homes: { metadata: { title: say.homes.title } satisfies Metadata, Page: async () => <HomesView portal={cardsOf(await getPortal(locale))} /> },
+    saved: { metadata: { title: say.saved.title } satisfies Metadata, Page: async () => <SavedView portal={cardsOf(await getPortal(locale))} /> },
+    agent: { metadata: { title: say.agent } satisfies Metadata, Page: async () => <AgentPage portal={cardsOf(await getPortal(locale))} /> },
     studio: {
       metadata: { title: studioTexts(locale).title } satisfies Metadata,
       Page: async () => {
@@ -84,7 +85,7 @@ export function pagesFor(locale: Locale) {
         const { home, next } = await findHome(params);
         if (!home) notFound();
         const { agent, syncedAt } = await getPortal(locale);
-        return <HomeView home={home} next={next} agent={agent} syncedAt={syncedAt} now={new Date().toISOString()} />;
+        return <HomeView home={home} next={next && { slug: next.slug, address: next.address, hero: next.hero, heroFocus: next.heroFocus }} agent={agent} syncedAt={syncedAt} now={new Date().toISOString()} />;
       },
     },
   };

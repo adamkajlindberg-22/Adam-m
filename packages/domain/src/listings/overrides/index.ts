@@ -7,7 +7,7 @@ import e from "./OBJ5QD2XC33822HQSCXB4.json";
 import english from "./en.json";
 import entrance from "./entrance.json";
 
-/** Adam's layer as files. In stage 2 it moves to the `listing_overrides` table and the Studio edits it. */
+/** What Adam's layer starts from. `pnpm portal seed` puts it in the database once, and from then on the Studio edits it there. */
 export const LISTING_OVERRIDES = [a, b, c, d, e] as unknown as ListingOverride[];
 
 export interface EntranceShot {

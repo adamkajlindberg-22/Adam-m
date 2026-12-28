@@ -34,6 +34,11 @@ export function Footer({ agent, syncedAt }: { agent?: AgentView; syncedAt?: stri
         </nav>
       </div>
       <AppearanceChoice />
+      {process.env.NEXT_PUBLIC_PREVIEW && (
+        <Link href={routes.studio} className={css.studio}>
+          {say.footer.studio}
+        </Link>
+      )}
       <p className={css.fine}>
         {say.footer.test} {syncedAt && `${say.footer.synced(format.date(new Date(syncedAt)))}. `}
         {say.footer.map}

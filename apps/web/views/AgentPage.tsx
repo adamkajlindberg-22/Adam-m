@@ -6,7 +6,7 @@ import { HomeCard } from "@/components/HomeCard";
 import { LeadForm } from "@/components/LeadForm";
 import { Photo } from "@/components/Photo";
 import { PortalMap } from "@/components/PortalMap";
-import { type Home, type Portal, summarize } from "@ljuset/domain";
+import type { Cards, HomeSummary } from "@ljuset/domain";
 import { BOOLI_PROFILE } from "./entrance/AgentScene";
 import { BOOKING_URL } from "./entrance/KeyScene";
 import { AREA_IDS, AREAS, type AreaId } from "@/lib/areas";
@@ -16,7 +16,7 @@ import css from "./AgentPage.module.css";
 
 const PROFILE = "https://www.maklarringen.se/maklare/taby/maklare/adam-lindberg?status=0";
 
-export function AgentPage({ portal }: { portal: Portal }) {
+export function AgentPage({ portal }: { portal: Cards }) {
   const { say } = useWords();
   const { agent, homes } = portal;
   const t = say.agentPage;
@@ -70,7 +70,7 @@ export function AgentPage({ portal }: { portal: Portal }) {
             <h2>{t.homes}</h2>
             <div>
               {homes.map((h) => (
-                <HomeCard key={h.id} home={summarize(h)} />
+                <HomeCard key={h.id} home={h} />
               ))}
             </div>
           </section>
@@ -86,7 +86,7 @@ export function AgentPage({ portal }: { portal: Portal }) {
 }
 
 /** The five municipalities, as a list that moves the map. */
-function Areas({ homes }: { homes: Home[] }) {
+function Areas({ homes }: { homes: HomeSummary[] }) {
   const { say } = useWords();
   const t = say.agentPage;
   const [area, setArea] = useState<AreaId>();

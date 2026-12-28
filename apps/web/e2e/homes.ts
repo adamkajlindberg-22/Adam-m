@@ -1,13 +1,15 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "@playwright/test";
-import type { Store } from "@ljuset/domain";
+import { buildPortal, type Entrance, type Home, type Library } from "@ljuset/domain";
 
-const file = join(import.meta.dirname, "../../../packages/domain/src/fixtures/private/store.json");
-/** The tests run against whatever the import has stored, so they hold no listing data themselves. */
-export const store: Store | undefined = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : undefined;
-export const listings = store ? store.listings.map((s) => s.listing) : [];
-export const needsListings = () => test.skip(!listings.length, "Run `pnpm import:listings` first.");
+const root = join(import.meta.dirname, "../../..");
+const read = <T,>(file: string): T | undefined => (existsSync(join(root, file)) ? JSON.parse(readFileSync(join(root, file), "utf8")) : undefined);
+const library = read<Library>(".data/library.json");
+const entrance = read<Entrance>("packages/domain/src/listings/overrides/entrance.json")!;
+/** The tests run against whatever the portal knows, so they hold no listing data themselves. */
+export const listings: Home[] = library ? buildPortal(library, entrance).homes : [];
+export const needsListings = () => test.skip(!listings.length, "Run `pnpm portal dump .data/library.json` first.");
 const swedish = ["/", "/bostader", ...listings.map((l) => `/bostader/${l.slug}`), "/sparade", "/adam", "/finns-inte"];
 /** Every Swedish page in one light, and the pages with a layout of their own in the other light and language. */
 export const visits = [

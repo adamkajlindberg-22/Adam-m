@@ -1,0 +1,113 @@
+import { applyCommand, buildPortal, englishOf, same, translatePortal, type Library, type StoredPicture } from "@ljuset/domain";
+import { ENTRANCE, OVERRIDES_IN_ENGLISH } from "@ljuset/domain/overrides";
+import { StudioError, type StudioGateway } from "@/studio/gateway";
+import { fromParts, PARTS, toParts, type Part, type Parts } from "./parts";
+
+interface Snapshot {
+  exists: boolean;
+  data(): Record<string, unknown> | undefined;
+  metadata: { fromCache: boolean };
+}
+export interface Db {
+  doc(path: string): {
+    get(): Promise<Snapshot>;
+    set(data: object): Promise<void>;
+    onSnapshot(next: (s: Snapshot) => void, error?: (e: unknown) => void): () => void;
+  };
+}
+export interface Assets {
+  upload(blob: Blob): Promise<{ id: string; url: string }>;
+}
+declare global {
+  interface Window {
+    claude?: { use(name: string): Promise<unknown> };
+  }
+}
+const use = <T,>(name: string) => (window.claude ? window.claude.use(name).catch(() => null) : Promise.resolve(null)) as Promise<T | null>;
+export const database = () => use<Db>("db");
+
+const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+/** What is stored right now. A copy from an earlier visit is not enough to build an edit on. */
+async function read(db: Db, part: Part): Promise<Record<string, unknown> | undefined> {
+  for (let n = 0; n < 12; n++) {
+    const snap = await db.doc(`studio/${part}`).get();
+    if (!snap.metadata.fromCache) return snap.data();
+    await wait(500);
+  }
+  throw new StudioError("network");
+}
+async function readAll(db: Db): Promise<Parts> {
+  const all = await Promise.all(PARTS.map(async (p) => [p, await read(db, p)] as const));
+  return Object.fromEntries(all);
+}
+/** Someone else's rows look as if they were not there, so this is also the question of whose Studio it is. */
+export const isOwner = async (db: Db) => !!(await read(db, "source"));
+
+export function storeGateway(db: Db): StudioGateway {
+  const change = async (work: (library: Library) => Library): Promise<Library> => {
+    try {
+      const parts = await readAll(db);
+      if (!parts.source) throw new StudioError("network");
+      const before = toParts(fromParts(parts));
+      const after = work(fromParts(parts));
+      const next = toParts(after);
+      for (const p of ["own", "edits", "profile"] as const) if (!same(before[p], next[p])) await db.doc(`studio/${p}`).set(next[p]);
+      return after;
+    } catch (e) {
+      throw e instanceof StudioError ? e : new StudioError("network");
+    }
+  };
+  const show = async (library: Library) => {
+    const sv = buildPortal(library, ENTRANCE);
+    const shown = { sv, en: translatePortal(sv, englishOf(library, OVERRIDES_IN_ENGLISH)) };
+    // Through JSON, because the store refuses what JSON leaves out.
+    await Promise.all(Object.entries(shown).map(([locale, portal]) => db.doc(`shown/${locale}`).set(JSON.parse(JSON.stringify({ portal })))));
+  };
+  return {
+    load: () => change((l) => l),
+    async send(command) {
+      const library = await change((l) => JSON.parse(JSON.stringify(applyCommand(l, command, new Date().toISOString()))));
+      await show(library).catch(() => Promise.reject(new StudioError("network")));
+      return library;
+    },
+    async upload(file, kind) {
+      const assets = await use<Assets>("assets");
+      if (!assets) throw new StudioError("network");
+      const id = `ADAM-${crypto.randomUUID()}`;
+      if (kind === "document") {
+        if ((await file.slice(0, 5).text()) !== "%PDF-") throw new StudioError("file");
+        if (file.size > 32e6) throw new StudioError("large");
+        const kept = await store(assets, new Blob([file], { type: "application/pdf" }));
+        const document = { path: kept, size: file.size, hash: id.slice(5, 21) };
+        await change((l) => applyCommand(l, { do: "document", id, document }, new Date().toISOString()));
+        return { id, document };
+      }
+      const { blob, ...picture } = await shrink(file, kind === "floorplan");
+      const made = { ...picture, path: await store(assets, blob) };
+      await change((l) => applyCommand(l, { do: "picture", id, picture: made }, new Date().toISOString()));
+      return { id, picture: made };
+    },
+  };
+}
+const store = async (assets: Assets, blob: Blob) => {
+  const kept = await assets.upload(blob).catch(() => Promise.reject(new StudioError("network")));
+  return `/_blob/${kept.id}`;
+};
+
+/** Turned upright, made small enough for a page and freed from what the camera wrote. */
+async function shrink(file: File, plan: boolean): Promise<Omit<StoredPicture, "path"> & { blob: Blob }> {
+  if (file.size > 40e6) throw new StudioError("large");
+  const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" }).catch(() => Promise.reject(new StudioError("file")));
+  const draw = (most: number) => {
+    const scale = Math.min(1, most / Math.max(bitmap.width, bitmap.height));
+    const canvas = Object.assign(document.createElement("canvas"), { width: Math.max(1, Math.round(bitmap.width * scale)), height: Math.max(1, Math.round(bitmap.height * scale)) });
+    const pen = canvas.getContext("2d")!;
+    pen.imageSmoothingQuality = "high";
+    pen.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    return canvas;
+  };
+  const full = draw(2000);
+  const blob = await new Promise<Blob | null>((done) => full.toBlob(done, plan ? "image/png" : "image/jpeg", 0.85));
+  if (!blob) throw new StudioError("file");
+  return { blob, width: full.width, height: full.height, widths: [full.width], blur: draw(20).toDataURL("image/jpeg", 0.4) };
+}

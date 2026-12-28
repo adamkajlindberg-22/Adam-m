@@ -3,7 +3,7 @@ import sharp from "sharp";
 import type { StoredDocument, StoredPicture } from "@ljuset/domain";
 import type { Files } from "./files";
 
-const WIDTHS = [480, 960, 1600];
+const WIDTHS = [480, 768, 960, 1600];
 const WIDE = 2560;
 const MAX_PICTURE = 40e6;
 const MAX_DOCUMENT = 60e6;
@@ -43,7 +43,7 @@ async function writeSizes(files: Files, original: Uint8Array, path: string, wide
   const widths = widthsFor(info.width, wide);
   for (const w of widths) {
     const img = sharp(data).resize({ width: w });
-    await files.write(`media/${path}-${w}.webp`, await (lossless ? img.webp({ lossless: true }) : img.webp({ quality: w >= 1600 ? 72 : 76, smartSubsample: true })).toBuffer());
+    await files.write(`media/${path}-${w}.webp`, await (lossless ? img.webp({ lossless: true }) : img.webp({ quality: w >= 1600 ? 72 : 70, effort: 6, smartSubsample: true })).toBuffer());
   }
   const blur = await sharp(data).resize({ width: 20 }).webp({ quality: 40 }).toBuffer();
   return { path, width: info.width, height: info.height, widths, blur: `data:image/webp;base64,${blur.toString("base64")}` };

@@ -149,7 +149,7 @@ export function PortalMap({ points, active, onSelect, interactive, besideCard, a
           maxBounds: MAP_AREA,
           minZoom: 8.5,
           maxZoom: 16.5,
-          pitch: s.flat ? 0 : at ? 55 : 30,
+          pitch: s.flat || s.areas ? 0 : at ? 55 : 30,
           center: at ? [at.lng, at.lat] : undefined,
           zoom: at ? 14.4 : undefined,
           bounds: at ? undefined : s.areas ? WHOLE : (bounds(s.points) ?? MAP_AREA),
@@ -228,8 +228,8 @@ export function PortalMap({ points, active, onSelect, interactive, besideCard, a
     if (areas) {
       m.setFilter("area", chosen(area));
       const [w, s, e, n] = area ? AREAS[area].bounds : WHOLE;
-      const camera = m.cameraForBounds([w, s, e, n], { padding: area ? 28 : 0, pitch: 30, bearing: 0 });
-      if (camera) m.flyTo({ ...camera, pitch: 30, bearing: 0, duration: reduced ? 0 : 1800, essential: true });
+      const camera = m.cameraForBounds([w, s, e, n], { padding: area ? 28 : 0, pitch: 0, bearing: 0 });
+      if (camera) m.flyTo({ ...camera, pitch: 0, bearing: 0, duration: reduced ? 0 : 1800, essential: true });
       for (const el of m.getContainer().querySelectorAll<HTMLElement>(`.${css.area}`)) el.dataset.active = String(el.dataset.id === area);
       return;
     }

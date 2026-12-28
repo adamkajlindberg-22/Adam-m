@@ -53,6 +53,11 @@ export interface AgentView extends Omit<Agent, "portraitUrl"> {
   quotes: { id: string; text: string; author: string }[];
 }
 
+/** The portal as the pages with many homes need it: enough for a card, and nothing that only a home's own page shows. */
+export interface Cards extends Omit<Portal, "homes"> {
+  homes: HomeSummary[];
+}
+
 export interface Portal {
   homes: Home[];
   agent?: AgentView;

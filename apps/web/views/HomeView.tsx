@@ -33,7 +33,7 @@ const hasPlace = (h: Home) => !!h.position || h.areaTexts.length > 0 || h.surrou
 
 interface Props {
   home: Home;
-  next?: Home;
+  next?: Pick<Home, "slug" | "address" | "hero" | "heroFocus">;
   agent?: AgentView;
   syncedAt?: string;
   /** Decided once on the server, so page and browser agree on which viewings are still ahead. */

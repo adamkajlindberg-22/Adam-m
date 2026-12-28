@@ -7,7 +7,7 @@ import { Header } from "@/components/Header";
 import { Morph } from "@/components/Morph";
 import { Altered } from "@/components/Altered";
 import { Photo } from "@/components/Photo";
-import { type HomeSummary, type Portal, summarize } from "@ljuset/domain";
+import type { Cards, HomeSummary } from "@ljuset/domain";
 import { useNotes, writeNote } from "@/lib/notes-store";
 import { routes as base } from "@/lib/routes";
 import { toggleSaved, useSaved } from "@/lib/saved-store";
@@ -18,7 +18,7 @@ import css from "./SavedView.module.css";
 const MOST = 4;
 const extras = (h: HomeSummary) => h.mandatoryExtras.reduce((s, e) => s + e.monthly, 0);
 
-export function SavedView({ portal }: { portal: Portal }) {
+export function SavedView({ portal }: { portal: Cards }) {
   const { say, format, routes } = useWords();
   const saved = useSaved();
   const notes = useNotes();
@@ -41,7 +41,7 @@ export function SavedView({ portal }: { portal: Portal }) {
       (h) => <textarea id={`note-${h.slug}`} rows={4} value={notes[h.id] ?? ""} onChange={(e) => writeNote(h.id, e.target.value)} aria-label={say.saved.note.label(h.address)} placeholder={say.saved.note.hint} />,
     ],
   ];
-  const homes = useMemo(() => portal.homes.map(summarize), [portal.homes]);
+  const { homes } = portal;
   const mine = saved.flatMap((id) => homes.find((h) => h.id === id) ?? []);
   const shown = mine.slice(0, MOST);
 

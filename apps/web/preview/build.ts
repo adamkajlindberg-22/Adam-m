@@ -7,6 +7,7 @@ import { join, resolve } from "node:path";
 import { build } from "esbuild";
 import { ENTRANCE, OVERRIDES_IN_ENGLISH } from "@ljuset/domain/overrides";
 import { texts } from "@ljuset/i18n";
+import { toParts } from "./parts";
 import { lightScript } from "../lib/light-script";
 import { buildPortal, englishOf, translatePortal, type Library, type Picture } from "@ljuset/domain";
 
@@ -18,8 +19,7 @@ const SMALL = 960;
 
 const json = async (file: string) => JSON.parse(await readFile(join(data, file), "utf8"));
 /** Written by `pnpm portal dump .data/library.json`. */
-const library: Library = await json("library.json");
-const portal = buildPortal({ ...library, documents: {} }, ENTRANCE);
+const stored: Library = await json("library.json");
 
 await rm(out, { recursive: true, force: true });
 await mkdir(join(out, "media"), { recursive: true });
@@ -38,6 +38,7 @@ await build({
   logLevel: "warning",
 });
 
+const portal = buildPortal({ ...stored, documents: {} }, ENTRANCE);
 /** Short names and one size for most pictures keep the number of files low. What opens a page gets a small one too. */
 const files: string[] = [];
 const renamed = new Map<string, Pick<Picture, "path" | "widths">>();
@@ -49,7 +50,7 @@ function pathsIn(value: unknown): string[] {
   return [...own, ...Object.values(value).flatMap(pathsIn)];
 }
 const largest = (widths: number[], limit: number) => widths.filter((w) => w <= limit).at(-1) ?? widths[0]!;
-async function shorten(p: Picture) {
+async function shorten<P extends Pick<Picture, "path" | "widths">>(p: P): Promise<P> {
   let next = renamed.get(p.path);
   if (!next) {
     const widths = [...new Set([...(opening.has(p.path) ? [largest(p.widths, SMALL)] : []), largest(p.widths, LARGE)])];
@@ -60,17 +61,13 @@ async function shorten(p: Picture) {
       await cp(join(data, "files/media", `${p.path}-${w}.webp`), join(out, "media", files.at(-1)!));
     }
   }
-  return next;
+  return { ...p, ...next };
 }
-async function walk(value: unknown, done = new Set<unknown>()): Promise<void> {
-  if (!value || typeof value !== "object" || done.has(value)) return;
-  done.add(value);
-  if ("path" in value && "widths" in value) Object.assign(value, await shorten(value as Picture));
-  for (const v of Object.values(value)) await walk(v, done);
-}
-// A copy without shared objects, so that no picture is renamed twice.
-const shown = JSON.parse(JSON.stringify(portal)) as typeof portal;
-await walk(shown);
+const media: Library["media"] = {};
+for (const [id, { path, widths, width, height, blur }] of Object.entries(stored.media)) media[id] = await shorten({ path, widths, width, height, blur });
+// The documents stay at Mäklarringen: the link has room for the pictures only.
+const library: Library = { ...stored, media, documents: {} };
+const shown = buildPortal(library, ENTRANCE);
 for (const dir of ["fonts", "map", "vendor"]) await cp(join(root, "public", dir), join(out, dir), { recursive: true });
 const { say } = texts("sv");
 const both = { sv: shown, en: translatePortal(shown, englishOf(library, OVERRIDES_IN_ENGLISH)) };
@@ -84,7 +81,7 @@ await writeFile(
 <title>${say.brand}, ${say.agent}</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<meta name="claude:search" content="Testversion av bostadsportalen Ljuset hemma för fastighetsmäklaren Adam Lindberg. Visar ${portal.homes.length} bostäder med annonskort, objektssidor, planritningar, film genom rummen, karta, månadskalkyl och jämförelse. Finns på svenska och engelska, i ljust och mörkt läge eller i ett ljus som följer dagen i Stockholm.">
+<meta name="claude:search" content="Testversion av bostadsportalen Ljuset hemma för fastighetsmäklaren Adam Lindberg. Visar ${portal.homes.length} bostäder med annonskort, objektssidor, planritningar, film genom rummen, karta, månadskalkyl och jämförelse. Ägaren öppnar Studion i samma länk och rättar uppgifter, lägger in bostäder och bilder och ser hämtningarna. Finns på svenska och engelska, i ljust och mörkt läge eller i ett ljus som följer dagen i Stockholm.">
 <script>${lightScript}</script>
 <link rel="stylesheet" href="./app.css">
 <script src="./portal.js"></script>
@@ -97,6 +94,20 @@ await writeFile(
 </html>
 `,
 );
+/** What goes into the link's data store, one file per row. Written there by hand, see the README. */
+const rows: Record<string, object> = {
+  ...Object.fromEntries(Object.entries(toParts(library)).map(([part, row]) => [`studio/${part}`, row])),
+  "shown/sv": { portal: both.sv },
+  "shown/en": { portal: both.en },
+};
+await rm(join(data, "link"), { recursive: true, force: true });
+for (const [path, row] of Object.entries(rows)) {
+  const file = join(data, "link", `${path}.json`);
+  const text = JSON.stringify(row);
+  if (text.length > 240_000) throw new Error(`${path} is ${text.length} characters, and the store takes 256 KB`);
+  await mkdir(join(file, ".."), { recursive: true });
+  await writeFile(file, text);
+}
 let bytes = 0;
 for (const file of files) bytes += (await stat(join(out, "media", file))).size;
 console.log(`${files.length} pictures, ${(bytes / 1e6).toFixed(1)} MB, in ${out}`);

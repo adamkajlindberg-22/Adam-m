@@ -6,34 +6,78 @@ A private home portal for one estate agent: website now, iOS and Android app on 
 | --- | --- |
 | `apps/web` | The website (Next.js) |
 | `apps/mobile` | The app's foundation (Expo) |
-| `packages/domain` | Listings, reconciliation, sun and light, lending rules, leads. No framework code |
+| `packages/domain` | Listings, the library in layers, sun and light, lending rules, leads. No framework code |
+| `packages/server` | The database, the reading of the agent's profile, files and the `portal` command |
 | `packages/design` | Colours for four lights, type and motion, shared by web and app |
-| `packages/i18n` | All texts and number formats, Swedish and English |
-| `tools/import` | Fetches the agent's own listings and pictures |
-| `tools/map` | Builds the map layers from Overture Maps and ESA WorldCover |
+| `packages/i18n` | All texts and number formats, Swedish and English. The Studio's words are a part of their own |
+| `tools/map` | Builds the map layers and the agent's areas from Overture Maps and ESA WorldCover |
 
 ## Start
 
+You need Postgres 16 or later. Copy `.env.example` to `.env` and fill it in.
+
 ```bash
 pnpm install
-pnpm import:listings
+pnpm portal migrate
+pnpm portal sync
+pnpm portal seed
 pnpm dev
 ```
 
-`import:listings` stores the listings and our own copies of the pictures. They are **not in git**: the source has
-not yet given its written consent, and this repository is public. Without an import the site shows designed empty
-pages and never made-up homes.
+| Command | What it does |
+| --- | --- |
+| `pnpm portal migrate` | Builds the database, or brings it up to date |
+| `pnpm portal sync` | Reads the agent's profile now, and prints what waits for the agent and what lacks English |
+| `pnpm portal seed` | Puts in our own first layer once: rooms, floor plans, translations and questions |
+| `pnpm portal dump <file>` | Writes the whole library to a file, for the browser tests and the private test link |
+
+Listings, pictures and documents are **not in git**: the source has not yet given its written consent, and this
+repository is public. They live in the database and in `DATA_DIR`. Without them the site shows designed empty pages and
+never made-up homes.
 
 ## How listings work
 
-1. `ListingSource` is the only door in. Today it reads the public pages; the real system connection replaces that
-   one file.
-2. `reconcile` compares with what is stored. A listing that disappears is hidden and flagged, never deleted.
-3. The agent's own edits live in `packages/domain/src/listings/overrides` and always win over the source. The import
-   never writes there.
-4. `forPublicFeed` strips homes that are exclusive to the portal.
+1. **Source.** `ListingSource` is the only door in. `maklarringenSource` reads the agent's own profile page and the
+   homes it lists, checks that each one is the agent's, and copies pictures and documents.
+2. **Store.** `foldSnapshot` compares with what is stored. A home that disappears is hidden and flagged, never deleted.
+   A profile that suddenly lists nothing is believed only when the next reading says the same.
+3. **The agent's layer.** Everything written in the Studio lies on top and always wins. The import's database role
+   cannot write there. When the source changes a fact the agent has written over, the Studio shows both.
+4. **Published pages.** Visitors read only a finished projection per language, made again after each reading and each
+   edit. The pages never ask the source for anything, so they work when it is down.
 
-A fact the source does not give is left out, and the page then has no field for it.
+`forPublicFeed` strips homes that are exclusive to the portal. A fact nobody has given is left out, and the page then has
+no field for it.
+
+### The schedule
+
+`apps/web/vercel.json` calls `/api/sync` every hour in the daytime and once each night. The night's reading also checks
+that every picture and document is still in place. Another host can call the same address with
+`Authorization: Bearer $CRON_SECRET`.
+
+### Files
+
+`Files` in `packages/server/src/files.ts` keeps pictures and documents on disk. A host without a lasting disk needs a
+second implementation of its three calls, for a storage service.
+
+### Who may do what
+
+| Database role | May |
+| --- | --- |
+| `anon` | Read the published pages, nothing else |
+| `portal_importer` | Write what comes from the source. Never the agent's layer or homes |
+| `portal_studio` | Write the agent's layer, homes and files. Never the source's facts |
+
+Row level security is on for every table from the first migration, and `packages/server/test` tries to read and write as
+the wrong role.
+
+## The Studio
+
+`/studio` and `/en/studio`, closed until `STUDIO_KEY` is set. It stays that way until the agent has an account with two
+factors in stage 3. There the agent answers questions, writes over facts and texts, places and labels pictures, adds
+viewings and documents, enters homes by hand or from a file, edits the profile and sees every reading.
+
+`studio/gateway.ts` is the Studio's only way to its data: the portal's server, or the test link's data store.
 
 ## Languages
 
@@ -42,7 +86,8 @@ only calls to `lib/pages.tsx`, so a page is written once.
 
 - The portal's own words: `packages/i18n/src/{sv,en}.ts`. A missing English word is a type error.
 - Our own captions for listings: `packages/domain/src/listings/overrides/en.json`.
-- The listings' texts: `packages/domain/src/fixtures/private/en.json`, not in git for the same reason as the listings.
+- The listings' texts: the `translations` table, seeded from `packages/domain/src/fixtures/private/en.json`, which is not
+  in git for the same reason as the listings. What the agent writes in the Studio carries its own English.
 
 Translations are keyed by the Swedish sentence. When the source changes a sentence, the English page shows the Swedish
 one until it is translated again, and the import prints which ones are missing.
@@ -60,9 +105,19 @@ pnpm test
 pnpm e2e
 ```
 
-`e2e` runs every page on four screen sizes with accessibility rules, keyboard, calculator, floor plan and map.
+`e2e` runs every page on four screen sizes with accessibility rules, keyboard, calculator, floor plan and map. It compares
+with `.data/library.json`, so run `pnpm portal dump .data/library.json` first.
+
+`e2e/studio.spec.ts` runs the whole chain against a made-up agency: a change at the source, a source that is down, a home
+that disappears, a home entered by hand. It builds a database of its own on the server in `TEST_DATABASE_URL`, and is
+skipped without it.
 
 ## Private test link
 
 `pnpm --filter @ljuset/web preview:build` packs the same pages into `apps/web/preview/dist`, a folder that needs no
-server.
+server, and the rows of its data store into `.data/link`.
+
+- The link declares `db` with the rules in `preview/parts.ts`, and `assets`.
+- `studio/*` holds the library and only the link's owner can read it. `shown/*` is what visitors read.
+- The page itself writes `studio/own`, `studio/edits`, `studio/profile` and `shown/*`. Before a new snapshot is written,
+  read those three rows, because they hold what the agent has done in the link since.

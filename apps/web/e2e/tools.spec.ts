@@ -3,7 +3,7 @@ import { listings, needsListings } from "./homes";
 
 test.beforeEach(needsListings);
 const priced = listings.find((l) => l.price);
-const planned = listings.find((l) => l.media.some((m) => m.kind === "floorplan"));
+const planned = listings.find((l) => l.plan);
 
 test("the light follows the clock in Stockholm and the visitor's hand", async ({ page }) => {
   await page.clock.setSystemTime(new Date("2026-12-27T20:00:00Z"));
@@ -176,4 +176,22 @@ test("the keyboard reaches everything on the way in", async ({ page }, info) => 
   }
   for (const l of listings) expect(seen).toContain(l.address);
   expect(seen).toContain("Begär tillträde");
+});
+
+test("Adam's areas are chosen in the list and lifted out on the map", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/adam");
+  const areas = page.getByRole("region", { name: "Här arbetar Adam" });
+  await areas.scrollIntoViewIfNeeded();
+  await expect(areas.getByRole("button", { pressed: false })).toHaveCount(5);
+  for (const place of ["Täby", "Vaxholm"]) {
+    const here = listings.filter((l) => l.municipality === place).length;
+    if (here) await expect(areas.getByRole("listitem").filter({ hasText: place })).toContainText(here === 1 ? "1 bostad" : `${here} bostäder`);
+  }
+  const vaxholm = areas.getByRole("button", { name: "Vaxholm" });
+  await vaxholm.click();
+  await expect(vaxholm).toHaveAttribute("aria-pressed", "true");
+  await expect(areas.locator('[data-id="vaxholm"]')).toHaveAttribute("data-active", "true", { timeout: 20_000 });
+  await vaxholm.click();
+  await expect(vaxholm).toHaveAttribute("aria-pressed", "false");
 });
