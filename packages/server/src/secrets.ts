@@ -18,16 +18,26 @@ export function unseal(secret: string, sealed: string, now = Date.now()): { text
   return { text: plain.slice(dot + 1), expired: Number(plain.slice(0, dot)) <= now };
 }
 
-export function encrypt(secret: string, text: string): string {
+function lock(secret: string, use: string, bytes: Uint8Array): [iv: Buffer, tag: Buffer, body: Buffer] {
   const iv = randomBytes(12);
-  const cipher = createCipheriv("aes-256-gcm", derive(secret, "second-factor"), iv);
-  const body = Buffer.concat([cipher.update(text, "utf8"), cipher.final()]);
-  return [iv, cipher.getAuthTag(), body].map((b) => b.toString("base64url")).join(".");
+  const cipher = createCipheriv("aes-256-gcm", derive(secret, use), iv);
+  const body = Buffer.concat([cipher.update(bytes), cipher.final()]);
+  return [iv, cipher.getAuthTag(), body];
 }
+function unlock(secret: string, use: string, iv: Uint8Array, tag: Uint8Array, body: Uint8Array): Buffer {
+  const plain = createDecipheriv("aes-256-gcm", derive(secret, use), iv, { authTagLength: 16 }).setAuthTag(tag);
+  return Buffer.concat([plain.update(body), plain.final()]);
+}
+/** Throws when the key is another one, or when a single bit has been changed. */
+export const encryptBytes = (secret: string, use: string, bytes: Uint8Array) => Buffer.concat(lock(secret, use, bytes));
+export const decryptBytes = (secret: string, use: string, sealed: Uint8Array) => unlock(secret, use, sealed.subarray(0, 12), sealed.subarray(12, 28), sealed.subarray(28));
+/** The same bytes always get the same mark, and it tells nothing about them to someone without the secret. */
+export const markOf = (secret: string, use: string, bytes: Uint8Array) => createHmac("sha256", derive(secret, use)).update(bytes).digest("hex");
+
+export const encrypt = (secret: string, text: string): string => lock(secret, "second-factor", Buffer.from(text, "utf8")).map((b) => b.toString("base64url")).join(".");
 export function decrypt(secret: string, sealed: string): string {
   const [iv, tag, body] = sealed.split(".").map((p) => Buffer.from(p, "base64url"));
-  const plain = createDecipheriv("aes-256-gcm", derive(secret, "second-factor"), iv!).setAuthTag(tag!);
-  return Buffer.concat([plain.update(body!), plain.final()]).toString("utf8");
+  return unlock(secret, "second-factor", iv!, tag!, body!).toString("utf8");
 }
 
 /* ---- One-time codes from an authenticator app, RFC 6238: six digits, thirty seconds, SHA-1. ---- */

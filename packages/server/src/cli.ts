@@ -7,6 +7,8 @@
  *   check              asks the sources whether they still say what our answers build on
  *   dump <file>        writes the whole library to a file, and the documents' words to pages.json beside it, for the private test link
  *   reset [e-mail]     takes away the passkeys, codes and sessions of Adam or an assistant who has lost their phone
+ *   backup [check]     makes today's copy of the database and the files, or opens the newest one and tries every file in it
+ *   restore [day]      puts a copy back in an empty database, and builds the database first
  *   reviewer [off]     makes the key that Apple and Google try the app with, or takes the account away again
  */
 import { existsSync } from "node:fs";
@@ -14,7 +16,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { buildPortal, englishOf, tasksOf, untranslated, type DocumentPage, type ListingOverride } from "@ljuset/domain";
 import { ENTRANCE, LISTING_OVERRIDES, OVERRIDES_IN_ENGLISH } from "@ljuset/domain/overrides";
-import { ADAM, ADAM_ID, checkSources, closeReviewer, connect, DATA_DIR, diskFiles, maklarringenSource, openLibrary, openReviewer, readDocuments, syncOnce, type Query } from "./index";
+import { ADAM, ADAM_ID, backupFiles, backUp, checkBackup, checkSources, closeReviewer, connect, DATA_DIR, diskFiles, maklarringenSource, openLibrary, openReviewer, readDocuments, restore, syncOnce, type Query } from "./index";
 import { loadLibrary, lock } from "./library";
 import { publish } from "./publish";
 import { resetFactors } from "./door";
@@ -26,6 +28,13 @@ const [command, argument] = process.argv.slice(2);
 const db = connect(url);
 
 const readJson = async <T>(file: string): Promise<T | undefined> => (existsSync(file) ? (JSON.parse(await readFile(file, "utf8")) as T) : undefined);
+
+function copies() {
+  const to = backupFiles();
+  const key = process.env.BACKUP_KEY;
+  if (!to || !key) throw new Error("Set BACKUP_DIR and BACKUP_KEY");
+  return { to, key };
+}
 
 /** Only fills what is empty. What Adam has written since is his. */
 async function seed(q: Query, folder: string) {
@@ -85,6 +94,29 @@ try {
       console.log("Signed out everywhere. The next sign-in asks for a new second factor.");
       break;
     }
+    case "backup": {
+      const { to, key } = copies();
+      if (argument === "check") {
+        const found = await checkBackup({ from: to, key });
+        console.log(`${found.day}: ${found.rows} rows and ${found.files} files, ${found.lost.length ? `of which these cannot be opened:\n${found.lost.join("\n")}` : "all of them whole"}`);
+        if (found.lost.length) process.exitCode = 1;
+        break;
+      }
+      const made = await backUp({ db, files: diskFiles(DATA_DIR), to, key });
+      console.log(`${made.day}: ${made.rows} rows and ${made.files} files, ${made.added} of them new`);
+      break;
+    }
+    case "restore": {
+      const { to: from, key } = copies();
+      const found = await checkBackup({ from, key, day: argument });
+      if (found.lost.length) throw new Error(`Nothing was put back, since these files cannot be opened:\n${found.lost.join("\n")}`);
+      // The database is built as it was that day, filled, and then brought up to date.
+      await migrate(url, found.migrations);
+      const back = await restore({ db, files: diskFiles(DATA_DIR), from, key, day: found.day });
+      await migrate(url);
+      console.log(`The portal is as it was ${back.at}: ${back.rows} rows and ${back.files} files. Everyone has to sign in again.`);
+      break;
+    }
     case "reviewer": {
       if (argument === "off") {
         await closeReviewer(db, ADAM_ID, diskFiles(DATA_DIR));
@@ -96,7 +128,7 @@ try {
       break;
     }
     default:
-      throw new Error("Say migrate, seed, sync, read, check, dump, reset or reviewer");
+      throw new Error("Say migrate, seed, sync, read, check, dump, reset, backup, restore or reviewer");
   }
 } finally {
   await db.close();

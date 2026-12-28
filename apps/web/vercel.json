@@ -4,6 +4,7 @@
   "crons": [
     { "path": "/api/sync", "schedule": "7 5-20 * * *" },
     { "path": "/api/sync", "schedule": "37 1 * * *" },
+    { "path": "/api/kopia", "schedule": "17 2 * * *" },
     { "path": "/api/morgon", "schedule": "30 4,5 * * *" }
   ]
 }

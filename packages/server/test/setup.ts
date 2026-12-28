@@ -24,6 +24,7 @@ export async function testDb(): Promise<Db & { pg: PGlite; reset(): Promise<void
         await tx.exec(`set local role ${role}`);
         return work(async (text, values) => (await tx.query(text, values)).rows as never);
       }) as never,
+    owner: (work) => pg.transaction((tx) => work(async (text, values) => (await tx.query(text, values)).rows as never)) as never,
     own: async (text) => void (await pg.exec(text)),
     close: () => pg.close(),
   };

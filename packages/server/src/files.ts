@@ -1,11 +1,13 @@
 import { createReadStream } from "node:fs";
 import { Readable } from "node:stream";
-import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
-import { dirname, join, resolve } from "node:path";
+import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { dirname, join, relative, resolve } from "node:path";
 import { randomUUID } from "node:crypto";
 
 /** Where pictures and documents are kept. The disk now; a storage service in the EU behind the same calls later. */
 export interface Files {
+  /** Every file there is, in no certain order. */
+  list(): Promise<string[]>;
   has(path: string): Promise<boolean>;
   read(path: string): Promise<Buffer | undefined>;
   /** A large file a piece at a time, as a player asks for it. `to` is the last byte of the piece. */
@@ -18,6 +20,9 @@ export interface Files {
 /** The folder with our own copies. Outside the pages' folder, because pictures arrive while the site is running. */
 export const DATA_DIR = resolve(/* turbopackIgnore: true */ process.env.DATA_DIR || "../../.data/files");
 
+/** Where the copies go. Another place than the files themselves, or both are lost at once. */
+export const backupFiles = (): Files | undefined => (process.env.BACKUP_DIR ? diskFiles(resolve(/* turbopackIgnore: true */ process.env.BACKUP_DIR)) : undefined);
+
 /** Letters, digits, dash and underscore, folders between. Nothing that can climb out of the folder. */
 export const safePath = (path: string) => /^[a-z0-9_-]+(\/[a-z0-9_-]+)*\.[a-z0-9]+$/i.test(path);
 
@@ -27,6 +32,11 @@ export function diskFiles(root: string): Files {
     return join(/* turbopackIgnore: true */ root, path);
   };
   return {
+    async list() {
+      const all = await readdir(/* turbopackIgnore: true */ root, { recursive: true, withFileTypes: true }).catch((e: NodeJS.ErrnoException) => { if (e.code === "ENOENT") return []; throw e; });
+      // Half a file from a stopped run has two dots in its name, and is not one of ours.
+      return all.filter((f) => f.isFile()).map((f) => relative(root, join(f.parentPath, f.name)).replaceAll("\\", "/")).filter(safePath);
+    },
     has: (path) => stat(at(path)).then((s) => s.isFile(), () => false),
     read: (path) => readFile(at(path)).catch((e: NodeJS.ErrnoException) => { if (e.code === "ENOENT") return undefined; throw e; }),
     async open(path) {

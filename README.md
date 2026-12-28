@@ -35,6 +35,8 @@ pnpm dev
 | `pnpm portal check` | Asks the sources of the knowledge whether they still say what our answers build on |
 | `pnpm quality` | Says what measuring the answers would cost. With `--run` it does it, and needs a key |
 | `pnpm portal dump <file>` | Writes the whole library to a file, for the browser tests and the private test link |
+| `pnpm portal backup [check]` | Makes today's copy of the database and the files, or tries every file in the newest one |
+| `pnpm portal restore [day]` | Puts a copy back in an empty database |
 | `pnpm portal reviewer [off]` | Opens or closes the made-up account for those who review the app at Apple and Google |
 | `pnpm portal reset [e-mail]` | Takes away passkeys, codes and sessions, for the agent or an assistant who has lost a phone |
 
@@ -65,7 +67,19 @@ that every picture and document is still in place. Another host can call the sam
 ### Files
 
 `Files` in `packages/server/src/files.ts` keeps pictures and documents on disk. A host without a lasting disk needs a
-second implementation of its three calls, for a storage service.
+second implementation of its calls, for a storage service.
+
+### Copies
+
+Every night `/api/kopia` writes a copy of every row and every file to `BACKUP_DIR`, locked with `BACKUP_KEY`. A file is
+stored once, and 14 days are kept, so what a client has removed is gone from the copies two weeks later. Sign-ins are left out.
+
+To put one back, create an empty database, point `DATABASE_URL` and `DATA_DIR` at it and run `pnpm portal restore`. It tries
+every file first, builds the database as it was that day, fills it, compares each table and brings it up to date. It never
+writes in a portal that is in use. Someone who left after the copy was made is back, and has to be removed again.
+
+`BACKUP_DIR` is a folder now. It must lie on another machine or service than the portal, and a host without a lasting disk
+needs the same second implementation of `Files` as above. Keep `BACKUP_KEY` and `PORTAL_SECRET` outside both.
 
 ### Who may do what
 

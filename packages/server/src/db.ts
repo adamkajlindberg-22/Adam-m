@@ -8,6 +8,8 @@ export type Query = <T = Record<string, unknown>>(text: string, values?: unknown
 export interface Db {
   /** One transaction in one role, for one person. The database, not this code, decides what that lets through. */
   as<T>(role: Role, work: (q: Query) => Promise<T>, person?: string): Promise<T>;
+  /** One transaction as the owner of the tables, who sees everything as it was at one moment. Only backups use it. */
+  owner<T>(work: (q: Query) => Promise<T>): Promise<T>;
   /** Several statements as the owner of the tables. Only migrations use it. */
   own(text: string): Promise<void>;
   close(): Promise<void>;
@@ -23,6 +25,7 @@ export function connect(url: string): Db {
         await tx.unsafe(`set local role ${role}`);
         return work(async (text, values) => (await tx.unsafe(text, values as never[])) as never);
       }) as never,
+    owner: (work) => sql.begin("isolation level repeatable read", (tx) => work(async (text, values) => (await tx.unsafe(text, values as never[])) as never)) as never,
     own: async (text) => void (await sql.begin((tx) => tx.unsafe(text).simple())),
     close: () => sql.end({ timeout: 5 }),
   };
