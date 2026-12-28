@@ -22,6 +22,7 @@ import { Message } from "@/views/Message";
 import { AREAS } from "@/lib/areas";
 import { tipFrom } from "@/lib/tip";
 import "@/app/globals.css";
+import { Fetched } from "./Fetched";
 import { hashOf, isStudio, parseHash } from "./hash";
 import Link from "./link";
 import { LinkPeople } from "./people";
@@ -111,7 +112,9 @@ function App() {
         <Owned people={people} page={page} section={section} onHash={setHash} />
       ) : (
         <Me gateway={guestGateway}>
-          <Pages portal={portals[locale]} db={db} asking={asking} page={page} section={section} onHash={setHash} />
+          <Fetched>
+            <Pages portal={portals[locale]} db={db} asking={asking} page={page} section={section} onHash={setHash} />
+          </Fetched>
         </Me>
       )}
     </Words>
@@ -130,7 +133,9 @@ function Owned({ people, ...rest }: { people: LinkPeople; page: string; section?
       <Strip people={people} seen={seen} />
       <div className={css.pages}>
         <Me key={seen.view} gateway={people.client} initial={client ? people.own() : undefined}>
-          <Pages portal={portal} db={people.db} people={people} {...rest} />
+          <Fetched>
+            <Pages portal={portal} db={people.db} people={people} {...rest} />
+          </Fetched>
         </Me>
       </div>
     </>

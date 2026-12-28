@@ -61,6 +61,11 @@ export function fetchView(name: string): Promise<void> {
   asked.set(name, coming);
   return coming;
 }
+/** Asks once more. A view that is still missing is gone since a newer version was put out, and comes with the page. */
+const fetchAgain = async (name: string) => {
+  await fetchView(name);
+  if (!here.has(name) && navigator.onLine) location.reload();
+};
 /** When there is nothing else to do, the rest is fetched too. Then every tab opens at once. */
 export const fetchTheRest = async () => {
   for (const name of Object.keys(VIEWS)) await fetchView(name);
@@ -83,7 +88,7 @@ export function Later<N extends Name>({ view, waiting, ...props }: { view: N; wa
     return (
       <div className={css.stop} role="alert">
         <p className="lead">{t.errors.load}</p>
-        <button type="button" className="action" onClick={() => void fetchView(view)}>
+        <button type="button" className="action" onClick={() => void fetchAgain(view)}>
           {t.errors.again}
         </button>
       </div>

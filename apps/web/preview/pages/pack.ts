@@ -85,6 +85,23 @@ ${body}
 `;
 change("index.html", [/<meta name="claude:search"[^>]*>\n/, ""], ["<head>\n", `<head>\n<script>${farewell}</script>\n`], ['<script src="./portal.js">', '<script src="./host.js"></script>\n<script src="./portal.js">']);
 change("app/index.html", [/<meta name="claude:search"[^>]*>\n/, ""], [/<link rel="stylesheet" href="https:\/\/fonts[^>]*>/, `<style>${fontCss}</style>`], ["</fieldset>\n", '</fieldset>\n<p><a href="../oversikt/" style="color:inherit">Till översikten</a></p>\n']);
+/* A browser keeps a file for ten minutes. With the content in the address a new version is never mixed with the old one. */
+const mark = (...paths: string[]) => paths.reduce((h, p) => h.update(files.get(p)!), createHash("sha256")).digest("hex").slice(0, 10);
+const fresh = (at: string, ...named: string[]) => change(at, ...named.map((n): [RegExp, string] => [new RegExp(`(?<=["'])\\./${n.replace(".", "\\.")}(?=["'#])`, "g"), `./${n}?v=${mark(at.slice(0, at.lastIndexOf("/") + 1) + n)}`]));
+fresh("index.html", "app.css", "host.js", "portal.js", "app.js");
+const parts = [...files.keys()].filter((f) => f.startsWith("app/js/"));
+const folder = `js-${mark(...parts)}/`;
+let moved = 0;
+for (const part of parts) {
+  const text = String(files.get(part));
+  moved += text.split('APP_AT+"js/').length - 1;
+  files.delete(part);
+  files.set(part.replace("js/", folder), text.replaceAll('APP_AT+"js/', () => `APP_AT+"${folder}`));
+}
+if (!moved) throw new Error("The app names its parts in another way.");
+change("app/app.html", [/\.\/js\//g, `./${folder}`]);
+fresh("app/app.html", "portal.js");
+fresh("app/index.html", "app.html");
 files.set("oversikt/index.html", page("Ljuset hemma", styles + (await readFile(join(import.meta.dirname, "overview.css"), "utf8")), `<script>window.OPENS=${JSON.stringify(opens).replaceAll("<", "\\u003c")}</script>\n<script>${await script("overview")}</script>`));
 files.set("404.html", page("Sidan finns inte, Ljuset hemma", styles, `<main class="wrap" style="display:grid;align-content:center;justify-items:start;gap:1.5rem;min-height:100dvh"><h1>Sidan finns inte</h1><p class="lead">Adressen kan vara fel eller ha ändrats.</p><a class="action" href="${base}">Till startsidan</a><p class="soft" lang="en">There is no page here. The button leads to the first page.</p></main>`));
 files.set("webb/index.html", `<!DOCTYPE html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Ljuset hemma</title><script>location.replace("${base}"+location.hash)</script><a href="${base}">Ljuset hemma</a>\n`);
