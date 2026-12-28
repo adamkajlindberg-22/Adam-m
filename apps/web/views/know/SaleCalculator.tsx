@@ -6,28 +6,33 @@ import { sellingTexts } from "@ljuset/i18n/selling";
 import { saleStart, saleStarted } from "@/lib/sale-start";
 import { useWords } from "@/lib/words";
 import { Amount, Percent } from "./Amount";
-import { Basis } from "./BuyCalculator";
+import { Basis, noon } from "./BuyCalculator";
 import css from "./Calculator.module.css";
 
-const noon = (day: string) => new Date(`${day.slice(0, 10)}T12:00:00Z`);
 const FIELDS = ["sold", "costs", "bought", "improvements", "contributions", "loan", "next"] as const;
 
-/** What is left after a sale. Nothing here is kept: what someone earns on their home is their own business. */
-export function SaleCalculator({ rules }: { rules: SaleRules }) {
-  const { format, locale } = useWords();
-  const k = knowledgeTexts(locale).sale;
-  const [told, setTold] = useState<Record<(typeof FIELDS)[number], number> & { share: number }>(() => {
+export type Told = Record<(typeof FIELDS)[number], number> & { share: number };
+/** What the visitor has told about their sale. It lives as long as the page is open and is never kept: what someone earns on their home is their own business. */
+export function useTold() {
+  const [told, setTold] = useState<Told>(() => {
     const { bought = 0, improvements = 0, contributions = 0, loan = 0 } = saleStart();
     return { sold: 0, costs: 0, bought, improvements, contributions, loan, next: 0, share: 100 };
   });
   useEffect(saleStarted, []);
+  return [told, (next: Partial<Told>) => setTold((t) => ({ ...t, ...next }))] as const;
+}
+
+/** What is left after a sale. */
+export function SaleCalculator({ rules, told, onTold }: { rules: SaleRules; told: Told; onTold(next: Partial<Told>): void }) {
+  const { format, locale } = useWords();
+  const k = knowledgeTexts(locale).sale;
   const sale = saleOf({ ...told, share: told.share / 100, ...(told.next ? {} : { next: undefined }) }, rules);
   const ready = told.sold > 0 && told.bought > 0;
-  const set = (key: keyof typeof told) => (v: number) => setTold((t) => ({ ...t, [key]: v }));
+  const set = (key: keyof Told) => (v: number) => onTold({ [key]: v });
   const tax = sale.deferral?.taxNow ?? sale.tax;
   return (
     <div className={css.calculator} data-light="night">
-      <h2 id="salja">{k.heading}</h2>
+      <h2>{k.heading}</h2>
       <div className={css.columns}>
         <div className={css.inputs}>
           <Amount label={k.sold} value={told.sold} empty onChange={set("sold")} />

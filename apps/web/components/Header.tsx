@@ -31,8 +31,8 @@ export function Header({ here, over }: Props) {
     [routes.saved, say.nav.saved],
     who === "staff" ? [routes.studio, say.nav.studio] : who === "client" ? [routes.room, say.nav.room] : [routes.signIn, say.nav.signIn],
   ] as const;
-  /** The menu has room for one more than the row does. */
-  const all = [...links.slice(0, 3), [routes.calculators, say.nav.calculators] as const, ...links.slice(3)];
+  /** The menu has room for them all. The row shows as many as it can hold. */
+  const all = [...links.slice(0, 2), [routes.guide, say.nav.guide] as const, [routes.calculators, say.nav.calculators] as const, ...links.slice(2)];
   const label = (href: string, text: string) => (href === routes.saved && saved ? `${text} (${saved})` : text);
 
   return (
@@ -41,8 +41,8 @@ export function Header({ here, over }: Props) {
         {say.brand}
       </Link>
       <nav className={css.nav} aria-label={say.nav.menu}>
-        {links.map(([href, text]) => (
-          <Link key={href} href={href}>
+        {all.map(([href, text]) => (
+          <Link key={href} href={href} data-wide={href === routes.guide ? "wide" : href === routes.calculators ? "wider" : undefined}>
             {label(href, text)}
           </Link>
         ))}

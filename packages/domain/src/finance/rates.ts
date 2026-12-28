@@ -45,6 +45,8 @@ export interface LendingRules {
   reliefSource: RateSource;
   /** What households really paid for new loans, and for which month. A starting point that nobody made up. */
   usual: { interest: number; month: string; source: RateSource };
+  /** What registering the title to a house costs, as a share of the price. */
+  deed: { share: number; source: RateSource };
 }
 export function lendingRulesOn(date: string, own: Rate[] = []): LendingRules {
   const rate = (key: string) => rateOn(key, date, own);
@@ -60,6 +62,7 @@ export function lendingRulesOn(date: string, own: Rate[] = []): LendingRules {
     source: rate("amortisation-above-70").source,
     reliefSource: rate("interest-deduction-high").source,
     usual: { interest: usual.value, month: usual.validFrom!.slice(0, 7), source: usual.source },
+    deed: { share: rate("stamp-duty-share").value, source: rate("stamp-duty-share").source },
   };
 }
 

@@ -3,6 +3,7 @@ import { indexOf, stem, wordsOf, type Index } from "./search";
 
 import type { Entry, KnowledgeLayer } from "./types";
 
+export * from "./guide";
 export * from "./search";
 export * from "./types";
 export const ENTRIES = seed as Entry[];

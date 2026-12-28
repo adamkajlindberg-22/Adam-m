@@ -4,7 +4,7 @@ export const en: Dictionary = {
   brand: "Ljuset hemma",
   agent: "Adam Lindberg",
   skip: "Skip to the content",
-  nav: { homes: "Homes", areas: "Areas", ask: "Ask", calculators: "Calculators", agent: "Adam", saved: "Saved", valuation: "Book a valuation", menu: "Menu", close: "Close", start: "To the start page", footer: "Footer", onPage: "On this page", signIn: "Sign in", room: "My room", studio: "The Studio" },
+  nav: { homes: "Homes", areas: "Areas", ask: "Ask", guide: "How it works", calculators: "Calculators", agent: "Adam", saved: "Saved", valuation: "Book a valuation", menu: "Menu", close: "Close", start: "To the start page", footer: "Footer", onPage: "On this page", signIn: "Sign in", room: "My room", studio: "The Studio" },
 
   language: { switch: "Svenska", short: "SV", label: "Läs sidan på svenska" },
   appearance: { hold: "Hold to follow the daylight", title: "Light and dark", light: "Light", dark: "Dark", auto: "Like the daylight", toLight: "Switch to light mode", toDark: "Switch to dark mode" },

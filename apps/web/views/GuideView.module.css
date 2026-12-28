@@ -1,0 +1,31 @@
+/* A way that is walked: the number to the left, a thin line down to the next. */
+.way { display: grid; }
+.way > li { position: relative; display: grid; grid-template-columns: 2.75rem minmax(0, 1fr); gap: 1.5rem 1rem; padding-bottom: clamp(3rem, 6vw, 5.5rem); }
+.way > li:not(:last-child)::before { content: ""; position: absolute; inset: 3.25rem auto 0.75rem 0.875rem; width: 1px; background: var(--accent); }
+.number { font: 400 2.5rem/1 var(--serif); font-variant-numeric: lining-nums; min-width: 1.75rem; text-align: center; justify-self: start; }
+.what { display: grid; gap: 0.75rem; align-content: start; justify-items: start; }
+.what h2 { font-size: var(--t-2); line-height: 1.02; margin-top: -0.125rem; }
+.what p { max-width: 34rem; font-size: 1.125rem; }
+.facts { grid-column: 2; display: grid; border-top: 1px solid var(--line); align-content: start; }
+.facts > li { display: grid; gap: 0.375rem; padding-block: 1.25rem 0.5rem; border-bottom: 1px solid var(--line); }
+.facts > li:last-child { padding-block: 0.75rem 0; border-bottom: 0; }
+.facts h3 { font: 550 1.0625rem/1.4 var(--sans); letter-spacing: 0; }
+.facts p { max-width: 62ch; }
+.facts summary { display: inline-flex; align-items: center; min-height: 2.75rem; cursor: pointer; list-style: none; text-decoration: underline 1px; text-decoration-color: var(--accent); text-underline-offset: 0.3em; }
+.facts summary::-webkit-details-marker { display: none; }
+.facts details[open] { padding-bottom: 0.75rem; }
+.facts details[open] { display: grid; gap: 0.5rem; }
+.way .source { color: var(--ink-soft); font-size: 0.9375rem; }
+.source a { text-underline-offset: 0.3em; text-decoration-thickness: 1px; text-decoration-color: var(--accent); }
+.end { display: grid; gap: 1rem; justify-items: start; padding-block: clamp(2rem, 4vw, 3.5rem); border-top: 1px solid var(--line); }
+.end h2 { font-size: var(--t-2); }
+.end p { max-width: 42rem; }
+.end p:last-child { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.75rem; }
+@media (min-width: 64rem) {
+  .way > li { grid-template-columns: 4.5rem minmax(0, 5fr) minmax(0, 7fr); gap: 0 clamp(1.5rem, 3vw, 3rem); }
+  .way > li:not(:last-child)::before { inset: 4.75rem auto 1rem 1.25rem; }
+  .number { font-size: 4rem; min-width: 2.5rem; }
+  .what { position: sticky; top: 2rem; align-self: start; }
+  .facts { grid-column: 3; }
+}
+@media print { .facts details::details-content { content-visibility: visible; display: block; } .facts summary { display: none; } .end { display: none; } }

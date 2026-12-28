@@ -8,7 +8,7 @@ export const numbers = kept<Numbers>("ljuset.numbers.v1", NONE, (v) => {
   if (!v || typeof v !== "object") return undefined;
   const o = v as Record<string, unknown>;
   const some = (k: keyof Numbers) => (isNumber(o[k]) ? { [k]: o[k] } : {});
-  return { ...some("down"), ...some("interest"), ...some("buyers"), ...some("fee"), ...some("operating"), prices: Object.fromEntries(Object.entries((o.prices as object) ?? {}).filter(([, x]) => isNumber(x))) };
+  return { ...some("down"), ...some("interest"), ...some("buyers"), ...some("fee"), ...some("operating"), ...some("month"), prices: Object.fromEntries(Object.entries((o.prices as object) ?? {}).filter(([, x]) => isNumber(x))) };
 });
 export const useNumbers = numbers.use;
 export const setNumbers = (next: Partial<Numbers>) => numbers.set({ ...numbers.get(), ...next });

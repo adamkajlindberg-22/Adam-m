@@ -12,6 +12,8 @@ export interface Numbers {
   prices: Record<string, number>;
   fee?: number;
   operating?: number;
+  /** What the visitor wants a home to cost in a month. */
+  month?: number;
 }
 export type Counted = Pick<HomeSummary, "id" | "price" | "monthlyFee" | "mandatoryExtras" | "operatingCost">;
 /** The price that belongs to no home. */

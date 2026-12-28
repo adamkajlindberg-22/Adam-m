@@ -30,6 +30,7 @@ export function Footer({ agent, syncedAt }: { agent?: AgentView; syncedAt?: stri
         <nav aria-label={say.nav.footer}>
           <Link href={routes.homes}>{say.nav.homes}</Link>
           <Link href={routes.areas}>{say.nav.areas}</Link>
+          <Link href={routes.guide}>{say.nav.guide}</Link>
           <Link href={routes.calculators}>{say.nav.calculators}</Link>
           <Link href={routes.ask}>{say.nav.ask}</Link>
           <Link href={routes.agent}>{say.nav.agent}</Link>

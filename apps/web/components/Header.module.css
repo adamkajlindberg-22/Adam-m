@@ -28,3 +28,5 @@
   .nav { display: flex; }
   .menu { display: none; }
 }
+@media (max-width: 87.99rem) { .nav [data-wide="wide"] { display: none; } }
+@media (max-width: 99.99rem) { .nav [data-wide="wider"] { display: none; } }

@@ -11,6 +11,8 @@ export function routesFor(locale: Locale) {
     home: (slug: string) => to(`/bostader/${slug}`),
     saved: to("/sparade"),
     calculators: to("/kalkyler"),
+    /** The way through a purchase and a sale. */
+    guide: to("/sa-gar-det-till"),
     areas: to("/omraden"),
     area: (id: string) => to(`/omraden/${id}`),
     ask: to("/fraga"),

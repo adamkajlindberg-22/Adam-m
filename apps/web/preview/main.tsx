@@ -32,6 +32,7 @@ import { database, isOwner, type Db } from "./store";
 
 const StudioDoor = lazy(() => import("./StudioDoor"));
 const Know = lazy(() => import("./Know"));
+const Guide = lazy(() => import("./Guide"));
 /** Carries the figures for every municipality, so it is fetched when it is opened. */
 const Presented = lazy(() => import("./Presented"));
 const knows = (page: string) => ["fraga", "kalkyler", "sparade", "omraden"].includes(page) || Object.hasOwn(AREAS, page);
@@ -197,6 +198,12 @@ function Pages({ portal, db, people, asking, page, section, onHash }: { portal: 
       </Suspense>
     );
   }
+  if (page === "sa-gar-det-till")
+    return (
+      <Suspense fallback={<main id="innehall" className={css.asking} aria-busy="true" />}>
+        <Guide portal={portal} layer={portal.guide} />
+      </Suspense>
+    );
   if (page === "adam") return <AgentPage portal={cards} />;
   if (page === "integritet") return <PrivacyView agent={portal.agent} syncedAt={portal.syncedAt} />;
   if (asking && !people && (page.startsWith("nyckel-") || MINE.has(page))) return <main id="innehall" className={css.asking} aria-busy="true" data-light="night" />;
