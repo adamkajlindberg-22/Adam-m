@@ -27,7 +27,10 @@ test("light and dark stay as the visitor left them, until the sun is asked back"
   await page.reload();
   await expect(root).toHaveAttribute("data-light", "day");
   await page.goto("/");
-  await page.getByRole("contentinfo").getByRole("radio", { name: "Som dagsljuset" }).check();
+  // The choice lands with the first frame of the transition, so the result is awaited rather than the click.
+  const daylight = page.getByRole("contentinfo").getByRole("radio", { name: "Som dagsljuset" });
+  await daylight.click();
+  await expect(daylight).toBeChecked();
   await expect(root).toHaveAttribute("data-light", "night");
 });
 
