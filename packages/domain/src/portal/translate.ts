@@ -1,8 +1,10 @@
 import type { Library } from "../library/library";
+import { alteredWords } from "./build";
+import type { PictureLabel } from "../pictures/recipe";
 import type { Portal } from "./model";
 
 /** Names, addresses and codes read the same in every language. */
-const KEEP = new Set(["id", "slug", "address", "name", "status", "kind", "path", "blur", "hash", "url", "sourceUrl", "website", "bookingUrl", "email", "phone", "orgNumber", "energyClass", "apartmentNumber", "access", "author"]);
+const KEEP = new Set(["id", "slug", "address", "name", "status", "kind", "path", "blur", "hash", "url", "sourceUrl", "website", "bookingUrl", "email", "phone", "orgNumber", "energyClass", "apartmentNumber", "access", "author", "type", "light", "opening", "move"]);
 
 /**
  * Swaps each Swedish text for its translation. The Swedish text itself is the key, so when the source
@@ -32,10 +34,19 @@ export function untranslated(portal: Portal, words: Record<string, string>): str
 }
 
 /** Every English text there is: ours, the ones made for the source's texts, and Adam's own, which win. */
-export const englishOf = (library: Library, ours: Record<string, string>): Record<string, string> => ({
-  ...ours,
-  ...library.english,
-  ...Object.assign({}, ...library.edits.map((e) => e.english)),
-  ...library.profile?.english,
-  ...Object.fromEntries((library.profile?.quotes ?? []).flatMap((q) => (q.english ? [[q.text, q.english]] : []))),
-});
+export function englishOf(library: Library, ours: Record<string, string>): Record<string, string> {
+  const words: Record<string, string> = {
+    ...ours,
+    ...library.english,
+    ...Object.assign({}, ...library.edits.map((e) => e.english)),
+    ...library.profile?.english,
+    ...Object.fromEntries((library.profile?.quotes ?? []).flatMap((q) => (q.english ? [[q.text, q.english]] : []))),
+  };
+  // Labels are made in both languages at once, also where Adam has added something of his own.
+  const said = (label: PictureLabel | undefined, own?: string) => label && (words[alteredWords(label.sv, own)] = alteredWords(label.en, own && (words[own] ?? own)));
+  for (const picture of Object.values(library.media)) said(picture.declared);
+  for (const edit of library.edits)
+    for (const id of new Set([...Object.keys(edit.versions ?? {}), ...Object.keys(edit.altered ?? {})]))
+      for (const label of [library.versions[edit.versions?.[id] ?? ""]?.label, library.media[id]?.declared]) said(label, edit.altered?.[id]?.what);
+  return words;
+}

@@ -18,6 +18,7 @@
     "@fontsource-variable/instrument-sans": "6.0.0",
     "@fontsource/instrument-serif": "6.0.0",
     "@ljuset/concierge": "workspace:*",
+    "@ljuset/darkroom": "workspace:*",
     "@ljuset/design": "workspace:*",
     "@ljuset/domain": "workspace:*",
     "@ljuset/i18n": "workspace:*",

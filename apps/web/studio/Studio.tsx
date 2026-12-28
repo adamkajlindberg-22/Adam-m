@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useWords } from "@/lib/words";
 import { StudioContext, useStudioWords, type StudioState } from "./context";
 import { StudioError, type StudioGateway } from "./gateway";
+import type { Work } from "./workshop/Darkroom";
 import { FileImport } from "./FileImport";
 import { HomeEditor } from "./HomeEditor";
 import { Homes } from "./Homes";
@@ -27,6 +28,9 @@ import { ViewingsDesk } from "./people/ViewingsDesk";
 import css from "./Studio.module.css";
 
 const Preview = lazy(() => import("./Preview"));
+/** The workshops are fetched when they are opened. */
+const Darkroom = lazy(() => import("./workshop/Darkroom").then((m) => ({ default: m.Darkroom })));
+const Series = lazy(() => import("./workshop/Series").then((m) => ({ default: m.Series })));
 
 interface Props {
   gateway: StudioGateway;
@@ -46,6 +50,7 @@ export function Studio({ gateway, view, href, here }: Props) {
   const [said, setSaid] = useState("");
   const [busy, setBusy] = useState(false);
   const drafts = useRef(new Map<string, Draft>());
+  const work = useRef(new Map<string, Work>());
   const main = useRef<HTMLElement>(null);
 
   const load = useCallback(async () => {
@@ -99,6 +104,18 @@ export function Studio({ gateway, view, href, here }: Props) {
         refresh: () => gateway.people().then(setCircle, () => {}),
         voice: (client, sound) => run(() => gateway.voice(client, sound)),
         drafts: drafts.current,
+        work: work.current,
+        develop: async (asked) => {
+          const made = await run(() => gateway.develop(asked));
+          if (made) setLibrary(made.library);
+          return made?.id;
+        },
+        askModel: async (asked) => {
+          const got = await run(() => gateway.askModel(asked));
+          if (!got || "why" in got) return got;
+          setLibrary(got.library);
+          return { id: got.id, test: got.library.results[got.id]!.test };
+        },
         busy,
         href,
         send: async (...commands: StudioCommand[]) => {
@@ -131,13 +148,13 @@ export function Studio({ gateway, view, href, here }: Props) {
     return () => clearTimeout(timer);
   }, [said]);
   useEffect(() => {
-    const warn = (e: BeforeUnloadEvent) => drafts.current.size > 0 && e.preventDefault();
+    const warn = (e: BeforeUnloadEvent) => (drafts.current.size > 0 || work.current.size > 0) && e.preventDefault();
     addEventListener("beforeunload", warn);
     return () => removeEventListener("beforeunload", warn);
   }, []);
 
   // "hem-<id>.pictures" is one home, opened at its pictures.
-  const [, kind = view, id = "", part] = /^(hem|visa|kund|visning)-([^.]+)(?:\.([\w-]+))?$/.exec(view) ?? [];
+  const [, kind = view, id = "", part] = /^(hem|visa|bild|serie|kund|visning)-([^.]+)(?:\.([\w-]+))?$/.exec(view) ?? [];
 
   /** A new view starts from its heading, for the eye and for a screen reader. */
   const shown = useRef(view);
@@ -161,7 +178,7 @@ export function Studio({ gateway, view, href, here }: Props) {
     ...(!state || state.may("viewings") ? ([["visningar", p.nav.viewings, 0]] as const) : []),
     ["mer", p.nav.more, 0],
   ] as const;
-  const under: Record<string, string> = { hem: "bostader", ny: "bostader", fil: "bostader", kund: "kunder", "bjud-in": "kunder", visning: "visningar", profil: "mer", hamtningar: "mer", utskick: "mer", kunskap: "mer", regler: "mer", sakerhet: "mer" };
+  const under: Record<string, string> = { hem: "bostader", bild: "bostader", serie: "bostader", ny: "bostader", fil: "bostader", kund: "kunder", "bjud-in": "kunder", visning: "visningar", profil: "mer", hamtningar: "mer", utskick: "mer", kunskap: "mer", regler: "mer", sakerhet: "mer" };
   const current = under[kind] ?? kind;
   const owner = isOwner(state?.me);
 
@@ -217,6 +234,12 @@ export function Studio({ gateway, view, href, here }: Props) {
                 {kind === "kunskap" && <Knowledge />}
                 {kind === "ny" && <HomeEditor key="ny" />}
                 {kind === "hem" && (records(state.library).some((r) => r.stored.listing.id === id) ? <HomeEditor key={view} id={id} part={part} /> : <Homes />)}
+                {(kind === "bild" || kind === "serie") && (
+                  <Suspense fallback={<Waiting />}>
+                    {kind === "bild" && part && <Darkroom key={view} homeId={id} id={part} />}
+                    {kind === "serie" && <Series key={view} homeId={id} />}
+                  </Suspense>
+                )}
                 {kind === "fil" && <FileImport />}
                 {kind === "profil" && <Profile />}
                 {kind === "hamtningar" && <Log />}

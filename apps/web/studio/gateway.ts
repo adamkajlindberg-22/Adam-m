@@ -1,4 +1,4 @@
-import type { Circle, Library, StaffCommand, StoredDocument, StoredPicture, StudioCommand } from "@ljuset/domain";
+import type { Circle, Hidden, Library, Made, Recipe, StaffCommand, StoredDocument, StoredPicture, StudioCommand } from "@ljuset/domain";
 import type { PasskeyGateway } from "@/client/gateway";
 import { passkeys } from "@/client/server";
 import type { StudioWords } from "@ljuset/i18n/studio";
@@ -7,12 +7,34 @@ import { routesFor } from "@/lib/routes";
 export type UploadKind = "photo" | "floorplan" | "document";
 export type Uploaded = { id: string; picture?: StoredPicture; document?: StoredDocument };
 
+export interface Develop {
+  of: string;
+  recipe: Recipe;
+  title?: string;
+}
+export interface AskModel {
+  of: string;
+  made: Omit<Made, "file" | "test">;
+  hide?: Hidden[];
+}
+export type Developed = { id: string; library: Library };
 /** Where the Studio's library lives. The portal's own server, or the data store of the private test link. */
 export interface StudioGateway {
   load(): Promise<Library>;
   /** Carries out one command and gives back the library as it is afterwards. */
   send(command: StudioCommand): Promise<Library>;
   upload(file: File, kind: UploadKind): Promise<Uploaded>;
+  /** Makes a new version of a picture from its original. */
+  develop(asked: Develop): Promise<Developed>;
+  /** Asks the picture model. It may also say that the money is spent or that the picture was no good. */
+  askModel(asked: AskModel): Promise<Developed | { why: "spent" | "moved" }>;
+  /** The address of what the model gave, which only the Studio may see. */
+  result(id: string): string;
+  /** The name of the picture model. Missing while the stand-in is used. */
+  model?: string;
+  /** Every picture of a home in one file. */
+  exportUrl?(listingId: string): string;
+  exportPictures?(listingId: string): Promise<{ name: string; blob: Blob }>;
   /** Reads Mäklarringen's page now. Missing where nothing can. */
   fetchNow?(): Promise<Library>;
   leave?(): Promise<void>;
@@ -47,7 +69,7 @@ export class StudioError extends Error {
   }
 }
 
-const codes: Record<number, StudioError["code"]> = { 400: "input", 401: "closed", 403: "forbidden", 413: "large", 415: "file" };
+const codes: Record<number, StudioError["code"]> = { 400: "input", 401: "closed", 403: "forbidden", 413: "large", 415: "file", 422: "refused" };
 async function ask<T>(url: string, init?: RequestInit): Promise<T> {
   const res = await fetch(url, { cache: "no-store", ...init }).catch(() => undefined);
   if (!res?.ok) throw new StudioError(codes[res?.status ?? 0] ?? "network");
@@ -79,6 +101,15 @@ export const serverGateway = (me: string): StudioGateway => ({
   load: () => ask("/api/studio"),
   send: (command) => post("/api/studio", command),
   upload: (file, kind) => ask(`/api/studio/file?kind=${kind}`, { method: "POST", body: file }),
+  develop: (asked) => post("/api/studio/picture", { do: "develop", ...asked }),
+  async askModel(asked) {
+    const res = await fetch("/api/studio/picture", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ do: "ask", ...asked }) }).catch(() => undefined);
+    if (res?.status === 409) return { why: ((await res.json()) as { why: "spent" | "moved" }).why };
+    if (!res?.ok) throw new StudioError(codes[res?.status ?? 0] ?? "network");
+    return res.json() as Promise<Developed>;
+  },
+  result: (id) => `/api/studio/result/${id}`,
+  exportUrl: (id) => `/api/studio/export/${id}`,
   fetchNow: () => ask("/api/studio/sync", { method: "POST" }),
   leave: async () => void (await fetch("/api/studio/session", { method: "DELETE" })),
 });

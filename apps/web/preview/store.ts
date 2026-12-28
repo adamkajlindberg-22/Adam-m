@@ -1,6 +1,7 @@
-import { applyCommand, buildPortal, englishOf, same, shortPortal, translatePortal, type Library, type StoredPicture } from "@ljuset/domain";
+import { applyCommand, buildPortal, englishOf, same, shortPortal, translatePortal, type Library, type StoredPicture, type StudioCommand } from "@ljuset/domain";
 import { ENTRANCE, OVERRIDES_IN_ENGLISH } from "@ljuset/domain/overrides";
 import { StudioError, type StudioGateway } from "@/studio/gateway";
+import { exportHere, makeHere, standInHere } from "./darkroom";
 import { fromParts, PARTS, toParts, type Part, type Parts } from "./parts";
 
 interface Snapshot {
@@ -43,15 +44,18 @@ async function readAll(db: Db): Promise<Parts> {
 /** Someone else's rows look as if they were not there, so this is also the question of whose Studio it is. */
 export const isOwner = async (db: Db) => !!(await read(db, "source"));
 
-export function storeGateway(db: Db): Pick<StudioGateway, "load" | "send" | "upload"> {
+export function storeGateway(db: Db): Pick<StudioGateway, "load" | "send" | "upload" | "develop" | "askModel" | "result" | "exportPictures"> {
+  /** Where the pictures from the stand-in lie, as they were last read. */
+  let results: Library["results"] = {};
   const change = async (work: (library: Library) => Library): Promise<Library> => {
     try {
       const parts = await readAll(db);
       if (!parts.source) throw new StudioError("network");
       const before = toParts(fromParts(parts));
       const after = work(fromParts(parts));
+      results = after.results;
       const next = toParts(after);
-      for (const p of ["own", "edits", "profile"] as const) if (!same(before[p], next[p])) await db.doc(`studio/${p}`).set(next[p]);
+      for (const p of ["versions", "own", "edits", "profile"] as const) if (!same(before[p], next[p])) await db.doc(`studio/${p}`).set(next[p]);
       return after;
     } catch (e) {
       throw e instanceof StudioError ? e : new StudioError("network");
@@ -64,7 +68,19 @@ export function storeGateway(db: Db): Pick<StudioGateway, "load" | "send" | "upl
     // Through JSON, because the store refuses what JSON leaves out.
     await Promise.all(Object.entries(shown).map(([locale, portal]) => db.doc(`shown/${locale}`).set(JSON.parse(JSON.stringify({ portal })))));
   };
+  const assets = async () => (await use<Assets>("assets")) ?? Promise.reject(new StudioError("network"));
+  const keep = (command: StudioCommand) => change((l) => JSON.parse(JSON.stringify(applyCommand(l, command, new Date().toISOString()))));
   return {
+    async develop(asked) {
+      const { version, picture, blob } = await makeHere(await change((l) => l), asked);
+      return { id: version.id, library: await keep({ do: "version", version, picture: { ...picture, path: await store(await assets(), blob) } }) };
+    },
+    async askModel(asked) {
+      const { result, blob } = await standInHere(await change((l) => l), asked);
+      return { id: result.id, library: await keep({ do: "result", result: { ...result, path: await store(await assets(), blob) } }) };
+    },
+    result: (id) => results[id]?.path ?? "",
+    exportPictures: async (id) => exportHere(await change((l) => l), id),
     load: () => change((l) => l),
     async send(command) {
       const library = await change((l) => JSON.parse(JSON.stringify(applyCommand(l, command, new Date().toISOString()))));

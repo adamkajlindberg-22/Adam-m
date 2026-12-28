@@ -52,7 +52,7 @@ export function shorten(h: Home): Home {
   const walk = h.walk.slice(0, ROOMS).map((r) => ({ ...r, plan: undefined, pictures: r.pictures.slice(0, 1) }));
   const count = (rooms: Home["walk"]) => rooms.reduce((n, r) => n + r.pictures.length, 0);
   const documents = h.documents.filter((d) => d.access === "public");
-  const { plan, association: _a, renovations: _r, heating: _h, ventilation: _v, windows: _w, broadband: _b, otherBuildings: _o, parkingNote: _p, areaSource: _s, apartmentNumber: _n, bedrooms: _d, outdoorNote: _t, ...kept } = h;
+  const { plan, shots: _f, films: _g, association: _a, renovations: _r, heating: _h, ventilation: _v, windows: _w, broadband: _b, otherBuildings: _o, parkingNote: _p, areaSource: _s, apartmentNumber: _n, bedrooms: _d, outdoorNote: _t, ...kept } = h;
   return {
     ...kept,
     description: h.description.slice(0, 1),

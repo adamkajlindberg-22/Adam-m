@@ -27,6 +27,8 @@ export function diskFiles(root: string): Files {
     read: (path) => readFile(at(path)).catch((e: NodeJS.ErrnoException) => { if (e.code === "ENOENT") return undefined; throw e; }),
     async write(path, bytes) {
       const file = at(path);
+      // An original is written once. Whatever else goes wrong, there is always something to go back to.
+      if (path.startsWith("originals/") && (await stat(file).then(() => true, () => false))) throw new Error(`The original is already kept: ${path}`);
       const part = `${file}.${randomUUID()}.part`;
       await mkdir(dirname(file), { recursive: true });
       // Moved into place when it is whole, so a stopped run never leaves half a file.

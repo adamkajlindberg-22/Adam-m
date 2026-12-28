@@ -5,12 +5,18 @@ import { reconcile, type Store, type StoredListing, type SyncReport } from "../l
 import type { SourceSnapshot } from "../listings/source";
 import type { Bilingual, Held, Listing, ListingDocument, ListingOverride, PresentedListing, Question } from "../listings/types";
 import type { Picture } from "../portal/model";
+import type { FilmFile } from "../pictures/direction";
+import type { ModelResult, PictureLabel, PictureVersion } from "../pictures/recipe";
+import { outdated } from "../pictures/versions";
 import { same } from "../same";
 
 /** The name of the source that is Adam himself. */
 export const OWN = "adam";
 
-export type StoredPicture = Pick<Picture, "path" | "widths" | "width" | "height" | "blur">;
+export type StoredPicture = Pick<Picture, "path" | "widths" | "width" | "height" | "blur" | "mark"> & {
+  /** What the file said about itself when it came: that it had been altered or made by an AI. It is shown with the picture. */
+  declared?: PictureLabel;
+};
 
 export interface SyncRun {
   id: string;
@@ -64,6 +70,10 @@ export interface Library {
   profile?: ProfileEdit;
   media: Record<string, StoredPicture>;
   documents: Record<string, StoredDocument>;
+  /** Every version of every picture. The picture of a version lies among the others, under the version's own id. */
+  versions: Record<string, PictureVersion>;
+  results: Record<string, ModelResult>;
+  films: Record<string, FilmFile>;
   english: Record<string, string>;
   runs: SyncRun[];
   /** Adam's own answers, rates and words about the areas, on top of what the portal came with. */
@@ -72,7 +82,7 @@ export interface Library {
   changed?: { url: string; checkedAt: string; lost: string[] }[];
 }
 
-export const emptyLibrary = (): Library => ({ stores: [], edits: [], media: {}, documents: {}, english: {}, runs: [] });
+export const emptyLibrary = (): Library => ({ stores: [], edits: [], media: {}, documents: {}, versions: {}, results: {}, films: {}, english: {}, runs: [] });
 
 /**
  * Takes in what a source says right now. Adam's own homes and his layer pass through untouched.
@@ -144,6 +154,9 @@ export function present(listing: Listing, edit: ListingOverride = { id: listing.
     heroFocus: edit.heroFocus,
     alt: edit.alt ?? {},
     altered: edit.altered ?? {},
+    versions: edit.versions ?? {},
+    direction: edit.direction ?? {},
+    films: edit.films ?? {},
     mandatoryExtras: edit.mandatoryExtras ?? [],
     portalOnly: edit.portalOnly ?? own,
     own,
@@ -190,7 +203,9 @@ export type Task =
   | { kind: "changed"; id: string; field: FactKey; own: FactValue; was: FactValue | undefined; now: FactValue | undefined }
   | { kind: "twin"; id: string; twin: string }
   | { kind: "question"; id: string; question: Question }
-  | { kind: "pictures"; id: string; count: number };
+  | { kind: "pictures"; id: string; count: number }
+  /** The source has put in another picture, so what was done to the old one no longer fits. */
+  | { kind: "versions"; id: string; media: string[] };
 
 const street = (l: Listing) => `${l.address} ${l.city ?? ""}`.toLocaleLowerCase("sv").replace(/[^\p{L}\d]+/gu, " ").trim();
 
@@ -208,6 +223,7 @@ export function tasksOf(library: Library): Task[] {
       ...(edit.hidden ?? []).filter((h: Held) => !h.settled && edit.set?.[h.field] === undefined).map((h) => ({ kind: "held" as const, id, field: h.field, value: factOf(listing, h.field), reason: h.reason })),
       ...changedFacts(listing, edit).map((c) => ({ kind: "changed" as const, id, ...c })),
       ...(edit.questions ?? []).filter((q) => !q.answered).map((question) => ({ kind: "question" as const, id, question })),
+      ...(outdated(library, edit.versions).length ? [{ kind: "versions" as const, id, media: outdated(library, edit.versions) }] : []),
       ...(edit.rooms && unplacedPictures(listing, edit).length ? [{ kind: "pictures" as const, id, count: unplacedPictures(listing, edit).length }] : []),
     ];
   });

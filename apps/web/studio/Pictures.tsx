@@ -1,17 +1,20 @@
 "use client";
 import { useId, useRef, useState } from "react";
-import { AROUND, placePicture, roomOf, type MediaItem } from "@ljuset/domain";
+import { AROUND, placePicture, roomOf, versionInUse, type MediaItem } from "@ljuset/domain";
+import { workshopTexts } from "@ljuset/i18n/workshop";
 import { useStudio, useStudioWords } from "./context";
+import { ExportPictures } from "./workshop/ExportPictures";
 import type { SectionProps } from "./HomeEditor";
 import type { UploadKind } from "./gateway";
 import { Thumb } from "./Thumb";
 import css from "./Studio.module.css";
 
 /** All pictures, room by room, in the order a visitor walks. */
-export function Pictures({ media, open: asked, edit, onEdit }: SectionProps & { media: MediaItem[]; open: boolean }) {
-  const { upload, busy } = useStudio();
-  const { t } = useStudioWords();
+export function Pictures({ media, open: asked, known: saved, edit, onEdit }: SectionProps & { media: MediaItem[]; open: boolean; known: boolean }) {
+  const { library, upload, busy, href } = useStudio();
+  const { t, locale } = useStudioWords();
   const words = t.home.pictures;
+  const workshop = workshopTexts(locale);
   const [open, setOpen] = useState<string>();
   const [progress, setProgress] = useState<[number, number]>();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -34,6 +37,7 @@ export function Pictures({ media, open: asked, edit, onEdit }: SectionProps & { 
     const from = Math.max(0, ...media.map((m) => m.order)) + 1;
     if (kept.length) onEdit({ ...edit, pictures: [...(edit.pictures ?? []), ...kept.map(({ id }, i): MediaItem => ({ id, sourceUrl: "", order: from + i, kind: kind === "floorplan" ? "floorplan" : "photo" }))] });
   }
+  const shownAs = (id: string) => versionInUse(library, edit.versions, id)?.id ?? id;
   const show = (id: string) => {
     setOpen(id);
     dialog.current?.showModal();
@@ -48,6 +52,11 @@ export function Pictures({ media, open: asked, edit, onEdit }: SectionProps & { 
       <div className={css.adders}>
         <Chooser label={words.add} accept="image/*" multiple disabled={busy} onFiles={(f) => add(f, "photo")} />
         <Chooser label={words.plan} accept="image/*" disabled={busy} onFiles={(f) => add(f, "floorplan")} />
+        {saved && photos.length > 1 && (
+          <a href={href(`serie-${edit.id}`)} className="quiet">
+            {workshop.darkroom.series}
+          </a>
+        )}
         <span role="status" className="soft">
           {progress && words.adding(...progress)}
         </span>
@@ -62,9 +71,9 @@ export function Pictures({ media, open: asked, edit, onEdit }: SectionProps & { 
                 <li key={id}>
                   <button type="button" onClick={() => show(id)}>
                     <span className="sr">{words.edit(name)}</span>
-                    <Thumb id={id} sizes="(min-width: 60rem) 14rem, 45vw" />
+                    <Thumb id={shownAs(id)} sizes="(min-width: 60rem) 14rem, 45vw" />
                     {id === cover && <span className={css.tag}>{words.cover}</span>}
-                    {edit.altered?.[id] && <span className={css.tag}>{words.labelled}</span>}
+                    {(edit.altered?.[id] || library.versions[shownAs(id)]?.label || library.media[id]?.declared) && <span className={css.tag}>{words.labelled}</span>}
                   </button>
                 </li>
               );
@@ -73,15 +82,17 @@ export function Pictures({ media, open: asked, edit, onEdit }: SectionProps & { 
         </div>
       ))}
       <dialog ref={dialog} className={css.dialog} aria-label={t.home.sections.pictures} onClose={() => setOpen(undefined)}>
-        {chosen && <PictureForm key={chosen.id} item={chosen} cover={chosen.id === cover} edit={edit} onEdit={onEdit} onClose={() => dialog.current?.close()} />}
+        {chosen && <PictureForm saved={saved} shown={shownAs(chosen.id)} key={chosen.id} item={chosen} cover={chosen.id === cover} edit={edit} onEdit={onEdit} onClose={() => dialog.current?.close()} />}
       </dialog>
+      {saved && media.length > 0 && <ExportPictures homeId={edit.id} />}
     </details>
   );
 }
 
-function PictureForm({ item, cover, edit, onEdit, onClose }: SectionProps & { item: MediaItem; cover: boolean; onClose: () => void }) {
-  const { t } = useStudioWords();
-  const { upload, busy } = useStudio();
+function PictureForm({ item, cover, saved, shown, edit, onEdit, onClose }: SectionProps & { item: MediaItem; cover: boolean; saved: boolean; shown: string; onClose: () => void }) {
+  const { t, locale } = useStudioWords();
+  const { upload, busy, href } = useStudio();
+  const workshop = workshopTexts(locale);
   const words = t.home.pictures;
   const id = useId();
   const [naming, setNaming] = useState(false);
@@ -120,10 +131,17 @@ function PictureForm({ item, cover, edit, onEdit, onClose }: SectionProps & { it
 
   return (
     <div className={css.picture} onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLElement).tagName === "INPUT" && (e.preventDefault(), done())}>
-      <Thumb id={item.id} sizes="(min-width: 60rem) 40rem, 100vw" alt={alt} />
+      <Thumb id={shown} sizes="(min-width: 60rem) 40rem, 100vw" alt={alt} />
       <div className={css.pictureFacts}>
         {item.kind === "photo" && (
           <>
+            {saved ? (
+              <a href={href(`bild-${edit.id}.${item.id}`)} className="action" onClick={onClose}>
+                {workshop.darkroom.open}
+              </a>
+            ) : (
+              <p className="soft">{workshop.darkroom.saveFirst}</p>
+            )}
             {cover ? (
               <p className={css.flag}>{words.cover}</p>
             ) : (
@@ -200,7 +218,7 @@ function PictureForm({ item, cover, edit, onEdit, onClose }: SectionProps & { it
           </div>
         )}
         <p className={css.choices}>
-          <button type="button" className="action" onClick={done}>
+          <button type="button" className={css.second} onClick={done}>
             {words.done}
           </button>
           {own && (

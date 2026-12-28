@@ -1,4 +1,4 @@
-import { addDocument, addPicture, canStamp, runCommand } from "@ljuset/server";
+import { addDocument, addPicture, canStamp, openLibrary, runCommand } from "@ljuset/server";
 import { answer, forStaff, no, readBytes } from "@/lib/api";
 import { files } from "@/lib/server";
 
@@ -18,7 +18,8 @@ export const POST = forStaff(async ({ db, session, request }) => {
       await runCommand(db, { do: "document", ...made }, session.personId);
       return answer(made);
     }
-    const made = await addPicture(bytes, files, kind === "floorplan");
+    const { versions } = await openLibrary(db, session.personId);
+    const made = await addPicture(bytes, files, kind === "floorplan", (v) => versions[v]?.label);
     await runCommand(db, { do: "picture", ...made }, session.personId);
     return answer(made);
   } catch (error) {

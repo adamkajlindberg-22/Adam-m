@@ -2,6 +2,8 @@ import type { KnowledgeLayer } from "../knowledge/types";
 import type { Agent } from "../listings/source";
 import type { Locked } from "../people/rights";
 import type { ListingDocument, PresentedListing, RoomScene } from "../listings/types";
+import type { Cue, Direction, Move } from "../pictures/direction";
+import type { PictureLabel } from "../pictures/recipe";
 
 export interface Picture {
   id: string;
@@ -9,10 +11,23 @@ export interface Picture {
   widths: number[];
   width: number;
   height: number;
+  /** How much of its width and height the label takes that is part of the picture itself, in percent. */
+  mark?: [number, number];
   blur: string;
   alt: string;
   caption?: string;
-  altered?: { what: string; original?: Picture };
+  /** `ai` when a model has made part of it, which the label then says in so many words. */
+  altered?: { what: string; ai?: boolean; original?: Picture };
+}
+
+/** A finished film, as the page needs it. */
+export interface FilmView {
+  id: string;
+  path: string;
+  type: "video/mp4" | "video/webm";
+  seconds: number;
+  cues: Cue[];
+  label?: PictureLabel;
 }
 
 export interface Room extends Omit<RoomScene, "media"> {
@@ -20,13 +35,17 @@ export interface Room extends Omit<RoomScene, "media"> {
 }
 
 /** A listing ready to show: every picture is our own copy, and what is unknown is absent. */
-export interface Home extends Omit<PresentedListing, "media" | "rooms" | "walk" | "surroundings" | "hero" | "alt" | "altered"> {
+export interface Home extends Omit<PresentedListing, "media" | "rooms" | "walk" | "surroundings" | "hero" | "alt" | "altered" | "versions" | "direction" | "films"> {
   hero: Picture;
   heroFocus?: [number, number];
   roomCount?: number;
   walk: Room[];
   surroundings: Picture[];
   plan?: Picture;
+  direction?: Omit<Direction, "shots">;
+  /** The film as Adam has put it together. Without it the film goes through the rooms by itself. */
+  shots?: { picture: Picture; move: Move }[];
+  films?: { tall?: FilmView; wide?: FilmView };
   documents: ListingDocument[];
   /** Set on the short version, with how much more there is behind the door. */
   locked?: Locked;

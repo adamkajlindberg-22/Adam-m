@@ -1,6 +1,9 @@
 import { FACT_KEYS, FACTS, factSpec, withFacts, type FactKey, type FactValues } from "../listings/facts";
 import { TOPICS, type KnowledgeLayer } from "../knowledge/types";
 import type { Listing, ListingOverride, MediaItem } from "../listings/types";
+import type { FilmFile } from "../pictures/direction";
+import { readDirection } from "../pictures/read";
+import { needsLabel, type ModelResult, type PictureVersion } from "../pictures/recipe";
 import { fail, flag, id, InputError, isRecord, list, map, number, object, oneOf, text, when, type Reader } from "./read";
 import { freeSlug, OWN, prune, type Library, type ProfileEdit, type StoredDocument, type StoredPicture } from "./library";
 
@@ -15,6 +18,10 @@ export type StudioCommand =
   | { do: "profile"; profile: ProfileEdit }
   | { do: "picture"; id: string; picture: StoredPicture }
   | { do: "document"; id: string; document: StoredDocument }
+  /** A picture that has been worked on, a picture from a model and a film. All three come from the darkroom, never from outside. */
+  | { do: "version"; version: PictureVersion; picture: StoredPicture }
+  | { do: "result"; result: ModelResult }
+  | { do: "film"; film: FilmFile }
   /** Adam's own answers, rates and words about the areas. */
   | { do: "guide"; guide: KnowledgeLayer };
 
@@ -33,6 +40,17 @@ export function applyCommand(library: Library, command: StudioCommand, now: stri
       return { ...library, media: { ...library.media, [command.id]: command.picture } };
     case "document":
       return { ...library, documents: { ...library.documents, [command.id]: command.document } };
+    case "version": {
+      const { version, picture } = command;
+      // The label is worked out from the recipe before this. A version that needs one and has none has come some other way.
+      if (library.versions[version.id] || library.versions[version.of] || !library.media[version.of]) throw new InputError("version");
+      if (needsLabel(version.recipe) && !version.label) throw new InputError("version.label");
+      return { ...library, versions: { ...library.versions, [version.id]: version }, media: { ...library.media, [version.id]: picture } };
+    }
+    case "result":
+      return { ...library, results: { ...library.results, [command.result.id]: command.result } };
+    case "film":
+      return { ...library, films: { ...library.films, [command.film.id]: command.film } };
     case "profile":
       return { ...library, profile: command.profile };
     case "guide":
@@ -61,6 +79,8 @@ export function applyCommand(library: Library, command: StudioCommand, now: stri
 
 const putEdit = (library: Library, edit: ListingOverride): Library => {
   const clean = prune(edit);
+  for (const [of, used] of Object.entries(clean.versions ?? {})) if (library.versions[used]?.of !== of || library.versions[used]?.test) throw new InputError("edit.versions");
+  for (const [format, film] of Object.entries(clean.films ?? {})) if (library.films[film]?.listingId !== clean.id || library.films[film]?.format !== format) throw new InputError("edit.films");
   if (clean.visibility === "open") {
     const own = library.stores.find((s) => s.source === OWN)?.listings.some((l) => l.listing.id === clean.id);
     if (own && !clean.sellerApprovedAt) throw new InputError("edit.sellerApprovedAt");
@@ -111,6 +131,10 @@ const readEdit = object(
     surroundings: list(id),
     alt: map(label),
     altered: map(object({ what: label, originalId: id }, ["what"])),
+    versions: map(id),
+    direction: readDirection,
+    films: object({ tall: id, wide: id }, []),
+    vouched: map(object({ how: label, at: when }, ["how", "at"])),
     mandatoryExtras: list(object({ label, monthly: number(0, 1e6) }, ["label", "monthly"]), 20),
     hidden: list(object({ field: ((v, p) => (typeof v === "string" && isFact(v) ? v : fail(p))) as Reader<FactKey>, also: list(label as Reader<keyof Listing>, 20), reason: object(bilingual, ["sv", "en"]), settled: flag }, ["field", "reason"]), 40),
     set: factValues(false),

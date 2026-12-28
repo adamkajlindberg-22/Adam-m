@@ -150,7 +150,7 @@ export function HomeEditor({ id: known, part }: { id?: string; part?: string }) 
             </details>
           );
         })}
-        <Pictures open={part === "pictures"} media={media} edit={draft.edit} onEdit={onEdit} />
+        <Pictures known={!!record} open={part === "pictures"} media={media} edit={draft.edit} onEdit={onEdit} />
         <Documents open={part === "documents"} fromSource={listing?.documents ?? []} edit={draft.edit} onEdit={onEdit} />
         <Viewings fromSource={listing?.viewings ?? []} edit={draft.edit} onEdit={onEdit} />
         <MapSection label={listing?.address ?? ""} fromSource={listing?.position} edit={draft.edit} onEdit={onEdit} />

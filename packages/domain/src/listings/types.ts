@@ -1,4 +1,5 @@
 import type { AssociationReport } from "../association/types";
+import type { Direction } from "../pictures/direction";
 import type { FactKey, FactValues } from "./facts";
 
 /**
@@ -183,6 +184,14 @@ export interface ListingOverride {
   alt?: Record<string, string>;
   /** Pictures that need a visible label, with what was changed. */
   altered?: Record<string, { what: string; originalId?: string }>;
+  /** Which version is shown in place of a picture, by the picture's id. Its label comes with it and is not written here. */
+  versions?: Record<string, string>;
+  /** Order, light and movement of the presentation. */
+  direction?: Direction;
+  /** The films that are shown, one for tall screens and one for wide. */
+  films?: { tall?: string; wide?: string };
+  /** What Adam vouches for in his texts, by the sentence it stands in. */
+  vouched?: Record<string, Vouch>;
   mandatoryExtras?: { label: string; monthly: number }[];
   hidden?: Held[];
   /** Adam's own values, by fact. */
@@ -208,6 +217,13 @@ export interface ListingOverride {
   portalOnly?: boolean;
 }
 
+/** How Adam knows something that no fact or document says. */
+export interface Vouch {
+  /** What he builds it on, such as a receipt or that he has measured it himself. */
+  how: string;
+  at: string;
+}
+
 /** `draft` is only seen in the Studio. `hidden` is a home the source lists but Adam wants off the portal. */
 export type Visibility = "open" | "hidden" | "draft";
 
@@ -219,6 +235,9 @@ export interface PresentedListing extends Listing {
   heroFocus?: [number, number];
   alt: Record<string, string>;
   altered: Record<string, { what: string; originalId?: string }>;
+  versions: Record<string, string>;
+  direction: Direction;
+  films: { tall?: string; wide?: string };
   mandatoryExtras: { label: string; monthly: number }[];
   portalOnly: boolean;
   /** Entered by Adam, so there is no page at the source to link to. */

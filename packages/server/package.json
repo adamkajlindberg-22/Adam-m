@@ -13,6 +13,7 @@
   "dependencies": {
     "@anthropic-ai/sdk": "1.25.0",
     "@ljuset/concierge": "workspace:*",
+    "@ljuset/darkroom": "workspace:*",
     "@ljuset/domain": "workspace:*",
     "@ljuset/i18n": "workspace:*",
     "@napi-rs/canvas": "1.2.1",

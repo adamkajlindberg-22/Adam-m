@@ -5,7 +5,8 @@ import type { Circle, Draft, FactKey, FactValue, Library, Person, StaffCommand, 
 import { peopleTexts } from "@ljuset/i18n/people";
 import { factSpec } from "@ljuset/domain";
 import { useWords } from "@/lib/words";
-import type { StudioGateway, Uploaded, UploadKind } from "./gateway";
+import type { AskModel, Develop, StudioGateway, Uploaded, UploadKind } from "./gateway";
+import type { Work } from "./workshop/Darkroom";
 
 export interface StudioState {
   library: Library;
@@ -20,6 +21,11 @@ export interface StudioState {
   voice(client: string, sound: Blob): Promise<string | undefined>;
   /** What Adam has typed but not saved, by home. It stays while he looks at something else in the Studio. */
   drafts: Map<string, Draft>;
+  /** What has been done to pictures and not saved, so that a step can be taken back also after a look at something else. */
+  work: Map<string, Work>;
+  /** Makes a version and gives back its name, or nothing when it could not be made. */
+  develop(asked: Develop): Promise<string | undefined>;
+  askModel(asked: AskModel): Promise<{ id: string; test: boolean } | { why: "spent" | "moved" } | undefined>;
   /** Resolves to true when it is saved. The reason it was not is shown at the foot of the page. */
   send(...commands: StudioCommand[]): Promise<boolean>;
   upload(files: File[], kind: UploadKind, onEach?: (done: number) => void): Promise<Uploaded[]>;

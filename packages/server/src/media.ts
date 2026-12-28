@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import sharp from "sharp";
-import type { StoredDocument, StoredPicture } from "@ljuset/domain";
+import { ACCORDING_TO_FILE, type PictureLabel, type StoredDocument, type StoredPicture } from "@ljuset/domain";
+import { declaredIn } from "@ljuset/darkroom";
 import type { Files } from "./files";
 
 const WIDTHS = [480, 768, 960, 1600];
@@ -31,7 +32,7 @@ async function download(url: string, type: string, limit: number): Promise<Buffe
   return bytes;
 }
 
-const widthsFor = (width: number, wide: boolean) => {
+export const widthsFor = (width: number, wide: boolean) => {
   const widths = [...WIDTHS, ...(wide ? [WIDE] : [])].filter((w) => w < width);
   if (!widths.length || (width <= (wide ? WIDE : WIDTHS.at(-1)!) && widths.at(-1)! < width * 0.9)) widths.push(width);
   return widths;
@@ -49,6 +50,12 @@ async function writeSizes(files: Files, original: Uint8Array, path: string, wide
   return { path, width: info.width, height: info.height, widths, blur: `data:image/webp;base64,${blur.toString("base64")}` };
 }
 
+/** The label a file brings with it. One of the portal's own is known again, and gets back what stood on it. */
+function declaredBy(bytes: Uint8Array, known: (version: string) => PictureLabel | undefined = () => undefined): { declared?: PictureLabel } {
+  const said = declaredIn(bytes);
+  return said ? { declared: (said.version && known(said.version)) || { ...ACCORDING_TO_FILE, ai: said.ai } } : {};
+}
+
 /** Downloads each original once, never changes it, and writes the sizes the portal serves. */
 export async function keepPicture(job: MediaJob, files: Files, known?: KeptPicture): Promise<KeptPicture> {
   const hash = hashOf(job.url);
@@ -64,7 +71,7 @@ export async function keepPicture(job: MediaJob, files: Files, known?: KeptPictu
   }
   // A picture that replaces another gets a new address, because browsers keep the old one for a year.
   const path = known && known.hash !== hash ? `${job.path}-${hash.slice(0, 6)}` : (known?.path ?? job.path);
-  return { ...(await writeSizes(files, bytes, path, job.wide, job.lossless)), hash };
+  return { ...(await writeSizes(files, bytes, path, job.wide, job.lossless)), ...declaredBy(bytes), hash };
 }
 
 const isPdf = (bytes: Uint8Array) => new TextDecoder("latin1").decode(bytes.subarray(0, 5)) === "%PDF-";
@@ -80,9 +87,9 @@ export async function keepDocument(doc: { id: string; url: string; changedAt?: s
 }
 
 /** A picture Adam adds himself. The original is kept beside the sizes, as for every other picture. */
-export async function addPicture(bytes: Uint8Array, files: Files, plan: boolean): Promise<{ id: string; picture: StoredPicture }> {
+export async function addPicture(bytes: Uint8Array, files: Files, plan: boolean, known?: (version: string) => PictureLabel | undefined): Promise<{ id: string; picture: StoredPicture }> {
   const id = `ADAM-${randomUUID()}`;
-  const picture = await writeSizes(files, bytes, `adam/${id.toLowerCase()}`, true, plan);
+  const picture = { ...(await writeSizes(files, bytes, `adam/${id.toLowerCase()}`, true, plan)), ...declaredBy(bytes, known) };
   await files.write(`originals/${id}.bin`, bytes);
   return { id, picture };
 }

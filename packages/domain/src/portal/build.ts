@@ -1,7 +1,8 @@
 import type { Entrance } from "../listings/overrides/index";
 import { openHomes, OWN, type Library } from "../library/library";
 import type { PresentedListing } from "../listings/types";
-import type { AgentView, Cards, EntranceView, Home, HomeSummary, Picture, Portal } from "./model";
+import { versionInUse } from "../pictures/versions";
+import type { AgentView, Cards, EntranceView, FilmView, Home, HomeSummary, Picture, Portal } from "./model";
 
 const ORDER = { bidding: 0, "for-sale": 1, coming: 2, reserved: 3, sold: 4, withdrawn: 5 } as const;
 
@@ -13,15 +14,20 @@ export function buildPortal(library: Library, entrance: Entrance, shown: Present
   const { media } = library;
   const pictures = new Map<string, Picture>();
   const picture = (listing: PresentedListing, id: string): Picture | undefined => {
-    const stored = media[id];
+    // The label belongs to the version and comes with it. Nothing Adam has written can take it away.
+    const version = versionInUse(library, listing.versions, id);
+    const stored = version?.picture ?? media[id];
     const item = listing.media.find((m) => m.id === id);
     if (!stored || !item) return undefined;
-    const { path, widths, width, height, blur } = stored;
-    const made: Picture = { id, path, widths, width, height, blur, alt: listing.alt[id] ?? item.caption ?? listing.address, caption: item.caption };
+    const { path, widths, width, height, blur, mark } = stored;
+    const made: Picture = { id, path, widths, width, height, ...(mark ? { mark } : {}), blur, alt: listing.alt[id] ?? item.caption ?? listing.address, caption: item.caption };
     const altered = listing.altered[id];
     // The original is never one of the home's pictures. It is only seen beside the altered one.
-    const before = altered?.originalId ? media[altered.originalId] : undefined;
-    if (altered) made.altered = { what: altered.what, original: before && { id: altered.originalId!, path: before.path, widths: before.widths, width: before.width, height: before.height, blur: before.blur, alt: made.alt } };
+    const beforeId = altered?.originalId ?? (version?.label ? id : undefined);
+    const before = beforeId ? media[beforeId] : undefined;
+    const label = version ? version.label : stored.declared;
+    const what = alteredWords(label?.sv, altered?.what);
+    if (what) made.altered = { what, ...(label?.ai ? { ai: true } : {}), original: before && { id: `${beforeId}-original`, path: before.path, widths: before.widths, width: before.width, height: before.height, blur: before.blur, alt: made.alt } };
     pictures.set(id, made);
     return made;
   };
@@ -32,7 +38,17 @@ export function buildPortal(library: Library, entrance: Entrance, shown: Present
       const hero = l.hero ? picture(l, l.hero) : undefined;
       if (!hero) return [];
       const plan = l.media.find((m) => m.kind === "floorplan");
-      const { media: _m, rooms, walk, surroundings, alt: _a, altered: _b, hero: _h, ...facts } = l;
+      const { media: _m, rooms, walk, surroundings, alt: _a, altered: _b, hero: _h, versions: _v, direction, films, ...facts } = l;
+      const { shots, ...directed } = direction;
+      const film = (id?: string): FilmView | undefined => {
+        const f = id ? library.films[id] : undefined;
+        return f && f.listingId === l.id ? { id: f.id, path: f.path, type: f.type, seconds: f.seconds, cues: f.cues, ...(f.label ? { label: f.label } : {}) } : undefined;
+      };
+      const [tall, wide] = [film(films.tall), film(films.wide)];
+      const chosen = (shots ?? []).flatMap(({ media: m, move }) => {
+        const p = picture(l, m);
+        return p ? [{ picture: p, move }] : [];
+      });
       const known = walk.length ? walk : [{ id: "bilder", label: l.address, media: l.media.filter((m) => m.kind === "photo").map((m) => m.id) }];
       return [
         {
@@ -47,6 +63,9 @@ export function buildPortal(library: Library, entrance: Entrance, shown: Present
           walk: known.map(({ media: ids, ...room }) => ({ ...room, pictures: some(ids.map((id) => picture(l, id))) })).filter((r) => r.pictures.length),
           surroundings: some(surroundings.map((id) => picture(l, id))),
           plan: plan && picture(l, plan.id),
+          ...(Object.keys(directed).length ? { direction: directed } : {}),
+          ...(chosen.length ? { shots: chosen } : {}),
+          ...(tall || wide ? { films: { ...(tall ? { tall } : {}), ...(wide ? { wide } : {}) } } : {}),
         },
       ];
     })
@@ -55,6 +74,9 @@ export function buildPortal(library: Library, entrance: Entrance, shown: Present
   const imported = library.stores.find((s) => s.source !== OWN);
   return { homes, syncedAt: imported?.syncedAt, agent: buildAgent(library), entrance: buildEntrance(homes, pictures, entrance), ...(library.guide ? { guide: library.guide } : {}) };
 }
+
+/** The label of the version first, and then what Adam has written about a picture that was altered before it came here. */
+export const alteredWords = (label: string | undefined, own: string | undefined) => [label, own].filter(Boolean).join("; ");
 
 function buildAgent({ stores, media, profile }: Library): AgentView | undefined {
   const source = stores.find((s) => s.agent)?.agent;

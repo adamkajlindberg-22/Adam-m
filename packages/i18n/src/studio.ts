@@ -36,6 +36,7 @@ const sv = {
     input: "Något i formuläret går inte att spara. Kontrollera fälten.",
     large: "Filen är för stor. Högst 40 MB går bra.",
     file: "Filen går inte att läsa. Välj en bild, eller en PDF bland dokumenten.",
+    refused: "Ändringen sparades inte, för den skulle visa en annan bostad än den som säljs.",
     again: "Försök igen",
   },
 
@@ -244,6 +245,7 @@ const en: StudioWords = {
     input: "Something in the form cannot be saved. Check the fields.",
     large: "The file is too large. Up to 40 MB is fine.",
     file: "The file cannot be read. Choose a picture, or a PDF among the documents.",
+    refused: "The change was not saved, because it would show another home than the one for sale.",
     again: "Try again",
   },
 

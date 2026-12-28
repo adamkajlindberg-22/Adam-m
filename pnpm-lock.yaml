@@ -108,6 +108,9 @@ importers:
       '@ljuset/concierge':
         specifier: workspace:*
         version: link:../../packages/concierge
+      '@ljuset/darkroom':
+        specifier: workspace:*
+        version: link:../../packages/darkroom
       '@ljuset/design':
         specifier: workspace:*
         version: link:../../packages/design
@@ -179,6 +182,12 @@ importers:
         specifier: workspace:*
         version: link:../i18n
 
+  packages/darkroom:
+    dependencies:
+      '@ljuset/domain':
+        specifier: workspace:*
+        version: link:../domain
+
   packages/design: {}
 
   packages/domain: {}
@@ -193,6 +202,9 @@ importers:
       '@ljuset/concierge':
         specifier: workspace:*
         version: link:../concierge
+      '@ljuset/darkroom':
+        specifier: workspace:*
+        version: link:../darkroom
       '@ljuset/domain':
         specifier: workspace:*
         version: link:../domain

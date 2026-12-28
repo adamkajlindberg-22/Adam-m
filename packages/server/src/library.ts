@@ -1,4 +1,4 @@
-import { buildPortal, emptyLibrary, englishOf, heldHomes, OWN, same, shortPortal, translatePortal, type Home, type Library, type ListingDocument, type Portal, type StoredListing } from "@ljuset/domain";
+import { buildPortal, emptyLibrary, englishOf, heldHomes, OWN, same, shortPortal, translatePortal, type Home, type Library, type ListingDocument, type ModelResult, type Portal, type StoredListing } from "@ljuset/domain";
 import { ENTRANCE, OVERRIDES_IN_ENGLISH } from "@ljuset/domain/overrides";
 import type { Query } from "./db";
 
@@ -7,7 +7,7 @@ const json = (value: unknown) => JSON.stringify(value);
 /** One writer at a time, so a reading of the source and an edit in the Studio never build on an old library. */
 export const lock = (q: Query) => q("select pg_advisory_xact_lock(hashtext('portal.library'))");
 
-export async function loadLibrary(q: Query): Promise<Library> {
+export async function loadLibrary(q: Query, owner: "source" | "adam" = "source"): Promise<Library> {
   type Rows = { stores: Omit<Library["stores"][number], "listings">[]; listings: (StoredListing & { source: string })[] } & Omit<Library, "stores">;
   // One statement, so everything comes from the same moment.
   const [row] = await q<{ library: Rows }>(`
@@ -20,6 +20,8 @@ export async function loadLibrary(q: Query): Promise<Library> {
       'media', (select coalesce(jsonb_object_agg(id, picture), '{}') from portal.media),
       'documents', (select coalesce(jsonb_object_agg(d.id, d.file || case when r.hash = d.file->>'hash' then jsonb_strip_nulls(jsonb_build_object('read', r.hash, 'report', r.report)) else '{}' end), '{}')
         from portal.documents d left join portal.document_reads r on r.document_id = d.id),
+      'versions', (select coalesce(jsonb_object_agg(id, jsonb_strip_nulls(jsonb_build_object('id', id, 'of', media_id, 'base', base, 'recipe', recipe, 'label', label, 'test', case when test then true end, 'by', by, 'at', portal.iso(at)))), '{}') from portal.media_versions),
+      'films', (select coalesce(jsonb_object_agg(id, film || jsonb_build_object('id', id, 'listingId', listing_id, 'by', by, 'at', portal.iso(at))), '{}') from portal.films),
       'guide', (select edit from portal.guide),
       'changed', (select jsonb_agg(jsonb_build_object('url', url, 'checkedAt', portal.iso(checked_at), 'lost', lost) order by url) from portal.knowledge_sources where not ok),
       'english', (select coalesce(jsonb_object_agg(swedish, english), '{}') from portal.translations),
@@ -27,6 +29,8 @@ export async function loadLibrary(q: Query): Promise<Library> {
         'finishedAt', portal.iso(finished_at), 'status', status, 'report', report, 'failedFiles', failed_files, 'error', error)) order by started_at desc), '[]')
         from (select * from portal.sync_runs order by started_at desc limit 30) recent)
     ) as library`);
+  // Only the Studio may see what a model has given. The import has no use for it.
+  const results = owner === "source" ? [] : await q<{ id: string; result: ModelResult }>("select id, made || jsonb_build_object('id', id, 'of', media_id, 'test', test, 'model', model, 'by', by, 'at', portal.iso(at)) as result from portal.model_results");
   const { listings, stores, profile, guide, changed, ...rest } = row!.library;
   return {
     ...emptyLibrary(),
@@ -34,6 +38,7 @@ export async function loadLibrary(q: Query): Promise<Library> {
     ...(profile ? { profile } : {}),
     ...(guide ? { guide } : {}),
     ...(changed ? { changed } : {}),
+    results: Object.fromEntries(results.map((r) => [r.id, r.result])),
     stores: stores.map((s) => ({ ...s, listings: listings.filter((l) => l.source === s.source).map(({ source: _s, ...l }) => l) })),
   };
 }
@@ -60,6 +65,18 @@ export async function saveLibrary(q: Query, before: Library, after: Library, own
       );
     }
   }
+  for (const [id, picture] of Object.entries(after.media)) {
+    if (same(before.media[id], picture)) continue;
+    const change = owner === "source" ? "do update set picture = excluded.picture" : "do nothing";
+    await q(`insert into portal.media (id, owner, picture) values ($1, $2, $3::text::jsonb) on conflict (id) ${change}`, [id, owner, json(picture)]);
+  }
+  // What has been done to pictures comes before the layer that points at it. All of it can only be added to.
+  const added = <T,>(kind: (l: Library) => Record<string, T>) => Object.entries(kind(after)).filter(([id]) => !kind(before)[id]) as [string, T][];
+  for (const [id, { of, test, model, id: _i, at: _a, by: _b, ...made }] of added((l) => l.results))
+    await q("insert into portal.model_results (id, media_id, made, test, model) values ($1, $2, $3::text::jsonb, $4::boolean, $5)", [id, of, json(made), test, model]);
+  for (const [id, v] of added((l) => l.versions))
+    await q("insert into portal.media_versions (id, media_id, base, recipe, label, test) values ($1, $2, $3, $4::text::jsonb, $5::text::jsonb, $6::boolean)", [id, v.of, v.base, json(v.recipe), v.label ? json(v.label) : null, !!v.test]);
+  for (const [id, { id: _i, listingId, at: _a, by: _b, ...film }] of added((l) => l.films)) await q("insert into portal.films (id, listing_id, film) values ($1, $2, $3::text::jsonb)", [id, listingId, json(film)]);
   for (const edit of after.edits) {
     if (before.edits.includes(edit)) continue;
     await q("insert into portal.listing_overrides (listing_id, edit) values ($1, $2::text::jsonb) on conflict (listing_id) do update set edit = excluded.edit, updated_at = now()", [edit.id, json(edit)]);
@@ -69,11 +86,6 @@ export async function saveLibrary(q: Query, before: Library, after: Library, own
   }
   if (after.guide && after.guide !== before.guide) {
     await q("insert into portal.guide (edit) values ($1::text::jsonb) on conflict (only_one) do update set edit = excluded.edit, updated_at = now()", [json(after.guide)]);
-  }
-  for (const [id, picture] of Object.entries(after.media)) {
-    if (same(before.media[id], picture)) continue;
-    const change = owner === "source" ? "do update set picture = excluded.picture" : "do nothing";
-    await q(`insert into portal.media (id, owner, picture) values ($1, $2, $3::text::jsonb) on conflict (id) ${change}`, [id, owner, json(picture)]);
   }
   for (const [id, { read: _r, report: _s, ...file }] of Object.entries(after.documents)) {
     // What has been read out of a file is written by `readDocuments`, never here.
