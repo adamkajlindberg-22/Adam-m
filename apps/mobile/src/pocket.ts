@@ -110,6 +110,8 @@ export class Pocket {
 
   /** Sends what waits and asks for news. Safe to call at any time. */
   async refresh(): Promise<void> {
+    // A try that began before the signal came back says nothing about now.
+    await this.#flushing;
     await this.#flush();
     const [locale, word] = [this.#locale, this.#word];
     try {

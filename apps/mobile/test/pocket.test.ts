@@ -270,3 +270,21 @@ describe("the next viewing", () => {
     expect(nextViewing(circle, homes, new Date("2027-01-13T00:00:00Z"))).toBeUndefined();
   });
 });
+
+describe("a signal that comes back", () => {
+  it("sends what waits, even if an earlier try is still on its way to failing", async () => {
+    await app.useKey("mia");
+    await settled();
+    const send = door.gateway.send;
+    let fail = () => {};
+    door.gateway.send = () => new Promise((_, no) => (fail = () => no(new AppError("network"))));
+    app.do({ do: "ask", id: "q", kind: "question", text: "Finns det cykelrum?" });
+    await settled();
+    door.gateway.send = send;
+    const back = app.refresh();
+    fail();
+    await back;
+    expect(app.state()).toMatchObject({ waiting: 0, online: true });
+    expect(door.s.circles.mia!.questions.map((q) => q.text)).toEqual(["Finns det cykelrum?"]);
+  });
+});
