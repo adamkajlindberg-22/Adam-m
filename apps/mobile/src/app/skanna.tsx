@@ -12,11 +12,12 @@ import { codeIn } from "@/phone/links";
 import { Night, useTheme, useWords } from "@/settings";
 import { pocket, useMe } from "@/state";
 import { gutter } from "@/theme";
-import { Action, Body, Display, IconButton, Quiet, Second } from "@/ui";
+import { Action, Body, Display, IconButton, Quiet, Second, WhiteClock } from "@/ui";
 
 export default function Scan() {
   return (
     <Night>
+      <WhiteClock />
       <Reader />
     </Night>
   );

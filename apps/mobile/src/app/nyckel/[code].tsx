@@ -11,7 +11,7 @@ import { Photo } from "@/pictures";
 import { Night, useTheme, useWords } from "@/settings";
 import { pocket } from "@/state";
 import { gutter, measure } from "@/theme";
-import { Action, Body, Check, Display, Field, Loading, Quiet } from "@/ui";
+import { Action, Body, Check, Display, Field, Loading, Quiet, WhiteClock } from "@/ui";
 
 const firstName = (name: string) => name.trim().split(/\s+/)[0]!;
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
@@ -20,6 +20,7 @@ export default function KeyScreen() {
   const { code } = useLocalSearchParams<{ code: string }>();
   return (
     <Night>
+      <WhiteClock />
       <Hall key={code} code={code} />
     </Night>
   );

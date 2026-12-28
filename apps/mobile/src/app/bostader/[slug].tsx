@@ -15,7 +15,7 @@ import { Pull, Reach } from "@/screen";
 import { Night, useTheme, useWords } from "@/settings";
 import { useApp, useMe, useNow } from "@/state";
 import { gutter } from "@/theme";
-import { Action, Area, Body, Dark, Display, Loading, Notice, Part, Press, Quiet, Row, Second } from "@/ui";
+import { Action, Area, Body, Dark, Display, Loading, Notice, Part, Press, Quiet, Row, Second, WhiteClock } from "@/ui";
 
 export default function HomePage() {
   const t = useTheme();
@@ -104,6 +104,7 @@ function Whole({ home: h }: { home: Home }) {
   return (
     <View style={{ flex: 1, backgroundColor: t.ground }}>
       <Stack.Screen options={{ title: dark ? "" : h.address, headerTintColor: dark ? "#fff" : t.ink, headerStyle: { backgroundColor: dark ? "transparent" : t.ground }, headerRight: () => <SaveButton home={h} /> }} />
+      {dark && <WhiteClock />}
       <ScrollView ref={scroll} onScroll={onScroll} scrollEventThrottle={64} refreshControl={<Pull top={insets.top} />} contentInsetAdjustmentBehavior="never" contentContainerStyle={{ gap: 56 }}>
         <View>
           <Link.AppleZoomTarget>

@@ -1,9 +1,14 @@
+import { useIsFocused } from "expo-router";
+import { StatusBar } from "expo-status-bar";
 import { SymbolView, type SymbolViewProps } from "expo-symbols";
 import { useId, useState, type ComponentRef, type ReactNode, type Ref } from "react";
 import { ActivityIndicator, Platform, Pressable, Text, TextInput, View, type PressableProps, type StyleProp, type TextInputProps, type TextStyle, type ViewStyle } from "react-native";
 import Animated, { cubicBezier, type CSSTransitionProperties } from "react-native-reanimated";
 import { useTheme, useWords } from "./settings";
 import { easeOut, gutter, measure, system, type } from "./theme";
+
+/** The clock and the battery in white, for as long as a page with something dark at its top is the one in front. */
+export const WhiteClock = () => (useIsFocused() ? <StatusBar style="light" /> : null);
 
 /** Android cuts off what reaches below the line, such as the tail of a g, so there is room for it that takes no place. */
 const tail = (size: number) => (Platform.OS === "android" ? { paddingBottom: Math.ceil(size * 0.16), marginBottom: -Math.ceil(size * 0.16) } : undefined);

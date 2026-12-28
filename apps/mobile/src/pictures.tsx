@@ -13,7 +13,7 @@ import { keptKey, widthFor } from "./pocket";
 import { Night, useTheme, useWords } from "./settings";
 import { pocket } from "./state";
 import { gutter, type } from "./theme";
-import { Body, IconButton, Press } from "./ui";
+import { Body, IconButton, Press, WhiteClock } from "./ui";
 
 /** The phone's own copy when there is one, so that a home looks the same in a stairwell without signal. */
 export function pictureSource(p: Picture, width: number) {
@@ -99,6 +99,7 @@ export function Gallery({ pictures, open, onClose }: { pictures: Picture[]; open
       {open !== undefined && (
         <GestureHandlerRootView style={{ flex: 1 }}>
           <Night>
+            <WhiteClock />
             <Pages pictures={pictures} from={open} onClose={onClose} />
           </Night>
         </GestureHandlerRootView>

@@ -60,7 +60,7 @@ function useDaylight(): Theme {
   return themes[appearance === "light" ? "day" : appearance === "dark" ? "night" : light];
 }
 
-/** Some parts are always in the evening light, as on the web: the key, the viewing pass and the sums. */
+/** Some parts are always in the evening light, as on the web: the key and the sums. A whole page that people work in follows their own choice. */
 const Light = createContext<Theme | undefined>(undefined);
 export const Night = ({ children }: { children: ReactNode }) => <Light value={themes.night}>{children}</Light>;
 export function useTheme(): Theme {

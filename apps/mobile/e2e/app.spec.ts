@@ -78,6 +78,8 @@ for (const [look, language] of [["Ljust", "Svenska"], ["Mörkt", "English"]] as 
         await go(page, path);
         await page.waitForTimeout(350);
         await check(page);
+        // A pass is a whole page to write on, so it keeps to the light its owner chose.
+        if (path.startsWith("/visningspass")) await expect(page.getByRole("heading", { name: "Provgatan 1", level: 1 }).filter({ visible: true })).toHaveCSS("color", look === "Ljust" ? "rgb(16, 32, 28)" : "rgb(230, 236, 238)");
       });
   });
 }

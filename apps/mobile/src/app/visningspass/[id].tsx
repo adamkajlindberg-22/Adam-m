@@ -2,19 +2,12 @@ import { router, useLocalSearchParams } from "expo-router";
 import { View } from "react-native";
 import { Notes } from "@/client/notes";
 import { Screen } from "@/screen";
-import { Night, useWords } from "@/settings";
+import { useWords } from "@/settings";
 import { useApp, useMe } from "@/state";
 import { Action, Body, Display, Notice, Part, Quiet } from "@/ui";
 
-export default function PassPage() {
-  return (
-    <Night>
-      <Pass />
-    </Night>
-  );
-}
 /** Made to be used with one hand in somebody else's kitchen, with or without signal. */
-function Pass() {
+export default function Pass() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t, a, say, format } = useWords();
   const { circle } = useMe();
