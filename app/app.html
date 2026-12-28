@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<title>Ljuset hemma, appen på prov</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<style>
+html, body { height: 100%; margin: 0; background: #10201C; }
+body { overflow: hidden; }
+#root { display: flex; height: 100%; }
+</style>
+<script>
+globalThis.APP_AT = new URL(".", location.href).href;
+</script>
+<script src="./portal.js"></script>
+<script src="./js/28.js" defer></script>
+<script src="./js/27.js" defer></script>
+<script src="./js/32.js" defer></script>
+</head>
+<body>
+<div id="root"></div>
+<script>
+// The app opens on its first page, whatever the folder is called. A link inside it can be given after the #.
+try { history.replaceState(null, "", location.hash.startsWith("#/") ? location.hash.slice(1) : "/"); } catch {}
+</script>
+</body>
+</html>

@@ -1,151 +1,19 @@
 <!DOCTYPE html>
 <html lang="sv" data-light="day">
 <head>
+<script>(function(){if(/^#nyckel=/.test(location.hash))history.replaceState(null,"",location.pathname);var s=navigator.serviceWorker;if(s&&s.controller&&/\/sw\.js$/.test(s.controller.scriptURL)){document.documentElement.hidden=true;s.getRegistrations().then(function(r){return Promise.all(r.map(function(x){return x.unregister()}))}).then(function(){location.reload()})}})()</script>
 <meta charset="utf-8">
-<title>Ljuset hemma, testversion</title>
+<title>Ljuset hemma, Adam Lindberg</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<meta name="referrer" content="no-referrer">
 <script>(function(){var a;try{a=localStorage.getItem("ljuset.appearance.v1")}catch(e){}try{document.documentElement.dataset.light=a==="light"?"day":a==="dark"?"night":(function lightNow(ms){const r=Math.PI/180;const d=ms/864e5-10957.5;const g=(357.529+.98560028*d)*r;const q=280.459+.98564736*d;const l=(q+1.915*Math.sin(g)+.02*Math.sin(2*g))*r;const e=23.439*r;const ra=Math.atan2(Math.cos(e)*Math.sin(l),Math.cos(l));const dec=Math.asin(Math.sin(e)*Math.sin(l));const h=(280.46061837+360.98564736629*d+18.0686)*r-ra;const p=59.3293*r;const alt=Math.asin(Math.sin(p)*Math.sin(dec)+Math.cos(p)*Math.cos(dec)*Math.cos(h))/r;if(alt<-6)return"night";if(alt>4)return"day";return Math.sin(h)<0?"dawn":"dusk"})(Date.now())}catch(e){}})()</script>
-<style>@font-face{font-family:"Instrument Serif";font-style:normal;font-weight:400;font-display:swap;src:url(/Adam-m/fonts/serif-latin.woff2) format("woff2");unicode-range:U+20-7E,U+A0-A3,U+A5,U+A7-AB,U+AE-B0,U+B4,U+B6-B8,U+BA-BB,U+BF-FF,U+131,U+152-153,U+2C6,U+2DA,U+2DC,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2039-203A,U+20AC,U+2122,U+2212}@font-face{font-family:"Instrument Serif";font-style:normal;font-weight:400;font-display:swap;src:url(/Adam-m/fonts/serif-latin-ext.woff2) format("woff2");unicode-range:U+100-107,U+10A-113,U+116-11B,U+11E-123,U+126-127,U+12A-12B,U+12E-130,U+132-133,U+136-137,U+139-148,U+14A-14D,U+150-151,U+154-17E,U+1CD-1CE,U+218-21B,U+1E80-1E85,U+1E9E,U+1EF2-1EF3}@font-face{font-family:"Instrument Sans";font-style:normal;font-weight:400 700;font-display:swap;src:url(/Adam-m/fonts/sans-latin.woff2) format("woff2");unicode-range:U+20-7E,U+A0-A3,U+A5,U+A7-AB,U+AE-B0,U+B4,U+B6-B8,U+BA-BB,U+BF-FF,U+131,U+152-153,U+2C6,U+2DA,U+2DC,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2039-203A,U+20AC,U+2122,U+2212}@font-face{font-family:"Instrument Sans";font-style:normal;font-weight:400 700;font-display:swap;src:url(/Adam-m/fonts/sans-latin-ext.woff2) format("woff2");unicode-range:U+100-107,U+10A-113,U+116-11B,U+11E-123,U+126-127,U+12A-12B,U+12E-130,U+132-133,U+136-137,U+139-148,U+14A-14D,U+150-151,U+154-17E,U+1CD-1CE,U+218-21B,U+1E80-1E85,U+1E9E,U+1EF2-1EF3}@font-face{font-family:"Serif Fallback";src:local("Times New Roman"),local("Liberation Serif"),local("Noto Serif");size-adjust:85.0%;ascent-override:116.5%;descent-override:36.5%;line-gap-override:0%}@font-face{font-family:"Sans Fallback";src:local("Arial"),local("Liberation Sans"),local("Roboto"),local("Helvetica");size-adjust:103.2%;ascent-override:94.0%;descent-override:24.2%;line-gap-override:0%}:root{color-scheme:light;--ground:#E6ECEE;--raised:#F4F7F8;--ink:#10201C;--ink-soft:#435350;--line:#10201C33;--accent:#9A6C3E;--action:#9E4430;--action-hover:#863725;--on-action:#FFFFFF;--error:#8A2F1C;--furu:#C79A6B;--djupgran:#10201C;--vinterdis:#E6ECEE;--skargard:#2F4A5C;--quick:180ms;--tool:240ms;--scene:700ms;--slow:900ms;--ease:cubic-bezier(0.22,0.8,0.24,1)}[data-light="dawn"]{color-scheme:light;--ground:#D3DCE2;--raised:#E1E8EC;--ink:#10201C;--ink-soft:#3B4B4C;--line:#10201C38;--accent:#9A6C3E;--action:#9E4430;--action-hover:#863725;--on-action:#FFFFFF;--error:#8A2F1C}[data-light="day"]{color-scheme:light;--ground:#E6ECEE;--raised:#F4F7F8;--ink:#10201C;--ink-soft:#435350;--line:#10201C33;--accent:#9A6C3E;--action:#9E4430;--action-hover:#863725;--on-action:#FFFFFF;--error:#8A2F1C}[data-light="dusk"]{color-scheme:dark;--ground:#2F4A5C;--raised:#3A586C;--ink:#F1F5F6;--ink-soft:#CBD7DD;--line:#E6ECEE40;--accent:#E0B78B;--action:#9E4430;--action-hover:#863725;--on-action:#FFFFFF;--error:#FFC9B8}[data-light="night"]{color-scheme:dark;--ground:#10201C;--raised:#1A2F2A;--ink:#E6ECEE;--ink-soft:#AFBDB9;--line:#E6ECEE33;--accent:#C79A6B;--action:#9E4430;--action-hover:#863725;--on-action:#FFFFFF;--error:#FFBBA6}@media print{:root,[data-light]{color-scheme:light;--ground:#E6ECEE;--raised:#F4F7F8;--ink:#10201C;--ink-soft:#435350;--line:#10201C33;--accent:#9A6C3E;--action:#9E4430;--action-hover:#863725;--on-action:#FFFFFF;--error:#8A2F1C;--ground:#fff;--raised:#fff}}*, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
-body, h1, h2, h3, p, ul, ol, dl, dd, figure, fieldset, blockquote { margin: 0; padding: 0; border: 0; }
-ul, ol { list-style: none; }
-img, svg { display: block; }
-img { max-width: 100%; height: auto; background-size: cover; background-position: center; }
-button, input, textarea, select { font: inherit; color: inherit; }
-button { background: none; border: 0; padding: 0; cursor: pointer; text-align: inherit; }
-a { color: inherit; }
-[hidden] { display: none !important; }
-
-:root {
-  --serif: "Instrument Serif", "Serif Fallback", Georgia, serif;
-  --sans: "Instrument Sans", "Sans Fallback", system-ui, sans-serif;
-  --gutter: clamp(1.25rem, 5vw, 4.5rem);
-  --t-display: clamp(3.75rem, 13.5vw, 11.5rem);
-  --t-1: clamp(3rem, 9.5vw, 8rem);
-  --t-2: clamp(2.375rem, 5.4vw, 4.5rem);
-  --t-3: clamp(1.625rem, 2.6vw, 2.25rem);
-  --t-lead: clamp(1.1875rem, 1.5vw, 1.4375rem);
-  --band: clamp(5rem, 11vw, 10rem);
-}
-
-/* The whole page changes with the light, slowly, like the light does. */
-html { background: var(--ground); }
-body {
-  background: var(--ground);
-  color: var(--ink);
-  font: 400 1.0625rem/1.6 var(--sans);
-  font-variant-numeric: tabular-nums;
-  overflow-x: clip;
-  transition: background-color var(--slow) linear, color var(--scene) linear;
-}
-h1, h2, h3 { font-family: var(--serif); font-weight: 400; line-height: 1; letter-spacing: -0.012em; text-wrap: balance; }
-h1 { font-size: var(--t-1); line-height: 0.92; letter-spacing: -0.022em; }
-h2 { font-size: var(--t-2); }
-h3 { font-size: var(--t-3); line-height: 1.1; }
-p { text-wrap: pretty; }
-sup { font-size: 0.62em; line-height: 0; vertical-align: baseline; position: relative; top: -0.5em; }
-/* The boxes to tick are drawn in the portal's own lines, so they sit as quietly in the dark as in the light. */
-@media (forced-colors: none) {
-  input:is([type="checkbox"], [type="radio"]) { appearance: none; display: inline-grid; place-content: center; border: 1px solid var(--ink-soft); border-radius: 0; background: transparent; cursor: pointer; transition: background-color var(--quick) ease, border-color var(--quick) ease; }
-  input[type="radio"] { border-radius: 50%; }
-  input:is([type="checkbox"], [type="radio"])::before { content: ""; }
-  input:is([type="checkbox"], [type="radio"]):checked { background: var(--action); border-color: var(--action); }
-  input[type="checkbox"]:checked::before { width: 0.375rem; height: 0.75rem; margin-top: -0.1875rem; border: solid var(--on-action); border-width: 0 2px 2px 0; rotate: 45deg; }
-  input[type="radio"]:checked::before { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--on-action); }
-  input:is([type="checkbox"], [type="radio"]):disabled { opacity: 0.5; cursor: default; }
-}
-:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
-::selection { background: var(--furu); color: var(--djupgran); }
-
-.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.nowrap { white-space: nowrap; }
-.soft { color: var(--ink-soft); }
-.lead { font-size: var(--t-lead); line-height: 1.5; }
-.wrap { padding-inline: var(--gutter); }
-.skip { position: fixed; inset: 0.75rem auto auto 0.75rem; z-index: 100; padding: 0.75rem 1.25rem; background: var(--djupgran); color: #fff; transform: translateY(-200%); }
-.skip:focus { transform: none; }
-
-/* One action colour in the whole portal: what brings the visitor to Adam. */
-.action {
-  display: inline-flex; align-items: center; justify-content: center; gap: 0.625rem;
-  min-height: 3.25rem; padding: 0.75rem 1.75rem;
-  background: var(--action); color: var(--on-action);
-  font-weight: 550; line-height: 1.2; text-decoration: none; text-align: center;
-  transition: background-color var(--quick) ease;
-}
-.action:hover { background: var(--action-hover); }
-.quiet {
-  display: inline-flex; align-items: center; gap: 0.625rem; min-height: 2.75rem;
-  text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.3em; text-decoration-color: var(--accent);
-  transition: text-decoration-color var(--quick) ease;
-}
-.quiet:hover { text-decoration-color: currentColor; }
-.quiet svg { flex: none; }
-
-/* Pictures travel from the list to the home in one movement. */
-::view-transition-group(*) { animation-duration: 620ms; animation-timing-function: cubic-bezier(0.22, 0.8, 0.24, 1); }
-::view-transition-old(root), ::view-transition-new(root) { animation-duration: 260ms; }
-::view-transition-old(*), ::view-transition-new(*) { height: 100%; object-fit: cover; overflow: clip; }
-
-/* On a page that is dark already, the darkened sections go one step deeper, so the rhythm of the page remains. */
-html[data-light="night"] [data-light="night"] { --ground: #0A1614; --raised: #142621; }
-
-/* The map's own buttons wear the page's colours. */
-html .maplibregl-ctrl-group:not(:empty) { border-radius: 0; background: var(--ground); box-shadow: 0 0 0 1px var(--line); }
-html .maplibregl-ctrl-group button { width: 2.75rem; height: 2.75rem; }
-html .maplibregl-ctrl-group button + button { border-top: 1px solid var(--line); }
-:root:is([data-light="dusk"], [data-light="night"]) .maplibregl-ctrl-icon { filter: invert(1); }
-
-/* Light and dark: the new light grows out of the button, over a page that stands still. */
-html[data-spreading] body, html[data-spreading] body * { transition: none !important; }
-html[data-spreading]::view-transition-old(root), html[data-spreading]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
-
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
-  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
-}
-@media print {
-  @page { margin: 14mm; }
-  html { font-size: 10pt; }
-  header, nav, dialog, form, fieldset, button, .action, .quiet { display: none !important; }
-  h2, h3, dt, tr, figure { break-after: avoid; }
-}
-main { display: grid; align-content: center; min-height: 100dvh; padding-block: 3rem; }
-.shut { max-width: 36rem; }
-body:not([data-shut]) .shut { display: none; }
-body[data-shut] .wait { display: none; }
-.brand { font-family: var(--serif); font-size: 1.5rem; margin-bottom: 3rem; }
-h1 { font-size: clamp(2.75rem, 8vw, 4.5rem); }
-.lead { margin-top: 1.25rem; }
-form { margin-block: 2.5rem; }
-label { display: block; margin-bottom: 0.5rem; font-weight: 550; }
-input { width: 100%; min-height: 3.25rem; padding: 0 1rem; border: 1px solid var(--ink-soft); border-radius: 0; background: var(--raised); }
-[role="alert"] { margin-block: 0.75rem; color: var(--error); }
-[role="alert"]:empty { display: none; }
-form button { margin-top: 1.25rem; }
-.wait { font-family: var(--serif); font-size: 1.5rem; }
-</style>
+<link rel="stylesheet" href="./app.css">
+<script src="./host.js"></script>
+<script src="./portal.js"></script>
+<script type="module" src="./app.js"></script>
 </head>
 <body>
-<main class="wrap">
-<div class="shut">
-<p class="brand">Ljuset hemma</p>
-<h1>Testversionen är låst</h1>
-<p class="lead">Öppna den med hela länken du har fått, eller klistra in den här.</p>
-<form novalidate>
-<label for="key">Länken</label>
-<input id="key" name="key" type="text" autocomplete="off" autocapitalize="off" spellcheck="false">
-<p role="alert"></p>
-<button type="submit" class="action">Lås upp</button>
-</form>
-<p class="soft" lang="en">This is a private version to try. Open it with the whole link you were given, or paste it above.</p>
-</div>
-<p class="wait" role="status">Öppnar</p>
-<noscript>Slå på JavaScript för att öppna testversionen.</noscript>
-</main>
-<script>"use strict";(()=>{var x,S=()=>x??=new Promise((e,t)=>{let n=indexedDB.open("ljuset-prov",1);n.onupgradeneeded=()=>["kept","rows","blobs"].forEach(r=>n.result.createObjectStore(r)),n.onsuccess=()=>e(n.result),n.onerror=()=>t(n.error)});async function l(e,t,n){let r=await S();return new Promise((g,b)=>{let i=r.transaction(e,t),v=n(i.objectStore(e));i.oncomplete=()=>g(v.result),i.onerror=i.onabort=()=>b(i.error)})}var p=(e,t)=>l(e,"readonly",n=>n.get(t)),u=(e,t,n)=>l(e,"readwrite",r=>r.put(n,t));async function d(e){let t=Uint8Array.from(atob(e.replaceAll("-","+").replaceAll("_","/")),r=>r.charCodeAt(0)),n=await crypto.subtle.importKey("raw",t,"HKDF",!1,["deriveKey"]);return crypto.subtle.deriveKey({name:"HKDF",hash:"SHA-256",salt:new Uint8Array,info:new TextEncoder().encode("files")},n,{name:"AES-GCM",length:256},!1,["decrypt"])}async function D(e,t,n){let r=await crypto.subtle.decrypt({name:"AES-GCM",iv:t.slice(0,12)},e,t.slice(12));return n?new Response(new Blob([r]).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer():r}async function y(e,t,n="no-cache"){let r=await fetch(`${e}prov/index.bin`,{cache:n});if(!r.ok)throw new Error("away");return JSON.parse(new TextDecoder().decode(await D(t,await r.arrayBuffer(),1)))}var o=`/${location.pathname.split("/")[1]}/`,s=location.pathname===o||location.pathname===`${o}index.html`,f=document.querySelector("form"),m=document.querySelector("[role=alert]"),c=/#nyckel=([\w-]{43})/,a=(e="")=>{document.body.dataset.shut="",m.textContent=e};async function k(e){await y(o,await d(e)),await u("kept","key",e),await navigator.serviceWorker.register(`${o}sw.js`,{scope:o}),await navigator.serviceWorker.ready;let t=Number(sessionStorage.getItem("tries")??0);if(!s&&t>2)return a("Webbl\xE4saren kan inte visa testversionen. \xD6ppna l\xE4nken i Safari eller Chrome, och inte i ett privat f\xF6nster.");sessionStorage.setItem("tries",String(s?0:t+1)),s?location.replace(`${o}oversikt/`):location.reload()}var h=e=>e instanceof DOMException&&e.name==="OperationError"?"Nyckeln st\xE4mmer inte. Kopiera hela l\xE4nken och f\xF6rs\xF6k igen.":"Det gick inte att \xF6ppna just nu. Kontrollera uppkopplingen och f\xF6rs\xF6k igen.";f.addEventListener("submit",e=>{e.preventDefault();let t=c.exec(`#nyckel=${new FormData(f).get("key")}`.replace(/^#nyckel=.*#nyckel=/,"#nyckel="))?.[1];if(!t)return a("Det d\xE4r \xE4r inte hela l\xE4nken. Den slutar med nyckel= och 43 tecken.");m.textContent="",k(t).catch(n=>a(h(n)))});async function w(){if(!("serviceWorker"in navigator)||!crypto.subtle)return a("Webbl\xE4saren kan inte visa testversionen. \xD6ppna l\xE4nken i Safari eller Chrome, och inte i ett privat f\xF6nster.");let e=c.exec(location.hash)?.[1];e&&history.replaceState(null,"",location.pathname);let t=e??await p("kept","key").catch(()=>{});if(!t)return a();await k(t).catch(n=>a(h(n)))}addEventListener("hashchange",()=>c.test(location.hash)&&void w());w();})();
-</script>
+<a href="#innehall" class="skip" onclick="event.preventDefault();var m=document.getElementById('innehall');if(m){m.tabIndex=-1;m.focus()}">Hoppa till innehållet</a>
+<div id="app"></div>
 </body>
 </html>

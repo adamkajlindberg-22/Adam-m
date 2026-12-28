@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<title>Ljuset hemma, appen på prov</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<style>@font-face{font-family:"Instrument Serif";font-style:normal;font-weight:400;font-display:swap;src:url(/Adam-m/fonts/serif-latin.woff2) format("woff2");unicode-range:U+20-7E,U+A0-A3,U+A5,U+A7-AB,U+AE-B0,U+B4,U+B6-B8,U+BA-BB,U+BF-FF,U+131,U+152-153,U+2C6,U+2DA,U+2DC,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2039-203A,U+20AC,U+2122,U+2212}@font-face{font-family:"Instrument Serif";font-style:normal;font-weight:400;font-display:swap;src:url(/Adam-m/fonts/serif-latin-ext.woff2) format("woff2");unicode-range:U+100-107,U+10A-113,U+116-11B,U+11E-123,U+126-127,U+12A-12B,U+12E-130,U+132-133,U+136-137,U+139-148,U+14A-14D,U+150-151,U+154-17E,U+1CD-1CE,U+218-21B,U+1E80-1E85,U+1E9E,U+1EF2-1EF3}@font-face{font-family:"Instrument Sans";font-style:normal;font-weight:400 700;font-display:swap;src:url(/Adam-m/fonts/sans-latin.woff2) format("woff2");unicode-range:U+20-7E,U+A0-A3,U+A5,U+A7-AB,U+AE-B0,U+B4,U+B6-B8,U+BA-BB,U+BF-FF,U+131,U+152-153,U+2C6,U+2DA,U+2DC,U+2013-2014,U+2018-201A,U+201C-201E,U+2022,U+2026,U+2039-203A,U+20AC,U+2122,U+2212}@font-face{font-family:"Instrument Sans";font-style:normal;font-weight:400 700;font-display:swap;src:url(/Adam-m/fonts/sans-latin-ext.woff2) format("woff2");unicode-range:U+100-107,U+10A-113,U+116-11B,U+11E-123,U+126-127,U+12A-12B,U+12E-130,U+132-133,U+136-137,U+139-148,U+14A-14D,U+150-151,U+154-17E,U+1CD-1CE,U+218-21B,U+1E80-1E85,U+1E9E,U+1EF2-1EF3}@font-face{font-family:"Serif Fallback";src:local("Times New Roman"),local("Liberation Serif"),local("Noto Serif");size-adjust:85.0%;ascent-override:116.5%;descent-override:36.5%;line-gap-override:0%}@font-face{font-family:"Sans Fallback";src:local("Arial"),local("Liberation Sans"),local("Roboto"),local("Helvetica");size-adjust:103.2%;ascent-override:94.0%;descent-override:24.2%;line-gap-override:0%}</style>
+<style>
+:root { color-scheme: light dark; --ground: light-dark(#E6ECEE, #10201C); --ink: light-dark(#10201C, #E6ECEE); --soft: light-dark(#4B5B58, #A9BAB6); --line: light-dark(#B9C5C7, #35504A); }
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark] { color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--ground); color: var(--ink); font: 17px/1.55 "Instrument Sans", system-ui, sans-serif; overflow: hidden; }
+main { height: 100%; }
+#phone { height: 100%; }
+aside { display: none; }
+iframe { display: block; width: 100%; height: 100%; border: 0; background: #10201C; }
+@media (min-width: 800px) {
+  body { overflow: auto; }
+  main { min-height: 100%; height: auto; display: grid; grid-template-columns: auto minmax(0, 460px); justify-content: center; align-items: center; gap: clamp(40px, 8vw, 120px); padding: 24px 40px; }
+  aside { display: block; }
+  #phone { width: 390px; height: min(844px, 100vh - 48px); outline: 10px solid #0A1512; }
+}
+h1 { font: 400 52px/1.05 "Instrument Serif", Georgia, serif; margin: 0 0 16px; }
+p { margin: 0 0 24px; max-width: 52ch; }
+fieldset { border: 0; padding: 0; margin: 0 0 32px; }
+legend { font-weight: 600; padding: 0 0 4px; }
+label { display: flex; gap: 14px; align-items: baseline; padding: 14px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+label small { display: block; color: var(--soft); font-size: 15px; }
+input { accent-color: #9E4430; width: 18px; height: 18px; flex: none; transform: translateY(3px); }
+input:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.soft { color: var(--soft); font-size: 15px; }
+</style>
+</head>
+<body>
+<main>
+<div id="phone"><iframe id="app" title="Appen" src="./app.html"></iframe></div>
+<aside>
+<h1>Appen på prov</h1>
+<p>Bostäderna är Adams egna. Kunden Kim är påhittad, och inget du gör här skickas någonstans.</p>
+<fieldset>
+<legend>Se appen som</legend>
+<label><input type="radio" name="who" value="" checked><span>Besökare<small>Bostäderna i kortversion</small></span></label>
+<label><input type="radio" name="who" value="dem0nycke1aaaaaaaaaaaaaaaa"><span>Kim, kund och säljare<small>Öppna dörren med en nyckel: rum, visningspass, försäljning och Värdebok</small></span></label>
+<label><input type="radio" name="who" value="dem0v1sn1ngaaaaaaaaaaaaaaa"><span>Gäst på en visning<small>Så här möts den som skannar koden i hallen</small></span></label>
+</fieldset>
+<p><a href="../oversikt/" style="color:inherit">Till översikten</a></p>
+<p class="soft">Kameran, notiserna, kalendern, widgeten och vibrationen finns bara i en riktig telefon.</p>
+</aside>
+</main>
+<script>
+{
+  // A phone that has just been picked up remembers nobody. How it looks and speaks is kept.
+  const forget = () => { try { for (const k of Object.keys(localStorage)) if (/^app\.(?!settings)/.test(k)) localStorage.removeItem(k); } catch {} };
+  const hold = (code) => {
+    forget();
+    const next = document.createElement("iframe");
+    next.title = "Appen";
+    next.id = "app";
+    next.src = "./app.html" + (code ? "#/nyckel/" + code : "");
+    document.getElementById("app").replaceWith(next);
+  };
+  document.querySelector("fieldset").addEventListener("change", (e) => hold(e.target.value));
+  // A link can say who is holding the phone, which is the only way to choose on a real one.
+  const asked = { "#kim": 1, "#visning": 2 }[location.hash];
+  if (asked) {
+    const box = document.querySelectorAll("fieldset input")[asked];
+    box.checked = true;
+    hold(box.value);
+  }
+}
+</script>
+</body>
+</html>
