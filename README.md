@@ -1,11 +1,11 @@
 # Ljuset hemma
 
-A private home portal for one estate agent: website now, iOS and Android app on the same foundation.
+A private home portal for one estate agent: a website and an app for iOS and Android on the same foundation.
 
 | Path | What it is |
 | --- | --- |
 | `apps/web` | The website (Next.js) |
-| `apps/mobile` | The app's foundation (Expo) |
+| `apps/mobile` | The app for iOS and Android (Expo). Has a [guide of its own](apps/mobile/README.md) |
 | `packages/domain` | Listings, the library in layers, sun and light, lending and tax rules, knowledge, areas, leads. No framework code |
 | `packages/concierge` | Finds the sources for a question and keeps an answer to them, with or without an AI |
 | `packages/darkroom` | Develops pictures in the browser and on the server with the same code: light, lines, hiding, labels, export |
@@ -35,6 +35,7 @@ pnpm dev
 | `pnpm portal check` | Asks the sources of the knowledge whether they still say what our answers build on |
 | `pnpm quality` | Says what measuring the answers would cost. With `--run` it does it, and needs a key |
 | `pnpm portal dump <file>` | Writes the whole library to a file, for the browser tests and the private test link |
+| `pnpm portal reviewer [off]` | Opens or closes the made-up account for those who review the app at Apple and Google |
 | `pnpm portal reset [e-mail]` | Takes away passkeys, codes and sessions, for the agent or an assistant who has lost a phone |
 
 Listings, pictures and documents are **not in git**: the source has not yet given its written consent, and this
