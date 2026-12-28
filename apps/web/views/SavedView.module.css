@@ -16,3 +16,9 @@
 .price input { width: 100%; max-width: 11rem; min-height: 2.75rem; padding: 0.25rem 0; border: 0; border-bottom: 1px solid var(--ink-soft); border-radius: 0; background: transparent; }
 .price input:focus-visible { outline: 0; border-color: var(--ink); box-shadow: 0 1px 0 0 var(--ink); }
 .without { display: block; margin-top: 0.25rem; color: var(--ink-soft); font-size: 0.875rem; line-height: 1.4; }
+/* On a phone the homes pass under the names of the rows, so that it is always clear what is compared. */
+@media (max-width: 47.99rem) {
+  .page .scroll { padding-inline: 0; }
+  .page .scroll tr > :first-child { position: sticky; left: 0; z-index: 1; width: calc(7.5rem + var(--gutter)); min-width: calc(7.5rem + var(--gutter)); max-width: none; padding-left: var(--gutter); padding-right: 0.75rem; background: var(--ground); hyphens: auto; }
+  .page .scroll tr > :last-child { padding-right: var(--gutter); }
+}

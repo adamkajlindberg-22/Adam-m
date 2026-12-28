@@ -21,6 +21,13 @@ import own from "./Selling.module.css";
 
 export const noon = (day: string) => new Date(`${day.slice(0, 10)}T12:00:00Z`);
 
+/** To what waits for an answer further down, for the eye and for a screen reader. */
+function goTo(kind: string) {
+  const there = document.getElementById(`vantar-${kind}`);
+  there?.scrollIntoView();
+  there?.focus({ preventScroll: true });
+}
+
 /** The seller's control room: what waits for them, what has happened, and how large the interest is. */
 export function SaleView({ homes, agent, syncedAt, now }: { homes: Home[]; agent?: AgentView; syncedAt?: string; now: string }) {
   const { t, say, format, locale, routes } = useClientWords();
@@ -33,6 +40,7 @@ export function SaleView({ homes, agent, syncedAt, now }: { homes: Home[]; agent
   const id = home.id;
   const todos = saleTodos(circle, id);
   const waits = (kind: string) => todos.some((x) => x.kind === kind);
+  const asked = (["pictures", "text", "consent"] as const).filter(waits);
   const { ahead, past } = saleStory(circle, id, home.viewings, now);
   const numbers = circle.sales.find((s) => s.id === id);
   const pictures = lastRequest(circle, id);
@@ -77,24 +85,39 @@ export function SaleView({ homes, agent, syncedAt, now }: { homes: Home[]; agent
         <section className={css.part}>
           <h2>{w.todo}</h2>
           {!todos.length && <p className="lead">{w.nothing}</p>}
-          {waits("step") && (
-            <ul className={own.ticks}>
-              {todos.map((x) => x.kind === "step" && <Tick key={x.step.id} step={x.step} />)}
-            </ul>
+          {todos.length > 0 && (
+            <div className={own.todos}>
+              {asked.length > 0 && (
+                <ul className={own.asked}>
+                  {asked.map((k) => (
+                    <li key={k}>
+                      <button type="button" onClick={() => goTo(k)}>
+                        {w.waits[k]}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              {waits("step") && (
+                <ul className={own.ticks}>
+                  {todos.map((x) => x.kind === "step" && <Tick key={x.step.id} step={x.step} />)}
+                </ul>
+              )}
+            </div>
           )}
         </section>
         {waits("pictures") && pictures && (
-          <div className={own.approve}>
+          <div id="vantar-pictures" tabIndex={-1} className={own.approve}>
             <SellerPictures key={pictures.id} listingId={id} person={person} />
           </div>
         )}
         {waits("text") && (
-          <div className={own.approve}>
+          <div id="vantar-text" tabIndex={-1} className={own.approve}>
             <SellerText key={todos.find((x) => x.kind === "text")!.request.id} listingId={id} person={person} />
           </div>
         )}
         {waits("consent") && (
-          <div className={own.approve}>
+          <div id="vantar-consent" tabIndex={-1} className={own.approve}>
             <PreviewConsent listingId={id} person={person} now={now} />
           </div>
         )}

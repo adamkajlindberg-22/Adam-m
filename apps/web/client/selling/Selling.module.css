@@ -6,6 +6,14 @@
 .topPicture > img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
 .topPicture:focus-visible { outline: 2px solid #fff; outline-offset: -6px; }
 
+.asked { width: 100%; border-top: 1px solid var(--line); }
+.asked + .ticks { border-top: 0; }
+.todos { width: 100%; }
+.asked li { border-bottom: 1px solid var(--line); }
+.asked button { display: flex; align-items: center; justify-content: space-between; gap: 1rem; width: 100%; min-height: 3.25rem; padding-block: 0.875rem; text-align: start; cursor: pointer; }
+.asked button::after { content: ""; flex: none; width: 0.5rem; height: 0.5rem; margin-inline-end: 0.25rem; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: translateY(-0.125rem) rotate(45deg); }
+.approve:focus { outline: none; }
+.approve { scroll-margin-top: 1.5rem; }
 .ticks { width: 100%; border-top: 1px solid var(--line); }
 .ticks li { border-bottom: 1px solid var(--line); }
 .ticks label { min-height: 3.25rem; padding-block: 0.875rem; }

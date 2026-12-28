@@ -35,6 +35,12 @@
 .table small { display: block; color: var(--ink-soft); font-size: 0.875rem; }
 .table [data-number] { text-align: end; }
 .table th[data-number] { white-space: normal; }
+/* On a phone the figures pass under the names of the rows, so that it is always clear what they are. */
+@media (max-width: 47.99rem) {
+  .scroll { padding-inline: 0; }
+  .scroll tr > :first-child { position: sticky; left: 0; z-index: 1; width: calc(8.75rem + var(--gutter)); min-width: calc(8.75rem + var(--gutter)); padding-left: var(--gutter); padding-right: 0.75rem; background: var(--under, var(--ground)); }
+  .scroll tr > :last-child { padding-right: var(--gutter); }
+}
 
 .section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; scroll-margin-top: 1.5rem; }
 .section > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; align-content: start; }
@@ -54,7 +60,7 @@
 .origin a { text-underline-offset: 0.3em; text-decoration-thickness: 1px; text-decoration-color: var(--accent); }
 
 /* The association check */
-.check { display: grid; gap: clamp(2rem, 4vw, 3.5rem); padding: clamp(1.75rem, 4vw, 3.5rem) var(--gutter); margin-inline: calc(-1 * var(--gutter)); background: var(--raised); }
+.check { --under: var(--raised); display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(2rem, 4vw, 3.5rem); padding: clamp(1.75rem, 4vw, 3.5rem) var(--gutter); margin-inline: calc(-1 * var(--gutter)); background: var(--raised); }
 .check header { display: grid; gap: 0.5rem; }
 .check header h3 { font-size: var(--t-2); }
 .key { display: grid; gap: 2rem clamp(2rem, 5vw, 5rem); }

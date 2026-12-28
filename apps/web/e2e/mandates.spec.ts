@@ -164,7 +164,13 @@ test("the seller ticks off, approves the pictures and the text, all from the sal
     await form.getByLabel("Skriv ditt namn för att svara").fill("Sten Säljare");
     await form.getByRole("button", { name: button }).click();
   };
+  // What waits for an answer is named at the top, and leads to where it is given.
+  const waits = (name: string) => sten.getByRole("button", { name, exact: true });
+  await expect(waits("Titta på bilderna och svara")).toBeVisible();
+  await waits("Läs texten och svara").click();
+  await expect(sten.getByRole("heading", { name: "Texten om din bostad" })).toBeInViewport();
   await answer("Godkänn bilderna");
+  await expect(waits("Titta på bilderna och svara")).toHaveCount(0);
   await expect(sten.getByText(/^Du godkände bilderna \d/)).toBeVisible();
   await sten.getByLabel("Vad ska ändras?").fill("Köket är från 2020, inte 2019.");
   await answer("Skicka önskemålet");
