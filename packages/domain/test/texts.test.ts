@@ -139,6 +139,10 @@ group("a draft from the facts", () => {
     const text = describe(bare, english).flat().map((l) => l.sv).join(" ");
     expect(text).not.toMatch(/undefined|NaN|våning|byggdes|Avgiften|kilometer|Energi/);
   });
+  it("says how large a home is before anyone has written where it lies", () => {
+    const nowhere = ground({ area: undefined, city: undefined, municipality: undefined });
+    expect(describe(nowhere, english)[0]![0]!.sv).toMatch(/ är en trea på [\d,]+ kvadratmeter\.$/);
+  });
   it("uses Adam's own words about the area", () => expect(describeArea(g, { sv: "Här går båten.", en: "The boat leaves here." }).flat().map((l) => l.sv)).toContain("Här går båten."));
 });
 

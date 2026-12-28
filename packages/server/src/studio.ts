@@ -1,6 +1,7 @@
 import { applyCommand, type Library, type StudioCommand } from "@ljuset/domain";
 import type { Db } from "./db";
-import { loadLibrary, lock, publish, saveLibrary } from "./library";
+import { loadLibrary, lock, saveLibrary } from "./library";
+import { publish } from "./publish";
 import { announce } from "./people";
 
 /** Adam's own id. He is made by the database itself, and there is only one. */

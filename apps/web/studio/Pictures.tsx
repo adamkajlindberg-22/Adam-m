@@ -29,6 +29,10 @@ export function Pictures({ media, open: asked, known: saved, edit, onEdit }: Sec
   ].filter((g) => g.ids.length);
   const cover = edit.hero && known.has(edit.hero) ? edit.hero : photos[0]?.id;
   const chosen = media.find((m) => m.id === open);
+  // Opens for pictures that need sorting, and does not shut when the first of them has got its room.
+  const wanted = asked || (photos.length > 0 && !edit.rooms);
+  const [opened, setOpened] = useState(wanted);
+  if (wanted && !opened) setOpened(true);
 
   async function add(files: File[], kind: UploadKind) {
     if (!files.length) return;
@@ -44,7 +48,7 @@ export function Pictures({ media, open: asked, known: saved, edit, onEdit }: Sec
   };
 
   return (
-    <details id="pictures" className={css.section} open={asked || (photos.length > 0 && !edit.rooms)}>
+    <details id="pictures" className={css.section} open={opened}>
       <summary>
         <h2>{t.home.sections.pictures}</h2>
         <span className="soft">{media.length || ""}</span>

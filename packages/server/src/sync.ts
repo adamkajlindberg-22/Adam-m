@@ -3,7 +3,8 @@ import { SourceFormatError } from "@ljuset/domain/maklarringen";
 import { ENTRANCE } from "@ljuset/domain/overrides";
 import type { Db } from "./db";
 import type { Files } from "./files";
-import { loadLibrary, lock, publish, saveLibrary } from "./library";
+import { loadLibrary, lock, saveLibrary } from "./library";
+import { publish } from "./publish";
 import { keepDocument, keepPicture, type KeptPicture, type MediaJob } from "./media";
 
 /** A run that has not ended by then was cut off, and no longer keeps others out. */

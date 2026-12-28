@@ -2,7 +2,8 @@ import { readReport, type DocumentPage } from "@ljuset/domain";
 import { ENTRIES } from "@ljuset/domain/knowledge";
 import type { Db, Query } from "./db";
 import type { Files } from "./files";
-import { loadLibrary, lock, publish } from "./library";
+import { loadLibrary, lock } from "./library";
+import { publish } from "./publish";
 import quotes from "../knowledge/quotes.json" with { type: "json" };
 
 export interface Read {

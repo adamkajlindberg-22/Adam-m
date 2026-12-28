@@ -27,7 +27,7 @@ export function Steps({ record }: { record: HomeRecord }) {
     return () => void (here = false);
   }, [library, record, edit]);
 
-  const missing = [...FIRST, ...(home.association || home.tenure === "Bostadsrätt" ? (["monthlyFee"] as const) : [])].filter((k) => (edit.set?.[k] ?? factOf(record.stored.listing, k)) === undefined && !(k === "price" && home.status === "coming"));
+  const missing: FactKey[] = [...FIRST, ...(home.area || home.city || home.municipality ? [] : (["area"] as const)), ...(home.association || home.tenure === "Bostadsrätt" ? (["monthlyFee"] as const) : [])].filter((k) => (edit.set?.[k] ?? factOf(record.stored.listing, k)) === undefined && !(k === "price" && home.status === "coming"));
   const photos = home.media.filter((m) => m.kind === "photo" && library.media[m.id]).map((m) => m.id);
   const placed = new Set([home.hero, ...home.walk.flatMap((r) => r.media), ...home.surroundings]);
   const loose = photos.filter((m) => !placed.has(m)).length;
@@ -38,7 +38,7 @@ export function Steps({ record }: { record: HomeRecord }) {
   const agreed = yes?.answer?.says === "yes" && !yes.since.length;
 
   const steps: { name: string; to: string; state: State; says: string }[] = [
-    { name: w.facts, to: `hem-${id}.${missing[0] === "price" || missing[0] === "monthlyFee" ? "sale" : missing[0] === "builtYear" ? "house" : missing.length ? "size" : "sale"}`, state: missing.length ? "todo" : "done", says: missing.length ? w.missing(missing.map((k) => (t.facts[k] ?? k).toLowerCase()).join(", ")) : w.complete },
+    { name: w.facts, to: `hem-${id}.${["price", "monthlyFee", "area"].includes(missing[0]!) ? "sale" : missing[0] === "builtYear" ? "house" : missing.length ? "size" : "sale"}`, state: missing.length ? "todo" : "done", says: missing.length ? w.missing(missing.map((k) => (t.facts[k] ?? k).toLowerCase()).join(", ")) : w.complete },
     { name: w.pictures, to: `hem-${id}.pictures`, state: photos.length && !loose ? "done" : "todo", says: !photos.length ? w.noPictures : loose ? w.loose(loose) : w.count(photos.length) },
     { name: w.texts, to: `text-${id}`, state: texts && marked === 0 ? "done" : "todo", says: !texts ? w.noTexts : marked === undefined ? w.checking : marked ? w.marked(marked) : w.held },
     { name: w.direction, to: `regi-${id}`, state: directed ? "done" : "may", says: directed ? w.directed : w.byItself },

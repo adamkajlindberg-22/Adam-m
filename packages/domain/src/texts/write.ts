@@ -151,7 +151,7 @@ export function describe(g: Ground, english: English): Line[][] {
 
   return [
     some([
-      place && line(`${home.address} är ${what.sv}${livingArea ? ` på ${sv.format(livingArea)} kvadratmeter` : ""} ${place.sv}.`, `${home.address} is ${what.en}${livingArea ? ` of ${en.format(livingArea)} square metres` : ""} ${place.en}.`, livingArea ? { kind: "fact", key: "livingArea", value: livingArea } : undefined, rooms ? { kind: "fact", key: "rooms", value: rooms } : undefined),
+      (place || livingArea) && line(`${home.address} är ${what.sv}${livingArea ? ` på ${sv.format(livingArea)} kvadratmeter` : ""}${place ? ` ${place.sv}` : ""}.`, `${home.address} is ${what.en}${livingArea ? ` of ${en.format(livingArea)} square metres` : ""}${place ? ` ${place.en}` : ""}.`, livingArea ? { kind: "fact", key: "livingArea", value: livingArea } : undefined, rooms ? { kind: "fact", key: "rooms", value: rooms } : undefined),
       flat(g) && floor !== undefined && line(`Den ligger på våning ${floor}${floors ? ` av ${floors}` : ""}${home.elevator === undefined ? "" : home.elevator ? ", och huset har hiss" : ", och huset har ingen hiss"}.`, `It is on floor ${floor}${floors ? ` of ${floors}` : ""}${home.elevator === undefined ? "" : home.elevator ? ", and the building has a lift" : ", and the building has no lift"}.`, { kind: "fact", key: "floor", value: floor }, home.elevator === undefined ? undefined : { kind: "fact", key: "elevator", value: home.elevator }),
     ]),
     some([

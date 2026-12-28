@@ -14,7 +14,8 @@ import { dirname, join, resolve } from "node:path";
 import { buildPortal, englishOf, tasksOf, untranslated, type DocumentPage, type ListingOverride } from "@ljuset/domain";
 import { ENTRANCE, LISTING_OVERRIDES, OVERRIDES_IN_ENGLISH } from "@ljuset/domain/overrides";
 import { ADAM, ADAM_ID, checkSources, connect, DATA_DIR, diskFiles, maklarringenSource, openLibrary, readDocuments, syncOnce, type Query } from "./index";
-import { lock, publish, loadLibrary } from "./library";
+import { loadLibrary, lock } from "./library";
+import { publish } from "./publish";
 import { resetFactors } from "./door";
 import { migrate } from "./migrate";
 
