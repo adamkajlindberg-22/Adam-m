@@ -297,6 +297,9 @@ test("a home is shown early only by the rules, with the seller's written yes, an
   await sten.goto(link);
   await sten.getByRole("button", { name: "Öppna dörren" }).click();
   await expect(sten.getByRole("heading", { name: "Din försäljning" })).toBeVisible();
+  const sale = sten.locator("article", { hasText: "Hemliga vägen 3" });
+  const [picture, words] = [(await sale.locator("img").boundingBox())!, (await sale.getByRole("heading").boundingBox())!];
+  expect(picture.y + picture.height <= words.y || picture.x + picture.width <= words.x, "the picture leaves the address free").toBe(true);
   await expect(sten.getByText(/färre spekulanter ser bostaden .* kan påverka priset/)).toBeVisible();
   await sten.getByRole("button", { name: "Ja, det är okej" }).click();
   await expect(sten.getByText("Skriv ditt namn.")).toBeVisible();

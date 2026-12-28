@@ -127,5 +127,6 @@
   .chosen .says { align-self: end; }
   .view img { aspect-ratio: 3 / 2; }
   .sale article { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 3rem; }
+  .sale article .view { margin-inline-end: 0; }
 }
 @media print { .pass { display: none; } }
