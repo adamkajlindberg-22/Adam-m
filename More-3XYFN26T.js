@@ -1,0 +1,1 @@
+"use client";import{a,b}from"./chunk-UDK5CVA4.js";import"./chunk-F4F52DMV.js";import"./chunk-DNVT42PJ.js";import"./chunk-HB6JUXJ5.js";import"./chunk-4A3I7ACF.js";import"./chunk-5BEL7JHS.js";import"./chunk-V66Q6WHL.js";import"./chunk-N5BE7SG3.js";import"./chunk-6JKZCAMY.js";import"./chunk-3RNHDNP5.js";export{b as More,a as usePages};
