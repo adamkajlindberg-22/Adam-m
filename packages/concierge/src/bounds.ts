@@ -1,6 +1,6 @@
 import type { Home } from "@ljuset/domain";
 import { citeHome, contact, type Ctx } from "./tools";
-import { words } from "./pattern";
+import { words } from "@ljuset/domain";
 import type { Evidence } from "./types";
 
 /**

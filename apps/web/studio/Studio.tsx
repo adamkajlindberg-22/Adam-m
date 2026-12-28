@@ -31,6 +31,7 @@ const Preview = lazy(() => import("./Preview"));
 /** The workshops are fetched when they are opened. */
 const Darkroom = lazy(() => import("./workshop/Darkroom").then((m) => ({ default: m.Darkroom })));
 const Director = lazy(() => import("./workshop/Director").then((m) => ({ default: m.Director })));
+const Texts = lazy(() => import("./workshop/Texts").then((m) => ({ default: m.Texts })));
 const Series = lazy(() => import("./workshop/Series").then((m) => ({ default: m.Series })));
 
 /** Every view and the tab it lies under. */
@@ -247,6 +248,7 @@ export function Studio({ gateway, view, href, here }: Props) {
                   <Suspense fallback={<Waiting />}>
                     {kind === "bild" && part && <Darkroom key={view} homeId={id} id={part} />}
                     {kind === "regi" && <Director key={view} id={id} />}
+                    {kind === "text" && <Texts key={view} id={id} />}
                     {kind === "serie" && <Series key={view} homeId={id} />}
                   </Suspense>
                 )}

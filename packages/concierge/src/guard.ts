@@ -1,4 +1,4 @@
-import { figuresIn, isKnown, type Figure } from "./numbers";
+import { figuresIn, isKnown, type Figure } from "@ljuset/domain";
 
 /**
  * Lets an answer through one sentence at a time. A sentence with a figure that stands in no source never reaches the reader,

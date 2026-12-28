@@ -29,11 +29,13 @@ export interface ClaudeOptions {
   /** Told after every call, also one that was broken off, since those cost as well. */
   used(model: string, tokens: Tokens): Promise<void> | void;
   client?: Pick<Anthropic, "beta">;
+  /** Room for the answer and the thinking before it. */
+  most?: number;
 }
 export const modelName = () => process.env.CONCIERGE_MODEL || DEFAULT_MODEL;
 export const hasModel = () => !!process.env.CONCIERGE_API_KEY;
 /** Nothing without a key. The portal then answers with the sources' own words. */
-export function claudeModel({ used, client }: ClaudeOptions): Model | undefined {
+export function claudeModel({ used, client, most = 3000 }: ClaudeOptions): Model | undefined {
   const key = process.env.CONCIERGE_API_KEY;
   const model = modelName();
   if (!client && !key) return undefined;
@@ -56,7 +58,7 @@ export function claudeModel({ used, client }: ClaudeOptions): Model | undefined 
         const stream = api.beta.messages.stream(
           {
             model,
-            max_tokens: 3000,
+            max_tokens: most,
             // Instructions and tools are the same for everyone, so they are read from the cache.
             system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
             messages,

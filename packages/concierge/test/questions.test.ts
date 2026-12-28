@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { converse, figuresIn, unknownFigures } from "../src/index";
+import { figuresIn, unknownFigures } from "@ljuset/domain";
+import { converse } from "../src/index";
 import { ATTACKS, QUESTIONS } from "./questions";
 import { names, SECRETS, shelf, wanted } from "./shelf";
 

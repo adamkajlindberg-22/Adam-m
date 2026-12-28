@@ -3,7 +3,7 @@ import { allSchools, allStations, AREA_FACTS, COUNTY, isCompulsory, PLACE_SOURCE
 import { indexOf, searchKnowledge, wordsOf, stem } from "@ljuset/domain/knowledge";
 import { FACETS, factSheet, type Facet } from "./facts";
 import { inOtherWords } from "./everyday";
-import { words } from "./pattern";
+import { words } from "@ljuset/domain";
 import type { Cite, Evidence, Next, Shelf } from "./types";
 import { boardQuestions, speech, type Speech } from "./words";
 

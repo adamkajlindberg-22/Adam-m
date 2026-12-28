@@ -3,6 +3,7 @@ import type { PasskeyGateway } from "@/client/gateway";
 import { passkeys } from "@/client/server";
 import type { StudioWords } from "@ljuset/i18n/studio";
 import { routesFor } from "@/lib/routes";
+import type { TextPart } from "@ljuset/concierge";
 
 export type UploadKind = "photo" | "floorplan" | "document";
 export type Uploaded = { id: string; picture?: StoredPicture; document?: StoredDocument };
@@ -11,6 +12,11 @@ export interface Develop {
   of: string;
   recipe: Recipe;
   title?: string;
+}
+export interface WriteAsked {
+  sheet: string;
+  part: TextPart;
+  wish?: string;
 }
 export interface AskModel {
   of: string;
@@ -30,6 +36,10 @@ export interface StudioGateway {
   askModel(asked: AskModel): Promise<Developed | { why: "spent" | "moved" }>;
   /** The address of what the model gave, which only the Studio may see. */
   result(id: string): string;
+  /** Whether a model may write drafts now. Missing where there never is one. */
+  canWrite?(): Promise<boolean>;
+  /** Asks a model for a draft, from the facts on the sheet and nothing else. */
+  write?(asked: WriteAsked): Promise<{ sv: string; en: string } | { why: "off" | "spent" }>;
   /** The name of the picture model. Missing while the stand-in is used. */
   model?: string;
   /** Every picture of a home in one file. */
@@ -107,6 +117,13 @@ export const serverGateway = (me: string): StudioGateway => ({
     if (res?.status === 409) return { why: ((await res.json()) as { why: "spent" | "moved" }).why };
     if (!res?.ok) throw new StudioError(codes[res?.status ?? 0] ?? "network");
     return res.json() as Promise<Developed>;
+  },
+  canWrite: async () => (await ask<{ can: boolean }>("/api/studio/write")).can,
+  async write(asked) {
+    const res = await fetch("/api/studio/write", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(asked) }).catch(() => undefined);
+    if (res?.status === 409) return { why: ((await res.json()) as { why: "off" | "spent" }).why };
+    if (!res?.ok) throw new StudioError(codes[res?.status ?? 0] ?? "network");
+    return res.json() as Promise<{ sv: string; en: string }>;
   },
   result: (id) => `/api/studio/result/${id}`,
   exportUrl: (id) => `/api/studio/export/${id}`,

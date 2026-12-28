@@ -1,8 +1,8 @@
 import { AREA_KEYS, AREA_NAMES, areaOf, type AreaKey, type Entry, type Home } from "@ljuset/domain";
 import type { Locale } from "@ljuset/i18n";
 import { answerBound, boundOf, goesOn, type Bound } from "./bounds";
-import { amountsIn, figuresIn } from "./numbers";
-import { words } from "./pattern";
+import { amountsIn, figuresIn } from "@ljuset/domain";
+import { words } from "@ljuset/domain";
 import { areaMetrics, areaSchools, areasSideBySide, areaWords, aroundHere, association, contact, cost, documentsAskedFor, events, facetsFor, homeFacts, homes, knowledge, near, ranks, roomPicture, saleTax, searchDocuments, type CostInput, type Ctx, type SaleQuestion } from "./tools";
 import type { Evidence, Turn } from "./types";
 

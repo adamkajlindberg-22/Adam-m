@@ -1,4 +1,4 @@
-import { words } from "./pattern";
+import { words } from "@ljuset/domain";
 
 /** How people say it, and the words the sources use for the same thing. */
 const EVERYDAY = ([

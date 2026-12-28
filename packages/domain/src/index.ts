@@ -25,6 +25,8 @@ export * from "./portal/model";
 export * from "./portal/build";
 export * from "./portal/translate";
 export * from "./same";
+export * from "./figures";
+export { words } from "./pattern";
 export * from "./people/types";
 export * from "./people/code";
 export * from "./people/rights";

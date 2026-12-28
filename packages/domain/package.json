@@ -8,7 +8,8 @@
     "./maklarringen": "./src/listings/maklarringen.ts",
     "./overrides": "./src/listings/overrides/index.ts",
     "./knowledge": "./src/knowledge/index.ts",
-    "./areas": "./src/areas/index.ts"
+    "./areas": "./src/areas/index.ts",
+    "./texts": "./src/texts/index.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

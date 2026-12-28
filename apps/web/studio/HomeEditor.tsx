@@ -105,7 +105,7 @@ export function HomeEditor({ id: known, part }: { id?: string; part?: string }) 
         {FACT_GROUPS.map((group) => {
           const n = mine(group);
           return (
-            <details key={group} className={css.section} open={!known && group === "sale"}>
+            <details key={group} id={group} className={css.section} open={part === group || (!known && group === "sale")}>
               <summary>
                 <h2>{t.home.sections[group]}</h2>
                 <span className="soft">{brief(group)}</span>

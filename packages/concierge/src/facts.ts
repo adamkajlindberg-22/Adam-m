@@ -1,5 +1,5 @@
 import { upcomingViewings, type Home } from "@ljuset/domain";
-import { words } from "./pattern";
+import { words } from "@ljuset/domain";
 import type { Speech } from "./words";
 
 /** One thing that can be asked about a home. `of` gives nothing when the listing does not say. */

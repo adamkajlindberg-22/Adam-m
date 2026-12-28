@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { amountsIn, figuresIn, unknownFigures } from "../src/numbers";
+import { amountsIn, figuresIn, unknownFigures } from "../src/figures";
 
 const values = (t: string) => figuresIn(t).map((f) => f.value);
 describe("figures in a text", () => {

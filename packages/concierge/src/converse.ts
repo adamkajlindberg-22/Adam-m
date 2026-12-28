@@ -1,6 +1,6 @@
 import { AREA_KEYS, AREA_NAMES, type Home } from "@ljuset/domain";
 import { sentenceGuard } from "./guard";
-import { figuresIn, type Figure } from "./numbers";
+import { figuresIn, type Figure } from "@ljuset/domain";
 import { SYSTEM, TOOLS, wrap, wrapQuestion } from "./prompt";
 import { areaMetrics, areaSchools, areaWords, association, contextOf, cost, factsForTool, homes, knowledge, near, saleTax, searchDocuments, type Ctx } from "./tools";
 import { NoModel, type Answer, type Evidence, type Event, type Model, type Next, type Part, type Shelf, type Turn } from "./types";
