@@ -79,6 +79,7 @@ export interface Peek {
   kind?: "personal" | "viewing" | "signin";
   name?: string;
   greeting?: string;
+  opens?: "presentation";
   listingId?: string;
 }
 /** What stands behind a code, without using it up. A mail program that opens every link does no harm. */
@@ -91,7 +92,7 @@ export async function peekKey(db: Db, code: string, signedIn?: string): Promise<
     const door = tryKey(circle, key, new Date().toISOString(), signedIn);
     if (!key || door === "unknown") return { door: "unknown" };
     const name = circle.people.find((p) => p.id === (key.personId ?? signedIn))?.name;
-    return { door, kind: key.kind, ...(name && door === "open" ? { name } : {}), ...(key.greeting && door === "open" ? { greeting: key.greeting } : {}), ...(key.listingId ? { listingId: key.listingId } : {}) };
+    return { door, kind: key.kind, ...(name && door === "open" ? { name } : {}), ...(key.greeting && door === "open" ? { greeting: key.greeting } : {}), ...(key.opens && door === "open" ? { opens: key.opens } : {}), ...(key.listingId ? { listingId: key.listingId } : {}) };
   });
 }
 
@@ -145,6 +146,12 @@ export const sendForm = (db: Db, lead: Lead, from: string): Promise<"delivered" 
     await saveCircle(q, nothing, applyLead(nothing, lead, new Date().toISOString()));
     return "delivered";
   });
+
+/** One more opening of a home's page. Nothing is kept about who it was. */
+export const countView = (db: Db, listingId: string, from: string, me?: string): Promise<void> =>
+  db.as("portal_door", async (q) => {
+    if (!(await tooMany(q, `view ${from}`, 60, 10))) await q("select portal.count_view($1)", [listingId]);
+  }, me);
 
 /* ---- Adam's own key, for the very first time and together with a code from the phone after that ---- */
 

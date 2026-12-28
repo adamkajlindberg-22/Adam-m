@@ -1,4 +1,4 @@
-import type { Circle, ClientCommand, Diary, Guest, Lead, TalkTurn } from "@ljuset/domain";
+import type { Circle, ClientCommand, Diary, Guest, Lead, Receipt, TalkTurn } from "@ljuset/domain";
 import type { Event } from "@ljuset/concierge";
 import type { Locale } from "@ljuset/i18n";
 
@@ -13,11 +13,19 @@ export interface ClientGateway {
   me(): Promise<Circle | undefined>;
   send(command: ClientCommand): Promise<Circle>;
   addPicture(file: File): Promise<Diary["pictures"][number]>;
+  /** A photograph of a receipt, or the file the shop sent. */
+  addReceipt(file: File): Promise<NonNullable<Receipt["file"]>>;
   /** The address of a voice message or a picture. */
   file(id: string): string;
   sendForm(lead: Lead): Promise<"delivered" | "not-sent" | "wait">;
   askForLink(email: string): Promise<"sent" | "wait">;
   useKey(code: string, guest?: Guest): Promise<{ status: KeyResult; staff?: boolean }>;
+  /** One more opening of a home's page, counted without a name. Missing where nobody counts. */
+  saw?(listingId: string): void;
+  /** The whole address of the link a client passes on. */
+  tipUrl(code: string, locale: Locale): string;
+  /** Hands the client a file they have made themselves, such as the list of their receipts. */
+  save(name: string, text: string): Promise<void>;
   /** Hands the client a file with everything there is about them. */
   exportAll(): Promise<void>;
   leave(): Promise<void>;

@@ -1,6 +1,7 @@
 "use client";
 import { useId, useState, type ReactNode } from "react";
 import { editFact, factOf, factSpec, readFact, records, tasksOf, writeFact, type HomeRecord, type Task } from "@ljuset/domain";
+import { TodayBand } from "./mandates/Today";
 import { DeskItem, keyOfTask } from "./people/Desk";
 import { deskOf } from "./Studio";
 import { Thumb } from "./Thumb";
@@ -20,6 +21,7 @@ export function Tasks() {
   return (
     <>
       <h1 tabIndex={-1}>{t.tasks.title(tasks.length + desk.length)}</h1>
+      {(may("clients") || may("viewings")) && <TodayBand />}
       {may("homes") && <SourceLine />}
       {desk.length > 0 && (
         <section className={css.people}>

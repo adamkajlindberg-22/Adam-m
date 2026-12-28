@@ -14,7 +14,7 @@ import css from "./Client.module.css";
 
 export function AccountView({ agent, syncedAt }: { agent?: AgentView; syncedAt?: string }) {
   const { t, routes, locale } = useClientWords();
-  const { person, gateway, send, busy, error, run } = useMe();
+  const { person, circle, gateway, send, busy, error, run } = useMe();
   const id = useId();
   const words = t.account;
   const [told, setTold] = useState(() => ({ name: person?.name ?? "", email: person?.email ?? "", phone: person?.phone ?? "", language: person?.language ?? locale, notices: person?.notices ?? ({} as Notices), marketing: !!person?.marketingAt }));
@@ -94,7 +94,7 @@ export function AccountView({ agent, syncedAt }: { agent?: AgentView; syncedAt?:
                 </tr>
               </thead>
               <tbody>
-                {NOTICES.map((n) => (
+                {NOTICES.filter((n) => (n !== "sale" || person.homes.some((h) => h.as === "seller")) && (n !== "reminder" || circle.books.length > 0)).map((n) => (
                   <tr key={n}>
                     <th scope="row">{words.notice[n]}</th>
                     {CHANNELS.map((c) => (

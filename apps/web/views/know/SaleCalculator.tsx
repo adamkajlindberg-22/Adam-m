@@ -1,20 +1,26 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { saleOf, type SaleRules } from "@ljuset/domain";
 import { knowledgeTexts } from "@ljuset/i18n/knowledge";
+import { sellingTexts } from "@ljuset/i18n/selling";
+import { saleStart, saleStarted } from "@/lib/sale-start";
 import { useWords } from "@/lib/words";
 import { Amount, Percent } from "./Amount";
 import { Basis } from "./BuyCalculator";
 import css from "./Calculator.module.css";
 
 const noon = (day: string) => new Date(`${day.slice(0, 10)}T12:00:00Z`);
-const FIELDS = ["sold", "costs", "bought", "improvements", "loan", "next"] as const;
+const FIELDS = ["sold", "costs", "bought", "improvements", "contributions", "loan", "next"] as const;
 
 /** What is left after a sale. Nothing here is kept: what someone earns on their home is their own business. */
 export function SaleCalculator({ rules }: { rules: SaleRules }) {
   const { format, locale } = useWords();
   const k = knowledgeTexts(locale).sale;
-  const [told, setTold] = useState<Record<(typeof FIELDS)[number], number> & { share: number }>({ sold: 0, costs: 0, bought: 0, improvements: 0, loan: 0, next: 0, share: 100 });
+  const [told, setTold] = useState<Record<(typeof FIELDS)[number], number> & { share: number }>(() => {
+    const { bought = 0, improvements = 0, contributions = 0, loan = 0 } = saleStart();
+    return { sold: 0, costs: 0, bought, improvements, contributions, loan, next: 0, share: 100 };
+  });
+  useEffect(saleStarted, []);
   const sale = saleOf({ ...told, share: told.share / 100, ...(told.next ? {} : { next: undefined }) }, rules);
   const ready = told.sold > 0 && told.bought > 0;
   const set = (key: keyof typeof told) => (v: number) => setTold((t) => ({ ...t, [key]: v }));
@@ -28,6 +34,7 @@ export function SaleCalculator({ rules }: { rules: SaleRules }) {
           <Amount label={k.bought} value={told.bought} empty onChange={set("bought")} />
           <Amount label={k.costs} value={told.costs} empty onChange={set("costs")} />
           <Amount label={k.improvements} value={told.improvements} empty onChange={set("improvements")} note={k.improvementsNote(format.money(rules.leastImprovement))} />
+          <Amount label={sellingTexts(locale).book.contributions} value={told.contributions} empty onChange={set("contributions")} />
           <Amount label={k.loan} value={told.loan} empty onChange={set("loan")} />
           <Percent label={k.share} value={told.share} onChange={set("share")} max={100} slider={false} />
           <Amount label={k.next} value={told.next} empty onChange={set("next")} note={k.nextNote} />

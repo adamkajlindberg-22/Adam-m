@@ -9,7 +9,9 @@
     "./client": "./src/client.ts",
     "./people": "./src/people.ts",
     "./knowledge": "./src/knowledge.ts",
-    "./workshop": "./src/workshop.ts"
+    "./workshop": "./src/workshop.ts",
+    "./selling": "./src/selling.ts",
+    "./mandates": "./src/mandates.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit"

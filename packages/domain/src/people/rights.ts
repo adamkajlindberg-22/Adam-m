@@ -1,6 +1,7 @@
 import type { DocumentAccess, ListingDocument } from "../listings/types";
 import type { Home, Portal } from "../portal/model";
-import type { Circle, Person, Preview, SellerConsent, StaffPart } from "./types";
+import { intakesFor } from "./intake";
+import type { Circle, Person, Preview, SaleNumbers, SellerConsent, StaffPart } from "./types";
 
 /**
  * Who may see what. The database decides the same things by itself, in `0002_people.sql`. This copy serves the
@@ -23,7 +24,8 @@ export function mayReadHome(circle: Circle, p: Person | undefined, home: { id: s
   if (isStaff(p)) return true;
   const link = p.homes.filter((h) => h.id === home.id);
   if (link.some((h) => h.as === "seller")) return true;
-  return home.open ? p.roles.includes("member") || link.length > 0 : !!previewFor(circle, p, home.id, now);
+  // Someone Adam has invited before a sale sees how he shows the homes that are out, but nothing that is not.
+  return home.open ? p.roles.includes("member") || p.roles.includes("resident") || link.length > 0 : !!previewFor(circle, p, home.id, now);
 }
 
 export function mayReadDocument(p: Person | undefined, home: string, access: DocumentAccess): boolean {
@@ -79,12 +81,31 @@ export function portalFor(circle: Circle, p: Person | undefined, all: Portal, op
   };
 }
 
-/** One person's own part of the circle. Adam's card, his notes and everyone else stay out. */
-export function onlyFor(circle: Circle, id: string, now: string): Circle {
+/** The circle as the Studio may see it: a client's own notes and pictures stay theirs, and so does a book that has not been shared. */
+export function forStudio(circle: Circle): Circle {
+  const shared = new Set(circle.books.filter((b) => b.sharedAt).map((b) => b.id));
+  const owners = new Set(circle.books.map((b) => b.personId));
+  return {
+    ...circle,
+    people: circle.people.map((p) => (owners.has(p.id) ? { ...p, book: true } : p)),
+    diaries: [],
+    talks: circle.talks.filter((t) => t.sharedAt),
+    books: circle.books.filter((b) => shared.has(b.id)).map(({ money: _m, ...b }) => b),
+    bookEvents: circle.bookEvents.filter((e) => shared.has(e.bookId)).map((e) => ({ ...e, pictures: [] })),
+    receipts: [],
+    reminders: [],
+  };
+}
+
+/** One person's own part of the circle. Adam's card, his notes and everyone else stay out. `count` counts the interest in a home they sell. */
+export function onlyFor(circle: Circle, id: string, now: string, count?: (listingId: string) => SaleNumbers | undefined): Circle {
   const me = circle.people.find((p) => p.id === id);
   const mine = <T extends { personId?: string }>(list: T[]) => list.filter((x) => x.personId === id);
   const sells = new Set(me?.homes.filter((h) => h.as === "seller").map((h) => h.id));
   const requests = circle.pictureRequests.filter((r) => sells.has(r.listingId));
+  const texts = circle.textRequests.filter((r) => sells.has(r.listingId));
+  const books = circle.books.filter((b) => b.personId === id);
+  const inBook = <T extends { bookId: string }>(list: T[]) => list.filter((x) => books.some((b) => b.id === x.bookId));
   return {
     people: me ? [me] : [],
     cards: [],
@@ -104,6 +125,16 @@ export function onlyFor(circle: Circle, id: string, now: string): Circle {
     pictureRequests: requests,
     pictureAnswers: circle.pictureAnswers.filter((a) => requests.some((r) => r.id === a.requestId)),
     previews: circle.previews.filter((p) => sells.has(p.listingId) || !!previewFor(circle, me, p.listingId, now)).map((p) => ({ ...p, chosen: p.chosen.includes(id) ? [id] : [] })),
+    intakes: intakesFor(circle, id),
+    steps: circle.steps.filter((s) => sells.has(s.listingId)),
+    updates: circle.updates.filter((u) => sells.has(u.listingId)),
+    textRequests: texts,
+    textAnswers: circle.textAnswers.filter((a) => texts.some((r) => r.id === a.requestId)),
+    sales: [...sells].flatMap((h) => count?.(h) ?? []),
+    books,
+    bookEvents: inBook(circle.bookEvents),
+    receipts: inBook(circle.receipts),
+    reminders: inBook(circle.reminders),
     rules: circle.rules.preview ? { preview: circle.rules.preview } : {},
   };
 }

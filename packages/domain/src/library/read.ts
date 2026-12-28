@@ -3,7 +3,6 @@ export class InputError extends Error {
   override name = "InputError";
 }
 
-
 export type Reader<T> = (value: unknown, path: string) => T;
 export const fail = (path: string): never => {
   throw new InputError(path);
@@ -43,5 +42,14 @@ export const object =
     ) as Read<S> & { [K in N]: ReturnType<S[K]> };
   };
 
+/** Text that says something once the spaces around it are gone. */
+export const filled =
+  (max: number): Reader<string> =>
+  (v, p) =>
+    text(max)(v, p).trim() || fail(p);
+/** A day and nothing more, as a date field gives it. */
+export const readDay: Reader<string> = (v, p) => (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) ? v : fail(p));
+/** The name of a file that belongs to a person. */
+export const readFile: Reader<string> = (v, p) => (typeof v === "string" && /^[\w-]{1,80}$/.test(v) ? v : fail(p));
 export const id: Reader<string> = (v, p) => (typeof v === "string" && /^[\w-]{1,80}$/.test(v) ? v : fail(p));
 export const when: Reader<string> = (v, p) => (typeof v === "string" && v.length <= 40 && !Number.isNaN(Date.parse(v)) ? v : fail(p));

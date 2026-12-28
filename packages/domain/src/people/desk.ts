@@ -1,7 +1,9 @@
 import type { PresentedListing, Viewing } from "../listings/types";
 import { tryKey } from "./client";
+import { dayOf } from "./person";
 import { lastConsent, previewIsOn } from "./rights";
-import type { Application, Circle, ClientCard, ClientQuestion, Key, Person, PictureAnswer, PictureRequest, Preview, Visit } from "./types";
+import { lastTextAnswer, lastTextRequest } from "./sale";
+import type { Application, Circle, ClientCard, ClientQuestion, Key, Person, PictureAnswer, PictureRequest, Preview, TextAnswer, TextRequest, Visit } from "./types";
 import type { Library } from "../library/library";
 import { records } from "../library/library";
 import { lastAnswer, lastRequest } from "../pictures/approval";
@@ -14,18 +16,23 @@ export type DeskTask =
   | { kind: "follow-up"; listingId: string; day: string; count: number }
   | { kind: "preview-over"; preview: Preview }
   /** A seller has answered about the pictures of a home. */
-  | { kind: "pictures"; listingId: string; request: PictureRequest; answer: PictureAnswer };
+  | { kind: "pictures"; listingId: string; request: PictureRequest; answer: PictureAnswer }
+  | { kind: "text"; listingId: string; request: TextRequest; answer: TextAnswer };
 
 /** Answers from sellers that Adam has not taken care of yet. */
-export const pictureAnswers = (circle: Circle, library: Library): DeskTask[] =>
+export const sellerAnswers = (circle: Circle, library: Library): DeskTask[] =>
   records(library).flatMap(({ stored, edit }): DeskTask[] => {
     const listingId = stored.listing.id;
     const request = lastRequest(circle, listingId);
     const answer = request && lastAnswer(circle, request.id);
-    return answer && answer.id !== edit.seenAnswer ? [{ kind: "pictures", listingId, request, answer }] : [];
+    const words = lastTextRequest(circle, listingId);
+    const said = words && lastTextAnswer(circle, words.id);
+    return [
+      ...(answer && answer.id !== edit.seenAnswer ? [{ kind: "pictures" as const, listingId, request, answer }] : []),
+      ...(said && said.id !== edit.seenText ? [{ kind: "text" as const, listingId, request: words, answer: said }] : []),
+    ];
   });
 
-export const dayOf = (iso: string) => new Date(iso).toLocaleDateString("sv-SE", { timeZone: "Europe/Stockholm" });
 export const sessionOf = (v: Visit) => `${v.listingId}.${dayOf(v.start ?? v.checkedInAt ?? v.createdAt)}`;
 
 export function deskTasks(circle: Circle, now: string, draft: (listingId: string) => boolean): DeskTask[] {

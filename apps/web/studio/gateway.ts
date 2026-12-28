@@ -1,4 +1,4 @@
-import type { Circle, FilmAsked, Hidden, Library, Made, Recipe, StaffCommand, StoredDocument, StoredPicture, StudioCommand } from "@ljuset/domain";
+import type { Circle, FilmAsked, Hidden, Library, Made, OwnPicture, Recipe, StaffCommand, StoredDocument, StoredPicture, StudioCommand } from "@ljuset/domain";
 import type { PasskeyGateway } from "@/client/gateway";
 import { passkeys } from "@/client/server";
 import type { StudioWords } from "@ljuset/i18n/studio";
@@ -58,6 +58,8 @@ export interface StudioGateway {
   act(command: StaffCommand): Promise<Circle>;
   /** Keeps a spoken message to one client and gives back its name. */
   voice(client: string, sound: Blob): Promise<string>;
+  /** Keeps a floor plan or an idea for a picture in the presentation for one client. */
+  intakePicture(client: string, file: File): Promise<OwnPicture>;
   /** The address of a voice message. */
   file(id: string): string;
   /** The whole address a key is sent as. */
@@ -109,6 +111,7 @@ export const serverGateway = (me: string): StudioGateway => ({
   people: () => ask("/api/studio/circle"),
   act: (command) => post("/api/studio/circle", command),
   voice: async (client, sound) => (await ask<{ file: string }>(`/api/studio/voice?for=${encodeURIComponent(client)}`, { method: "POST", body: sound })).file,
+  intakePicture: (client, file) => ask(`/api/studio/intake?for=${encodeURIComponent(client)}`, { method: "POST", body: file }),
   file: (id) => `/api/fil/${id}`,
   keyUrl: (code, locale) => location.origin + routesFor(locale).open(code),
   security: serverSecurity,

@@ -7,6 +7,8 @@ export function newCode(): string {
   const bytes = crypto.getRandomValues(new Uint8Array(LENGTH));
   return Array.from(bytes, (b) => ALPHABET[b & 31]).join("");
 }
+/** The end of a link that a client passes on. It opens nothing, so it can be short. */
+export const newTip = () => newCode().slice(0, 10);
 export const isCode = (text: unknown): text is string => typeof text === "string" && text.length === LENGTH && [...text].every((c) => ALPHABET.includes(c));
 
 /** What is kept of a code. The code cannot be read back out of it. */

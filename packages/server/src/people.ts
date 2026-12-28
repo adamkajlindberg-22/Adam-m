@@ -1,4 +1,7 @@
-import { applyClient, applyStaff, dueToGo, emptyCircle, fits, InputError, mayAskAbout, movedViewings, newId, openHomes, records, same, tell, type Circle, type ClientCommand, type ClientRoom, type Library, type Message, type Person, type StaffCommand, type Talk } from "@ljuset/domain";
+import {
+  applyClient, applyStaff, dueToGo, emptyCircle, fits, InputError, lookIn, mayAskAbout, movedViewings, newId, noticesOf, openHomes, records, same, tell, textToAsk,
+  type Circle, type ClientCommand, type ClientRoom, type Home, type Library, type Look, type Message, type OwnPicture, type Person, type Receipt, type StaffCommand, type Talk,
+} from "@ljuset/domain";
 import sharp from "sharp";
 import type { Db, Query } from "./db";
 import type { Files } from "./files";
@@ -14,6 +17,7 @@ class Cast {
 }
 const json = (v: unknown) => new Cast(JSON.stringify(v ?? {}), "$::text::jsonb");
 const time = (v?: string) => new Cast(v ?? null, "$::timestamptz");
+const day = (v?: string) => new Cast(v ?? null, "$::date");
 const list = (v: string[]) => new Cast(JSON.stringify(v), "array(select jsonb_array_elements_text($::text::jsonb))");
 type Row = Record<string, unknown>;
 
@@ -37,14 +41,14 @@ export async function write(q: Query, table: string, key: string, before: Row | 
 
 /* ---- Reading ---- */
 
-const peopleSql = (where = "true") => `(select coalesce(jsonb_agg(jsonb_strip_nulls('{"language":"sv","notices":{"room":[],"answer":[],"viewing":[],"preview":[],"match":[]}}'::jsonb || u.data || jsonb_build_object(
-    'id', u.id, 'name', u.name, 'email', u.email, 'phone', u.phone, 'state', u.state, 'createdAt', portal.iso(u.created_at), 'seenAt', portal.iso(u.seen_at),
+const peopleSql = (where = "true") => `(select coalesce(jsonb_agg(jsonb_strip_nulls('{"language":"sv"}'::jsonb || u.data || jsonb_build_object(
+    'id', u.id, 'name', u.name, 'email', u.email, 'phone', u.phone, 'state', u.state, 'createdAt', portal.iso(u.created_at), 'seenAt', portal.iso(u.seen_at), 'book', portal.has_book(u.id),
     'roles', (select coalesce(jsonb_agg(r.role order by r.role), '[]') from portal.roles r where r.user_id = u.id),
     'parts', (select to_jsonb(r.parts) from portal.roles r where r.user_id = u.id and r.role = 'assistant'),
     'homes', (select coalesce(jsonb_agg(jsonb_build_object('id', m.listing_id, 'as', m.as_role) order by m.listing_id, m.as_role), '[]') from portal.memberships m where m.user_id = u.id)
   )) order by u.created_at, u.id), '[]') from portal.users u where ${where})`;
 const agg = (columns: string, table: string, order: string) => `(select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object(${columns})) order by ${order}), '[]') from portal.${table} t)`;
-const KEYS = "'id', id, 'kind', kind, 'hash', code_hash, 'personId', user_id, 'listingId', listing_id, 'greeting', data->>'greeting', 'code', data->>'code', 'viewingId', data->>'viewingId', 'createdAt', portal.iso(created_at), 'expiresAt', portal.iso(expires_at), 'usedAt', portal.iso(used_at), 'revokedAt', portal.iso(revoked_at)";
+const KEYS = "'id', id, 'kind', kind, 'hash', code_hash, 'personId', user_id, 'listingId', listing_id, 'greeting', data->>'greeting', 'opens', data->>'opens', 'code', data->>'code', 'viewingId', data->>'viewingId', 'createdAt', portal.iso(created_at), 'expiresAt', portal.iso(expires_at), 'usedAt', portal.iso(used_at), 'revokedAt', portal.iso(revoked_at)";
 const VISITS = "'id', id, 'personId', user_id, 'listingId', listing_id, 'viewingId', viewing_id, 'start', portal.iso(start_at), 'createdAt', portal.iso(created_at), 'checkedInAt', portal.iso(checked_in_at), 'cancelledAt', portal.iso(cancelled_at)";
 const REQUESTS = "'id', id, 'listingId', listing_id, 'pictures', pictures, 'at', portal.iso(asked_at)";
 const SHARED = {
@@ -59,8 +63,17 @@ const SHARED = {
   talks: `(select coalesce(jsonb_agg(jsonb_strip_nulls(jsonb_build_object('id', c.id, 'personId', c.user_id, 'listingId', c.listing_id, 'startedAt', portal.iso(c.started_at), 'sharedAt', portal.iso(c.shared_at)))
       || jsonb_build_object('turns', (select coalesce(jsonb_agg(x.turn || jsonb_build_object('id', x.id, 'at', portal.iso(x.at)) order by x.at, x.id), '[]') from portal.conversation_turns x where x.conversation_id = c.id)) order by c.started_at, c.id), '[]') from portal.conversations c)`,
   wishes: "(select coalesce(jsonb_agg(wish || jsonb_build_object('id', id, 'personId', user_id, 'createdAt', portal.iso(created_at)) order by created_at, id), '[]') from portal.saved_searches)",
+  steps: agg("'id', id, 'listingId', listing_id, 'what', what, 'who', who, 'on', on_day, 'doneAt', portal.iso(done_at), 'createdAt', portal.iso(created_at)", "sale_steps", "created_at, id"),
+  updates: agg("'id', id, 'listingId', listing_id, 'text', text, 'day', day, 'at', portal.iso(at)", "sale_updates", "at, id"),
+  textRequests: agg("'id', id, 'listingId', listing_id, 'words', words, 'at', portal.iso(asked_at)", "text_requests", "asked_at, id"),
+  textAnswers: agg("'id', id, 'requestId', request_id, 'personId', user_id, 'name', name, 'says', says, 'note', note, 'text', text, 'version', version, 'at', portal.iso(at)", "text_answers", "at, id"),
   rules: "(select coalesce((select rules from portal.settings), '{}'))",
 };
+const INTAKE = "'id', id, 'personId', user_id, 'createdAt', portal.iso(created_at), 'sentAt', portal.iso(sent_at), 'openedAt', portal.iso(opened_at)";
+const intakes = (more: string) => `(select coalesce(jsonb_agg(intake || jsonb_strip_nulls(jsonb_build_object(${INTAKE}, ${more})) order by created_at, id), '[]') from portal.intakes)`;
+/** The Studio may not ask for the money, not even to be told no. */
+const books = (more = "") => `(select coalesce(jsonb_agg(facts || jsonb_strip_nulls(jsonb_build_object('id', id, 'personId', user_id, 'address', address, 'sharedAt', portal.iso(shared_at), 'createdAt', portal.iso(created_at)${more})) order by created_at, id), '[]') from portal.homes)`;
+const bookEvents = (pictures: string) => `(select coalesce(jsonb_agg(event || jsonb_build_object('id', id, 'bookId', home_id, 'pictures', ${pictures}) order by event->>'on', id), '[]') from portal.home_events)`;
 const STAFF = {
   ...SHARED,
   people: peopleSql(),
@@ -69,6 +82,10 @@ const STAFF = {
   observations: "(select coalesce(jsonb_agg(observation || jsonb_build_object('id', attendance_id)), '[]') from portal.observations)",
   applications: "(select coalesce(jsonb_agg(form || jsonb_strip_nulls(jsonb_build_object('id', id, 'at', portal.iso(at), 'handledAt', portal.iso(handled_at))) order by at, id), '[]') from portal.applications)",
   previews: agg("'id', id, 'listingId', listing_id, 'from', portal.iso(from_at), 'until', portal.iso(until_at), 'chosen', to_jsonb(chosen), 'consentId', consent_id, 'stoppedAt', portal.iso(stopped_at)", "previews", "from_at, id"),
+  intakes: intakes("'outcome', outcome"),
+  sales: "(select coalesce(jsonb_agg(n), '[]') from portal.published_homes h, portal.sale_numbers(h.listing_id) n where h.locale = 'sv' and n is not null)",
+  books: books(),
+  bookEvents: bookEvents("'[]'::jsonb"),
   messages: "(select coalesce(jsonb_agg(message || jsonb_strip_nulls(jsonb_build_object('id', id, 'personId', user_id, 'kind', kind, 'at', portal.iso(at), 'sentAt', portal.iso(sent_at))) order by at, id), '[]') from (select * from portal.messages order by at desc limit 200) recent)",
 };
 const PERSON = {
@@ -78,6 +95,12 @@ const PERSON = {
   people: peopleSql(),
   plans: "(select coalesce(jsonb_agg(plan || jsonb_build_object('id', user_id)), '[]') from portal.plans)",
   diaries: "(select coalesce(jsonb_agg(diary || jsonb_build_object('id', attendance_id, 'personId', user_id)), '[]') from portal.diaries)",
+  intakes: intakes("'buyers', portal.intake_buyers(id)"),
+  sales: "(select coalesce(jsonb_agg(portal.sale_numbers(m.listing_id)), '[]') from portal.memberships m where m.as_role = 'seller')",
+  books: books(", 'money', money"),
+  bookEvents: bookEvents("pictures"),
+  receipts: "(select coalesce(jsonb_agg(receipt || jsonb_strip_nulls(jsonb_build_object('id', id, 'bookId', home_id, 'eventId', event_id)) order by receipt->>'on', id), '[]') from portal.receipts)",
+  reminders: "(select coalesce(jsonb_agg(reminder || jsonb_strip_nulls(jsonb_build_object('id', id, 'bookId', home_id, 'on', on_day, 'toldAt', portal.iso(told_at))) order by on_day, id), '[]') from portal.home_reminders)",
   // Who else was let in early is nobody's business but Adam's.
   previews: agg("'id', id, 'listingId', listing_id, 'from', portal.iso(from_at), 'until', portal.iso(until_at), 'chosen', case when portal.me() = any (chosen) then jsonb_build_array(portal.me()) else '[]' end, 'consentId', consent_id, 'stoppedAt', portal.iso(stopped_at)", "previews", "from_at, id"),
 };
@@ -85,7 +108,12 @@ const PERSON = {
 /** Asks for everything. The database gives only what this person may see. */
 async function load(q: Query, parts: Record<string, string>): Promise<Circle> {
   const [row] = await q<{ circle: Partial<Circle> }>(`select jsonb_build_object(${Object.entries(parts).map(([k, sql]) => `'${k}', ${sql}`).join(", ")}) as circle`);
-  return { ...emptyCircle(), ...row!.circle };
+  return whole(row!.circle);
+}
+/** Someone who chose what to be told about before there was a new kind of notice has said nothing about that one. */
+function whole(found: Partial<Circle>): Circle {
+  const circle = { ...emptyCircle(), ...found };
+  return { ...circle, people: circle.people.map((p) => ({ ...p, notices: noticesOf(p) })) };
 }
 export const loadForStaff = (q: Query) => load(q, STAFF);
 export const loadForPerson = (q: Query) => load(q, PERSON);
@@ -99,17 +127,17 @@ export async function loadForDoor(q: Query, hash: string, signedIn?: string): Pr
      ) as circle`,
     [hash, signedIn ?? null],
   );
-  return { ...emptyCircle(), ...row!.circle };
+  return whole(row!.circle);
 }
 
 /* ---- Writing ---- */
 
 const ROWS = {
   users: (p: Person): Row => {
-    const { language, notices, marketingAt, aiAt, leavingAt } = p;
-    return { id: p.id, name: p.name, email: p.email, phone: p.phone, state: p.state, data: json({ language, notices, marketingAt, aiAt, leavingAt }), created_at: time(p.createdAt) };
+    const { language, notices, marketingAt, aiAt, leavingAt, tip } = p;
+    return { id: p.id, name: p.name, email: p.email, phone: p.phone, state: p.state, data: json({ language, notices, marketingAt, aiAt, leavingAt, tip }), created_at: time(p.createdAt) };
   },
-  invitations: (k: Circle["keys"][number]): Row => ({ id: k.id, kind: k.kind, user_id: k.personId, listing_id: k.listingId, code_hash: k.hash, data: json({ greeting: k.greeting, code: k.code, viewingId: k.viewingId }), created_at: time(k.createdAt), expires_at: time(k.expiresAt), used_at: time(k.usedAt), revoked_at: time(k.revokedAt) }),
+  invitations: (k: Circle["keys"][number]): Row => ({ id: k.id, kind: k.kind, user_id: k.personId, listing_id: k.listingId, code_hash: k.hash, data: json({ greeting: k.greeting, opens: k.opens, code: k.code, viewingId: k.viewingId }), created_at: time(k.createdAt), expires_at: time(k.expiresAt), used_at: time(k.usedAt), revoked_at: time(k.revokedAt) }),
   client_cards: (c: Circle["cards"][number]): Row => ({ user_id: c.id, card: json(c) }),
   attendances: (v: Circle["visits"][number]): Row => ({ id: v.id, user_id: v.personId, listing_id: v.listingId, viewing_id: v.viewingId, start_at: time(v.start), created_at: time(v.createdAt), checked_in_at: time(v.checkedInAt), cancelled_at: time(v.cancelledAt) }),
   diaries: ({ id, personId, ...diary }: Circle["diaries"][number]): Row => ({ attendance_id: id, user_id: personId, diary: json(diary) }),
@@ -125,6 +153,12 @@ const ROWS = {
   conversations: (t: Talk): Row => ({ id: t.id, user_id: t.personId, listing_id: t.listingId, started_at: time(t.startedAt), shared_at: time(t.sharedAt) }),
   saved_searches: ({ id, personId, createdAt, ...wish }: Circle["wishes"][number]): Row => ({ id, user_id: personId, wish: json(wish), created_at: time(createdAt) }),
   plans: ({ id, ...plan }: Circle["plans"][number]): Row => ({ user_id: id, plan: json(plan) }),
+  intakes: ({ id, personId, createdAt, sentAt, openedAt, outcome, buyers: _b, ...intake }: Circle["intakes"][number]): Row => ({ id, user_id: personId, intake: json(intake), created_at: time(createdAt), sent_at: time(sentAt), opened_at: time(openedAt), outcome }),
+  sale_steps: (s: Circle["steps"][number]): Row => ({ id: s.id, listing_id: s.listingId, what: s.what, who: s.who, on_day: day(s.on), done_at: time(s.doneAt), created_at: time(s.createdAt) }),
+  sale_updates: (u: Circle["updates"][number]): Row => ({ id: u.id, listing_id: u.listingId, text: u.text, day: day(u.day) }),
+  text_requests: (r: Circle["textRequests"][number]): Row => ({ id: r.id, listing_id: r.listingId, words: json(r.words) }),
+  text_answers: (a: Circle["textAnswers"][number]): Row => ({ id: a.id, request_id: a.requestId, user_id: a.personId, name: a.name, says: a.says, note: a.note, text: a.text, version: a.version }),
+  homes: ({ id, personId, address, money, sharedAt, createdAt, ...facts }: Circle["books"][number]): Row => ({ id, user_id: personId, address, facts: json(facts), money: json(money), shared_at: time(sharedAt), created_at: time(createdAt) }),
   messages: ({ id, personId, kind, at, sentAt, ...message }: Message): Row => ({ id, user_id: personId, kind, message: json(message), at: time(at), sent_at: time(sentAt) }),
 };
 /** A new row leaves out what nobody has said, so that a role never needs the right to a column it does not use. */
@@ -171,6 +205,19 @@ export async function saveCircle(q: Query, before: Circle, after: Circle) {
   const gone = <T extends { id: string }>(was: T[], now: T[]) => (was === now ? [] : was.filter((x) => !now.some((y) => y.id === x.id)).map((x) => x.id));
   for (const id of gone(before.talks, after.talks)) await q("delete from portal.conversations where id = $1", [id]);
   for (const id of gone(before.wishes, after.wishes)) await q("delete from portal.saved_searches where id = $1", [id]);
+  await save("intakes", "id", before.intakes, after.intakes, ROWS.intakes);
+  await save("sale_steps", "id", before.steps, after.steps, ROWS.sale_steps);
+  await save("sale_updates", "id", before.updates, after.updates, ROWS.sale_updates);
+  await save("text_requests", "id", before.textRequests, after.textRequests, ROWS.text_requests);
+  await save("text_answers", "id", before.textAnswers, after.textAnswers, ROWS.text_answers);
+  await save("homes", "id", before.books, after.books, ROWS.homes);
+  // Everything in a book carries the name of its owner, and the database checks that the book does too.
+  const owner = (bookId: string) => after.books.find((b) => b.id === bookId)?.personId;
+  await save("home_events", "id", before.bookEvents, after.bookEvents, ({ id, bookId, pictures, ...event }) => ({ id, home_id: bookId, user_id: owner(bookId), event: json(event), pictures: json(pictures) }));
+  await save("receipts", "id", before.receipts, after.receipts, ({ id, bookId, eventId, ...receipt }) => ({ id, home_id: bookId, user_id: owner(bookId), event_id: eventId, receipt: json(receipt) }));
+  await save("home_reminders", "id", before.reminders, after.reminders, ({ id, bookId, on, toldAt, ...reminder }) => ({ id, home_id: bookId, user_id: owner(bookId), reminder: json(reminder), on_day: day(on), told_at: time(toldAt) }));
+  for (const [table, was, now] of [["intakes", before.intakes, after.intakes], ["sale_steps", before.steps, after.steps], ["receipts", before.receipts, after.receipts], ["home_reminders", before.reminders, after.reminders], ["home_events", before.bookEvents, after.bookEvents], ["homes", before.books, after.books]] as const)
+    for (const id of gone<{ id: string }>([...was], [...now])) await q(`delete from portal.${table} where id = $1`, [id]);
   await save("seller_consents", "id", before.consents, after.consents, ROWS.seller_consents);
   await save("picture_requests", "id", before.pictureRequests, after.pictureRequests, ROWS.picture_requests);
   await save("picture_answers", "id", before.pictureAnswers, after.pictureAnswers, ROWS.picture_answers);
@@ -211,19 +258,37 @@ export const runStaff = (db: Db, me: string, command: StaffCommand): Promise<Cir
       const library = await loadLibrary(q, "adam");
       if (!mayAskAbout(library, records(library).find((r) => r.stored.listing.id === command.listingId), command.pictures)) throw new InputError("command.pictures");
     }
+    if (command.do === "ask-text") {
+      // The seller says yes to the very words that stand on the page, and to no others.
+      const record = records(await loadLibrary(q, "adam")).find((r) => r.stored.listing.id === command.listingId);
+      if (!record || !same(textToAsk(record.home), command.words)) throw new InputError("command.words");
+    }
     const before = await loadForStaff(q);
-    await saveCircle(q, before, applyStaff(before, command, me, now()));
+    await saveCircle(q, before, applyStaff(before, command, me, now(), command.do === "intake" ? await openPictures(q) : undefined));
     return loadForStaff(q);
   }, me);
+/** The pictures on the pages that are out, exactly as they are shown there. */
+async function openPictures(q: Query): Promise<Look> {
+  return lookIn((await q<{ home: Home }>("select home from portal.published_homes where open and locale = 'sv'")).map((r) => r.home));
+}
 
 export const openOwn = (db: Db, me: string): Promise<Circle> => db.as("portal_person", loadForPerson, me);
-export const runClient = (db: Db, me: string, command: ClientCommand): Promise<Circle> =>
-  db.as("portal_person", async (q) => {
+export async function runClient(db: Db, me: string, command: ClientCommand, files?: Files): Promise<Circle> {
+  const { circle, left } = await db.as("portal_person", async (q) => {
     const before = await loadForPerson(q);
     const open = new Set((await q<{ id: string }>("select listing_id as id from portal.published_homes where open and locale = 'sv'")).map((r) => r.id));
-    await saveCircle(q, before, applyClient(before, me, command, (id) => open.has(id), now()));
-    return loadForPerson(q);
+    const after = applyClient(before, me, command, (id) => open.has(id), now());
+    await saveCircle(q, before, after);
+    const kept = new Set(ownFiles(after));
+    const dropped = ownFiles(before).filter((f) => !kept.has(f));
+    const paths = dropped.length ? await q<{ path: string }>("select * from portal.drop_files(array(select jsonb_array_elements_text($1::text::jsonb))) as path", [JSON.stringify(dropped)]) : [];
+    return { circle: await loadForPerson(q), left: paths };
   }, me);
+  await Promise.all(left.map(({ path }) => files?.remove(path)));
+  return circle;
+}
+/** The names of the pictures and receipts a client has put in their passes and books. */
+const ownFiles = (c: Circle) => [...c.diaries.flatMap((d) => d.pictures.map((p) => p.file)), ...c.bookEvents.flatMap((e) => e.pictures.map((p) => p.file)), ...c.receipts.flatMap((r) => r.file?.file ?? [])];
 
 /** Everything about one person goes, and their files with it. The database checks that `me` may do it. */
 export async function forgetPerson(db: Db, me: string, who: string, files?: Files) {
@@ -246,6 +311,27 @@ export async function announce(q: Query, before: Library, after: Library) {
   await saveCircle(q, circle, news.reduce((c, m) => tell(c, m.personId, m.kind, at, { listingId: m.listingId }), circle));
 }
 
+/** Tells whoever has something in their book of value to see to today. Gives back how many. */
+export const remind = (db: Db, me: string): Promise<number> =>
+  db.as("portal_studio", async (q) => {
+    const due = await q<{ id: string }>("select * from portal.remind() as id");
+    if (!due.length) return 0;
+    const circle = await loadForStaff(q);
+    await saveCircle(q, circle, due.reduce((c, { id }) => tell(c, id, "reminder", now()), circle));
+    return due.length;
+  }, me);
+/** Leaves the morning letter among what is to be sent, once a day at the most. */
+export const postLetter = (db: Db, me: string, to: string, write: (circle: Circle) => string): Promise<boolean> =>
+  db.as("portal_studio", async (q) => {
+    await oneAtATime(q);
+    const [had] = await q("select 1 as one from portal.messages where kind = 'morning' and (at at time zone 'Europe/Stockholm')::date = (now() at time zone 'Europe/Stockholm')::date");
+    if (had) return false;
+    const circle = await loadForStaff(q);
+    if (!circle.rules.morning) return false;
+    await leave(q, { id: newId(), personId: me, kind: "morning", channel: "email", to, text: write(circle), at: now() });
+    return true;
+  }, me);
+const leave = (q: Query, message: Message) => write(q, "messages", "id", undefined, said(ROWS.messages(message)));
 /* ---- Files that belong to a person ---- */
 
 /** What a sound file from a phone or a browser begins with. Anything else is not taken in. */
@@ -256,7 +342,7 @@ function soundType(b: Uint8Array): { type: string; end: string } | undefined {
   if (text(0, 4) === "OggS") return { type: "audio/ogg", end: "ogg" };
   return undefined;
 }
-const keepFile = (q: Query, id: string, person: string, kind: "voice" | "picture", file: object) => q("insert into portal.person_files (id, user_id, kind, file) values ($1, $2, $3, $4::text::jsonb)", [id, person, kind, JSON.stringify(file)]);
+const keepFile = (q: Query, id: string, person: string, kind: "voice" | "intake" | "picture" | "receipt", file: object) => q("insert into portal.person_files (id, user_id, kind, file) values ($1, $2, $3, $4::text::jsonb)", [id, person, kind, JSON.stringify(file)]);
 
 /** A spoken message from the Studio to one client. Gives back its name. */
 export async function addVoice(db: Db, files: Files, me: string, client: string, bytes: Uint8Array): Promise<string | undefined> {
@@ -270,16 +356,30 @@ export async function addVoice(db: Db, files: Files, me: string, client: string,
   }, me);
   return id;
 }
-/** The client's own picture, upright, small enough for a page and without place or time. */
-export async function addOwnPicture(db: Db, files: Files, me: string, bytes: Uint8Array): Promise<{ file: string; width: number; height: number }> {
+/** Upright, small enough for a page and without place or time. */
+async function keepPicture(db: Db, files: Files, by: { role: "portal_person" | "portal_studio"; me: string }, whose: string, kind: "intake" | "picture" | "receipt", bytes: Uint8Array): Promise<OwnPicture> {
   const { data, info } = await sharp(bytes, { limitInputPixels: 80e6 }).rotate().resize({ width: 1600, height: 1600, fit: "inside", withoutEnlargement: true }).webp({ quality: 74 }).toBuffer({ resolveWithObject: true });
   const id = newId();
   const path = `private/${id}.webp`;
-  await db.as("portal_person", async (q) => {
-    await keepFile(q, id, me, "picture", { path, type: "image/webp" });
+  await db.as(by.role, async (q) => {
+    await keepFile(q, id, whose, kind, { path, type: "image/webp" });
     await files.write(path, data);
-  }, me);
+  }, by.me);
   return { file: id, width: info.width, height: info.height };
+}
+export const addOwnPicture = (db: Db, files: Files, me: string, bytes: Uint8Array) => keepPicture(db, files, { role: "portal_person", me }, me, "picture", bytes);
+/** A picture or a floor plan that Adam puts in a presentation for one person. */
+export const addIntakePicture = (db: Db, files: Files, me: string, client: string, bytes: Uint8Array) => keepPicture(db, files, { role: "portal_studio", me }, client, "intake", bytes);
+/** A receipt: a photograph of it, or the file the shop sent. */
+export async function addReceipt(db: Db, files: Files, me: string, bytes: Uint8Array): Promise<NonNullable<Receipt["file"]>> {
+  if (String.fromCharCode(...bytes.slice(0, 5)) !== "%PDF-") return { ...(await keepPicture(db, files, { role: "portal_person", me }, me, "receipt", bytes)), type: "image/webp" };
+  const id = newId();
+  const path = `private/${id}.pdf`;
+  await db.as("portal_person", async (q) => {
+    await keepFile(q, id, me, "receipt", { path, type: "application/pdf" });
+    await files.write(path, bytes);
+  }, me);
+  return { file: id, type: "application/pdf" };
 }
 export async function openPersonFile(db: Db, files: Files, id: string, me: string, staff: boolean) {
   const ask = (role: "portal_person" | "portal_studio") => db.as(role, (q) => q<{ file: { path: string; type: string } }>("select file from portal.person_files where id = $1", [id]), me);

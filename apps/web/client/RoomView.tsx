@@ -1,25 +1,28 @@
 "use client";
 import Link from "next/link";
-import { useId, useRef, useState } from "react";
-import { lastConsent, lastRequest, newId, previewIsOn, type Cards, type HomeSummary, type Person, type Visit } from "@ljuset/domain";
+import { useState } from "react";
+import { newTip, saleTodos, type Cards, type HomeSummary, type Visit } from "@ljuset/domain";
 import { firstName } from "@ljuset/i18n/client";
+import { sellingTexts } from "@ljuset/i18n/selling";
 import { Altered } from "@/components/Altered";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { Morph } from "@/components/Morph";
 import { Photo } from "@/components/Photo";
 import { routes as base } from "@/lib/routes";
-import { SellerPictures } from "./SellerPictures";
+import { Questions } from "./Questions";
 import { useMe } from "./me";
 import { VoicePlayer } from "./Voice";
 import { Wishes } from "./Wishes";
 import { useClientWords } from "./words";
 import css from "./Client.module.css";
+import own from "./selling/Selling.module.css";
 
 /** One client's own room: what Adam has chosen, what he says about it, and everything the client has going with him. */
 export function RoomView({ portal, now }: { portal: Cards; now: string }) {
-  const { t, routes } = useClientWords();
+  const { t, routes, locale } = useClientWords();
   const { person, circle, gateway } = useMe();
+  const { room: w } = sellingTexts(locale);
   if (!person) return null;
   const room = circle.rooms[0];
   const homeOf = (id?: string) => portal.homes.find((h) => h.id === id);
@@ -33,6 +36,9 @@ export function RoomView({ portal, now }: { portal: Cards; now: string }) {
   const visits = circle.visits.filter((v) => !v.cancelledAt && homeOf(v.listingId) && (v.checkedInAt || !v.start || v.start > now)).sort((a, b) => (b.start ?? b.createdAt).localeCompare(a.start ?? a.createdAt));
   const greeting = room?.greeting?.trim();
   const shelf = chosen.length + early.length > 0;
+  // Someone who only sells, or has been given a presentation, is not looking for a home.
+  const looks = person.roles.some((r) => r === "member" || r === "viewing");
+  const presented = circle.intakes.toSorted((a, b) => b.sentAt!.localeCompare(a.sentAt!))[0];
 
   return (
     <>
@@ -54,8 +60,20 @@ export function RoomView({ portal, now }: { portal: Cards; now: string }) {
         </div>
 
         {sells.map((h) => (
-          <Sale key={h.id} home={h} person={person} now={now} />
+          <Sale key={h.id} home={h} />
         ))}
+
+        {presented && (
+          <section className={css.part}>
+            <h2>{w.presentation.title}</h2>
+            <p className="lead">{w.presentation.text(presented.address)}</p>
+            <p>
+              <Link href={routes.presentation} className="action">
+                {w.presentation.open}
+              </Link>
+            </p>
+          </section>
+        )}
 
         {shelf && (
           <section className={css.chosen} aria-labelledby="utvalt">
@@ -97,8 +115,7 @@ export function RoomView({ portal, now }: { portal: Cards; now: string }) {
             </p>
           </section>
         )}
-        {/* Someone who only sells is not looking for a home, so an empty shelf would say nothing. */}
-        {!shelf && person.roles.some((r) => r !== "seller") && (
+        {!shelf && looks && (
           <section className={css.part}>
             <h2>{t.room.chosen}</h2>
             <p className="lead">{t.room.chosenNone}</p>
@@ -123,9 +140,23 @@ export function RoomView({ portal, now }: { portal: Cards; now: string }) {
           )}
         </section>
 
-        {person.roles.some((r) => r !== "seller") && <Wishes homes={portal.homes} />}
+        {looks && <Wishes homes={portal.homes} />}
 
         <Questions homes={portal.homes} />
+
+        {(circle.books.length > 0 || person.roles.some((r) => r !== "viewing")) && (
+          <section className={css.part}>
+            <h2>{w.book.title}</h2>
+            <p>{circle.books.length ? circle.books.map((b) => b.address).join(", ") : w.book.text}</p>
+            <p>
+              <Link href={routes.book} className={css.second}>
+                {circle.books.length ? w.book.open : w.book.start}
+              </Link>
+            </p>
+          </section>
+        )}
+
+        <Tip />
 
         <section className={css.part}>
           <h2>{t.room.account}</h2>
@@ -187,160 +218,68 @@ function VisitLine({ visit: v, home }: { visit: Visit; home: HomeSummary }) {
   );
 }
 
-function Questions({ homes }: { homes: HomeSummary[] }) {
-  const { t, format, say } = useClientWords();
-  const { circle, send, busy, error } = useMe();
-  const id = useId();
-  const form = useRef<HTMLFormElement>(null);
-  const [about, setAbout] = useState("");
-  const [text, setText] = useState("");
-  const asked = [...circle.questions].reverse();
-  const home = (listing?: string) => homes.find((h) => h.id === listing)?.address;
-  const date = (iso: string) => format.date(new Date(iso));
-  return (
-    <section className={css.part}>
-      <h2>{t.room.ask}</h2>
-      <form
-        ref={form}
-        className={css.ask}
-        onSubmit={async (e) => {
-          e.preventDefault();
-          if (!text.trim()) return form.current?.querySelector("textarea")?.focus();
-          if (await send({ do: "ask", id: newId(), kind: "question", text: text.trim(), ...(about ? { listingId: about } : {}) })) setText("");
-        }}
-      >
-        <div className={css.field}>
-          <label htmlFor={`${id}-about`}>{t.room.about}</label>
-          <select id={`${id}-about`} value={about} onChange={(e) => setAbout(e.target.value)}>
-            <option value="">{t.room.aboutNone}</option>
-            {homes.map((h) => (
-              <option key={h.id} value={h.id}>
-                {h.address}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className={css.field}>
-          <label htmlFor={id}>{t.room.askLabel}</label>
-          <textarea id={id} rows={3} maxLength={4000} value={text} onChange={(e) => setText(e.target.value)} />
-        </div>
-        <button type="submit" className="action" disabled={busy}>
-          {t.room.askSend}
-        </button>
-        {error && (
-          <p className={css.error} role="alert">
-            {error === "wait" ? say.form.wait : say.form.failed}
-          </p>
-        )}
-      </form>
-      {asked.length > 0 && (
-        <ul className={css.talk} aria-live="polite">
-          {asked.map((q) => (
-            <li key={q.id}>
-              <p className="soft">
-                {t.room.asked(date(q.at))}
-                {home(q.listingId) && `, ${home(q.listingId)}`}
-              </p>
-              <p className={css.quote}>{q.text}</p>
-              {q.answer ? (
-                <div className={css.says}>
-                  <p>{q.answer}</p>
-                  <p className="soft">{t.room.answered(date(q.answeredAt!))}</p>
-                </div>
-              ) : (
-                <p className="soft">{t.room.waiting}</p>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-}
-
-/** What the seller says yes to. A new wording gets a new version, and the old answers keep the words they were given to. */
-export const CONSENT_VERSION = "2026-12-28";
-
-function Sale({ home: h, person, now }: { home: HomeSummary; person: Person; now: string }) {
-  const { t, format, say, routes, locale } = useClientWords();
-  const { circle, send, busy, error } = useMe();
-  const id = useId();
-  const words = t.room.sell;
-  const last = lastConsent(circle, h.id);
-  const [changing, setChanging] = useState(false);
-  const [name, setName] = useState("");
-  const [missing, setMissing] = useState(false);
-  const days = circle.rules.preview?.days;
-  const running = circle.previews.find((p) => p.listingId === h.id && previewIsOn(p, now));
-  async function answer(says: "yes" | "no") {
-    if (!name.trim()) return setMissing(true);
-    if (await send({ do: "consent", id: newId(), listingId: h.id, says, name: name.trim(), text: words.terms(days!), version: `${CONSENT_VERSION} ${locale}` })) setChanging(false);
-  }
+/** The seller's own home, and the way to everything about the sale. */
+function Sale({ home: h }: { home: HomeSummary }) {
+  const { say, t, routes, locale } = useClientWords();
+  const { circle } = useMe();
+  const { sale: w } = sellingTexts(locale).room;
   return (
     <section className={css.sale}>
-      <h2>{words.title}</h2>
       <article>
-        <Link href={routes.home(h.slug)} className={css.view}>
+        <Link href={routes.sale} className={css.view}>
           <Photo picture={h.hero} sizes="(min-width: 60rem) 50vw, 100vw" focus={h.heroFocus} priority alt="" />
-          <span className="sr">{t.room.see(h.address)}</span>
+          <span className="sr">{w.open}</span>
         </Link>
         <Altered picture={h.hero} place="above" />
         <div className={css.saleWords}>
-          <h3 lang="sv">{h.address}</h3>
+          <h2>{w.title}</h2>
           <p>
-            <span className="soft">{words.status}</span>
+            <span lang="sv">{h.address}</span>
             <br />
-            {h.early !== undefined ? say.home.early.own : say.status[h.status]}
+            <span className="soft">
+              {t.room.sell.status}: {(h.early !== undefined ? say.home.early.own : say.status[h.status]).toLowerCase()}
+            </span>
           </p>
+          <p className="lead">{w.waits(saleTodos(circle, h.id).length)}</p>
           <p>
-            <Link href={routes.home(h.slug)} className="quiet">
-              {words.look}
+            <Link href={routes.sale} className="action">
+              {w.open}
             </Link>
           </p>
         </div>
       </article>
-      <SellerPictures key={lastRequest(circle, h.id)?.id} listingId={h.id} person={person} />
-      <div className={css.consent}>
-        <h3>{words.consent}</h3>
-        {running && <p>{words.running(format.date(new Date(running.until)))}</p>}
-        {!days ? (
-          <p className="soft">{words.off}</p>
-        ) : last && !changing ? (
-          <>
-            <p>{(last.says === "yes" ? words.saidYes : words.saidNo)(format.date(new Date(last.at)))}</p>
-            <button type="button" className={css.second} onClick={() => setChanging(true)}>
-              {words.change}
-            </button>
-          </>
-        ) : (
-          <>
-            <p>{words.explain}</p>
-            <p className={css.terms}>{words.terms(days)}</p>
-            <div className={css.field}>
-              <label htmlFor={id}>{words.name}</label>
-              <input id={id} autoComplete="name" value={name} placeholder={person.name} aria-invalid={missing} aria-describedby={missing ? `${id}-error` : undefined} onChange={(e) => (setName(e.target.value), setMissing(false))} />
-              {missing && (
-                <p id={`${id}-error`} className={css.error}>
-                  {t.account.wrong.name}
-                </p>
-              )}
-            </div>
-            <p className={css.acts}>
-              <button type="button" className={css.second} disabled={busy} onClick={() => answer("yes")}>
-                {words.yes}
-              </button>
-              <button type="button" className={css.second} disabled={busy} onClick={() => answer("no")}>
-                {words.no}
-              </button>
-            </p>
-            {error && (
-              <p className={css.error} role="alert">
-                {say.form.failed}
-              </p>
-            )}
-          </>
-        )}
-      </div>
+    </section>
+  );
+}
+
+/** A link to pass on. It is made the first time it is asked for, so nobody has one without having wanted it. */
+function Tip() {
+  const { locale } = useClientWords();
+  const { person, send, gateway, busy } = useMe();
+  const { tip: w } = sellingTexts(locale).room;
+  const [copied, setCopied] = useState(false);
+  const url = person?.tip && gateway.tipUrl(person.tip, locale);
+  async function share() {
+    const code = person!.tip ?? newTip();
+    if (!person!.tip && !(await send({ do: "tip", code }))) return;
+    const address = gateway.tipUrl(code, locale);
+    // The link viewer has no share sheet of its own to offer.
+    if (typeof navigator.share === "function" && !process.env.NEXT_PUBLIC_PREVIEW) await navigator.share({ text: w.message(address) }).catch(() => {});
+    else await navigator.clipboard.writeText(address).then(() => setCopied(true), () => {});
+  }
+  return (
+    <section className={css.part}>
+      <h2>{w.title}</h2>
+      <p>{w.text}</p>
+      {url && <p className={own.url}>{url}</p>}
+      <p className={css.acts}>
+        <button type="button" className={css.second} disabled={busy} onClick={() => void share()}>
+          {w.share}
+        </button>
+        <span role="status" className="soft">
+          {copied ? w.copied : ""}
+        </span>
+      </p>
     </section>
   );
 }

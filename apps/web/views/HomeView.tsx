@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { useEffect } from "react";
 import type { ReactNode } from "react";
 import { type AgentView, type Home, type KnowledgeLayer, lendingRulesOn, newId, upcomingViewings } from "@ljuset/domain";
 import { Altered } from "@/components/Altered";
@@ -53,7 +54,9 @@ interface Props {
 
 export function HomeView({ home: h, next, agent, syncedAt, now, rates }: Props) {
   const { say, format, routes, locale } = useWords();
-  const { circle } = useMe();
+  const { circle, gateway } = useMe();
+  // Counted without a name, for the one who sells the home.
+  useEffect(() => gateway.saw?.(h.id), [gateway, h.id]);
   const { t: words } = useClientWords();
   /** The latest time this client stood in the home. */
   const visit = circle.visits.filter((v) => v.listingId === h.id && v.checkedInAt).sort((a, b) => b.checkedInAt!.localeCompare(a.checkedInAt!))[0];

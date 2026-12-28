@@ -6,14 +6,14 @@ import { dayToIso, isoToDay } from "./Client";
 import { Field, Tick } from "./common";
 import css from "../Studio.module.css";
 
-const KINDS = ["viewing", "client", "application"] as const;
+const KINDS = ["viewing", "client", "book", "application"] as const;
 
 /** What Adam and Mäklarringen have decided. Empty until they have. */
 export function Rules() {
   const { circle, act, busy } = useStudio();
   const { p } = useStudioWords();
   const words = p.rules;
-  const { approvedAt, preview, keep, ai } = circle.rules;
+  const { approvedAt, preview, keep, ai, morning } = circle.rules;
   const start = { approved: isoToDay(approvedAt), on: !!preview, days: String(preview?.days ?? ""), monthly: ai ? String(ai.monthly) : "", keep: Object.fromEntries(KINDS.map((k) => [k, String(keep?.[k] ?? "")])) as Record<(typeof KINDS)[number], string> };
   const [told, setTold] = useState(start);
   const [wrong, setWrong] = useState<"days" | "monthly">();
@@ -25,7 +25,7 @@ export function Rules() {
     if (told.on && !(Number.isInteger(days) && days >= 1 && days <= 60)) return setWrong("days");
     if (told.monthly.trim() && !(Number.isInteger(monthly) && monthly >= 0 && monthly <= 1e6)) return setWrong("monthly");
     const months = Object.fromEntries(KINDS.flatMap((k) => (Number(told.keep[k]) >= 1 ? [[k, Math.min(120, Math.round(Number(told.keep[k])))]] : [])));
-    const rules: Kept = { ...(told.approved ? { approvedAt: dayToIso(told.approved) } : {}), ...(told.on ? { preview: { days } } : {}), ...(Object.keys(months).length ? { keep: months } : {}), ...(monthly > 0 ? { ai: { monthly } } : {}) };
+    const rules: Kept = { ...(told.approved ? { approvedAt: dayToIso(told.approved) } : {}), ...(told.on ? { preview: { days } } : {}), ...(Object.keys(months).length ? { keep: months } : {}), ...(monthly > 0 ? { ai: { monthly } } : {}), ...(morning ? { morning } : {}) };
     await act({ do: "rules", rules });
   }
   return (

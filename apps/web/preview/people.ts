@@ -1,4 +1,4 @@
-import { addTurn, applyClient, askedViews, applyLead, applyStaff, buildPortal, clearDue, emptyCircle, englishOf, hashCode, heldHomes, isCode, isStaff, movedViewings, newCode, newId, NO_NOTICES, onlyFor, openHomes, openKey, portalFor, shortPortal, tell, translatePortal, tryKey, type Circle, type AssociationReport, type Library, type Person, type Portal } from "@ljuset/domain";
+import { addTurn, applyClient, askedViews, applyLead, applyStaff, buildPortal, clearDue, emptyCircle, englishOf, forStudio, hashCode, heldHomes, isCode, isStaff, likenessOf, lookIn, movedViewings, newCode, newId, NO_NOTICES, noticesOf, onlyFor, openHomes, openKey, portalFor, saleNumbers, shortPortal, tell, translatePortal, tryKey, type Circle, type AssociationReport, type Library, type Person, type Portal } from "@ljuset/domain";
 import { ENTRANCE, OVERRIDES_IN_ENGLISH } from "@ljuset/domain/overrides";
 import type { Locale } from "@ljuset/i18n";
 import { ClientError, type AiState, type ClientGateway, type Dictate } from "@/client/gateway";
@@ -115,7 +115,8 @@ export class LinkPeople {
     const snap = await this.db.doc("studio/clients").get();
     const kept = snap.data()?.circle as Circle | undefined;
     const adam: Person = { id: ADAM, name: "Adam Lindberg", language: "sv", state: "active", roles: ["owner"], homes: [], notices: NO_NOTICES, createdAt: now() };
-    return kept ? { ...emptyCircle(), ...kept } : { ...emptyCircle(), people: [adam] };
+    // Someone kept before a kind of notice existed gets what a new client begins with.
+    return kept ? { ...emptyCircle(), ...kept, people: kept.people.map((p) => ({ ...p, notices: noticesOf(p) })) } : { ...emptyCircle(), people: [adam] };
   }
   /** Reads what is there, works on it and writes it back. */
   async change(work: (circle: Circle) => Circle): Promise<Circle> {
@@ -140,7 +141,11 @@ export class LinkPeople {
   }
   /** What the one whose eyes are borrowed has of their own. A seller's pictures come with the question, as they do from the server. */
   own(circle = this.#seen.circle): Circle {
-    const mine = onlyFor(circle, this.#seen.view, now());
+    const homes = this.#seen.all?.sv.homes ?? [];
+    const mine = onlyFor(circle, this.#seen.view, now(), (id) => {
+      const home = homes.find((h) => h.id === id);
+      return home && saleNumbers(circle, id, likenessOf({ ...home, roomCount: home.roomCount }));
+    });
     return { ...mine, pictureRequests: mine.pictureRequests.map((r) => ({ ...r, views: this.#library ? askedViews(this.#library, r) : [] })) };
   }
   /** The pages as the one whose eyes are borrowed would see them. */
@@ -172,7 +177,8 @@ export class LinkPeople {
     return id;
   }
   async #fetchSounds(circle: Circle) {
-    const wanted = circle.rooms.flatMap((r) => r.homes.flatMap((h) => (h.voice && !this.#sounds.has(h.voice.file) ? [h.voice.file] : [])));
+    const all = [...circle.rooms.flatMap((r) => r.homes.map((h) => h.voice)), ...circle.intakes.map((i) => i.voice)];
+    const wanted = all.flatMap((v) => (v && !this.#sounds.has(v.file) ? [v.file] : []));
     for (const id of wanted) {
       this.#sounds.set(id, "");
       const read = async (i: number) => (await this.db.doc(`studio/voice-${id}-${i}`).get()).data() as { of: number; piece: string } | undefined;
@@ -186,6 +192,19 @@ export class LinkPeople {
       this.#seen = { ...this.#seen, sounds: this.#seen.sounds + 1 };
       this.#tell();
     }
+  }
+
+  async #keepPicture(file: File) {
+    const assets = await use<Assets>("assets");
+    if (!assets) throw new ClientError("network");
+    const { blob, width, height } = await shrink(file, false).catch(() => Promise.reject(new ClientError("file")));
+    const kept = await assets.upload(blob).catch(() => Promise.reject(new ClientError("network")));
+    return { file: kept.id, width, height };
+  }
+  async #download(filename: string, data: string) {
+    const downloads = await use<{ save(file: { filename: string; data: string }): Promise<unknown> }>("downloads");
+    if (!downloads) throw new ClientError("network");
+    await downloads.save({ filename, data });
   }
 
   /** What stands behind a key, without using it up. */
@@ -204,6 +223,7 @@ export class LinkPeople {
       door,
       kind: key?.kind,
       ...(door === "open" ? { name: circle.people.find((p) => p.id === (key?.personId ?? signedIn))?.name, greeting: key?.greeting } : {}),
+      ...(door === "open" && key?.opens ? { opens: key.opens } : {}),
       ...(seen ? { behind: { picture: seen.hero, focus: seen.heroFocus } } : {}),
       ...(home ? { home: { slug: home.slug, address: home.address } } : {}),
     };
@@ -218,13 +238,18 @@ export class LinkPeople {
       const circle = await this.change((c) => applyClient(c, view, command, (id) => open.has(id), now())).catch(() => Promise.reject(new ClientError("network")));
       return this.own(circle);
     },
-    addPicture: async (file) => {
+    addPicture: (file) => this.#keepPicture(file),
+    addReceipt: async (file) => {
+      if (file.type !== "application/pdf") {
+        const { file: id, ...size } = await this.#keepPicture(file);
+        return { file: id, type: "image/webp", ...size };
+      }
       const assets = await use<Assets>("assets");
       if (!assets) throw new ClientError("network");
-      const { blob, width, height } = await shrink(file, false).catch(() => Promise.reject(new ClientError("file")));
-      const kept = await assets.upload(blob).catch(() => Promise.reject(new ClientError("network")));
-      return { file: kept.id, width, height };
+      return { file: (await assets.upload(file).catch(() => Promise.reject(new ClientError("network")))).id, type: "application/pdf" };
     },
+    tipUrl: (code, locale) => `${LINK_ADDRESS}${hashOf(`${routesFor(locale).start === "/" ? "" : routesFor(locale).start}/tips-${code}`)}`,
+    save: (name, text) => this.#download(name, text),
     file: (id) => this.#sounds.get(id) ?? `/_blob/${id}`,
     sendForm: async (lead) => {
       await this.change((c) => applyLead(c, lead, now()));
@@ -265,9 +290,7 @@ export class LinkPeople {
       return result;
     },
     exportAll: async () => {
-      const downloads = await use<{ save(file: { filename: string; data: string }): Promise<unknown> }>("downloads");
-      if (!downloads) throw new ClientError("network");
-      await downloads.save({ filename: "ljuset-hemma.json", data: JSON.stringify(this.own(), null, 2) });
+      await this.#download("ljuset-hemma.json", JSON.stringify(this.own(), null, 2));
     },
     leave: async () => this.look(VISITOR, true),
     removeAll: async () => {
@@ -308,7 +331,10 @@ export class LinkPeople {
     const { view, circle } = this.#seen;
     const me = isStaff(circle.people.find((p) => p.id === view)) ? view : ADAM;
     /** An assistant never sees a link that signs someone in. */
-    const fit = (c: Circle) => (me === ADAM ? c : { ...c, messages: c.messages.filter((m) => m.kind !== "signin") });
+    const fit = (c: Circle) => {
+      const seen = forStudio(c);
+      return me === ADAM ? seen : { ...seen, messages: seen.messages.filter((m) => m.kind !== "signin") };
+    };
     const lost = () => Promise.reject(new StudioError("network"));
     return {
       ...homes,
@@ -327,8 +353,9 @@ export class LinkPeople {
         return after;
       },
       people: async () => fit(await this.people().catch(lost)),
-      act: async (command) => fit(await this.change((c) => applyStaff(c, command, me, now())).catch(lost)),
+      act: async (command) => fit(await this.change((c) => applyStaff(c, command, me, now(), lookIn((this.#seen.all?.sv.homes ?? []).filter((h) => this.#seen.open.has(h.id))))).catch(lost)),
       voice: (_client, sound) => this.keepSound(sound),
+      intakePicture: (_client, file) => this.#keepPicture(file).catch((e: ClientError) => Promise.reject(new StudioError(e.code === "file" ? "file" : "network"))),
       file: (id) => this.client.file(id),
       keyUrl: (code, locale) => `${LINK_ADDRESS}${hashOf(routesFor(locale).open(code))}`,
       canWrite: async () => !!(await soon(this.#sample)) && !this.#refused,

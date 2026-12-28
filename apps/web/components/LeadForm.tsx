@@ -1,8 +1,9 @@
 "use client";
-import { useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { newId, validateLead, type LeadErrors, type LeadKind } from "@ljuset/domain";
 import { useMe } from "@/client/me";
 import { chooseKind, useChosenKind } from "@/lib/lead-kind";
+import { tipFrom } from "@/lib/tip";
 import { useWords } from "@/lib/words";
 import css from "./LeadForm.module.css";
 
@@ -25,6 +26,7 @@ export function LeadForm({ kinds, listingId, calendarUrl }: Props) {
   const [problem, setProblem] = useState<"wait" | "failed">();
   const [sending, setSending] = useState(false);
   const { person, gateway, send: tell } = useMe();
+  useEffect(() => void tipFrom(location.search), []);
   /** Someone signed in asks from their own room, where the answer comes too. */
   const own = !!person && !!listingId;
 
@@ -38,6 +40,7 @@ export function LeadForm({ kinds, listingId, calendarUrl }: Props) {
       message: String(data.get("message") ?? "") || undefined,
       marketingConsent: data.get("marketing") === "on",
       listingId,
+      via: tipFrom(),
     };
     setProblem(undefined);
     if (own) {

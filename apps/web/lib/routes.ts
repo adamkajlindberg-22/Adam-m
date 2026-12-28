@@ -20,7 +20,13 @@ export function routesFor(locale: Locale) {
     open: (code: string) => to(`/nyckel/${code}`),
     signIn: to("/logga-in"),
     room: to("/mitt-rum"),
+    /** What Adam would do with someone's home, made before he comes to visit. */
+    presentation: to("/presentation"),
+    sale: to("/forsaljning"),
+    book: to("/vardeboken"),
     account: to("/konto"),
+    /** The link a client passes on to a friend. */
+    tip: (code: string) => `${to("/")}?tips=${code}#nyckeln`,
     studio: to("/studio"),
   };
 }

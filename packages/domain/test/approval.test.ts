@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  applyClient, applyCommand, applyStaff, approvalOf, askedViews, emptyCircle, emptyLibrary, forget, mayAskAbout, onlyFor, pictureAnswers, picturesToAsk, readClientCommand, readStaffCommand, records, settleAnswer,
+  applyClient, applyCommand, applyStaff, approvalOf, askedViews, emptyCircle, emptyLibrary, forget, mayAskAbout, onlyFor, sellerAnswers, picturesToAsk, readClientCommand, readStaffCommand, records, settleAnswer,
   type Circle, type ClientCommand, type Library, type Listing, type Person, type StaffCommand, type StoredPicture,
 } from "../src/index";
 
@@ -76,12 +76,12 @@ describe("the seller's answer", () => {
   });
   it("waits on Adam's desk until he has taken care of it, and puts the approved versions on the page", () => {
     const yes = say(asked, "sara", reply());
-    expect(pictureAnswers(asked, library)).toEqual([]);
-    expect(pictureAnswers(yes, library)).toMatchObject([{ kind: "pictures", listingId: "H", answer: { id: "s1" } }]);
+    expect(sellerAnswers(asked, library)).toEqual([]);
+    expect(sellerAnswers(yes, library)).toMatchObject([{ kind: "pictures", listingId: "H", answer: { id: "s1" } }]);
     const edit = settleAnswer(library.edits[0]!, yes.pictureRequests[0]!, yes.pictureAnswers[0]!);
     expect(edit).toMatchObject({ versions: { a: "v1", b: "v2" }, seenAnswer: "s1" });
     expect(edit.waiting).toBeUndefined();
-    expect(pictureAnswers(yes, applyCommand(library, { do: "edit", edit }, NOW))).toEqual([]);
+    expect(sellerAnswers(yes, applyCommand(library, { do: "edit", edit }, NOW))).toEqual([]);
   });
   it("changes nothing on the page when the seller wants something else, or when Adam has worked on after asking", () => {
     const no = say(asked, "sara", reply({ says: "changes", notes: { b: "För mörk" } }));

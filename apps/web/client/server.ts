@@ -1,5 +1,6 @@
 "use client";
 import type { TalkTurn } from "@ljuset/domain";
+import { routesFor } from "@/lib/routes";
 import { ClientError, type AiState, type ClientGateway, type Passkey, type Who } from "./gateway";
 
 const codes: Record<number, ClientError["code"]> = { 400: "input", 401: "closed", 404: "closed", 413: "large", 415: "file", 429: "wait" };
@@ -20,6 +21,12 @@ const changed = () => listeners.forEach((l) => l());
 const forgetHint = () => {
   document.cookie = "who=; path=/; max-age=0";
   changed();
+};
+
+const handOver = (name: string, blob: Blob) => {
+  const url = URL.createObjectURL(blob);
+  Object.assign(document.createElement("a"), { href: url, download: name }).click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
 };
 
 /** The browser's half of a passkey is only fetched by whoever uses one. */
@@ -57,15 +64,16 @@ export const serverGateway: ClientGateway = {
   },
   send: async (command) => (await ask("/api/me", json(command))).json(),
   addPicture: async (file) => (await ask("/api/me/picture", { method: "POST", body: file })).json(),
+  addReceipt: async (file) => (await ask("/api/me/receipt", { method: "POST", body: file })).json(),
   file: (id) => `/api/fil/${id}`,
   sendForm: async (lead) => (await (await ask("/api/form", json(lead), [429])).json()).status,
   askForLink: async (email) => (await (await ask("/api/link", json({ email }), [429])).json()).status,
   useKey: async (code, guest) => (await ask("/api/key", json({ code, guest }), [410, 429])).json(),
-  async exportAll() {
-    const url = URL.createObjectURL(await (await ask("/api/me/export")).blob());
-    Object.assign(document.createElement("a"), { href: url, download: "ljuset-hemma.json" }).click();
-    setTimeout(() => URL.revokeObjectURL(url), 10_000);
-  },
+  // A page left at once still counts, and one that cannot be counted is nothing to tell anyone about.
+  saw: (listingId) => void fetch("/api/seen", { ...json({ listingId }), keepalive: true }).catch(() => {}),
+  tipUrl: (code, locale) => location.origin + routesFor(locale).tip(code),
+  save: async (name, text) => handOver(name, new Blob([text], { type: "text/csv;charset=utf-8" })),
+  exportAll: async () => handOver("ljuset-hemma.json", await (await ask("/api/me/export")).blob()),
   async leave() {
     await ask("/api/me", { method: "DELETE" });
     changed();

@@ -2,6 +2,7 @@
 import { useRef, useState } from "react";
 import { EMAIL, hashCode, isOwner, isPhone, KEY_DAYS, keyState, newCode, newId, sameContact, STAFF_PARTS, zonedTime, type ClientCard, type ClientQuestion, type ClientRoom, type HomeLink, type Person, type Role } from "@ljuset/domain";
 import { useStudio, useStudioWords } from "../context";
+import { IntakeList, presentTo } from "../mandates/Intakes";
 import { Thumb } from "../Thumb";
 import { Answer } from "./Desk";
 import { Choice, Field, Share, Tick, useHomes } from "./common";
@@ -68,6 +69,7 @@ export function Client({ id }: { id: string }) {
           </p>
         )}
       </div>
+      <Ties person={person} />
       {person.state !== "active" && (
         <p className={css.warn} role="status">
           {person.state === "leaving" ? words.removed : words.paused}
@@ -109,6 +111,59 @@ export function Client({ id }: { id: string }) {
         {touch && <Details person={person} />}
       </div>
     </>
+  );
+}
+
+/** What a client has with Adam beyond the search for a home: a sale, a presentation, a book. */
+function Ties({ person }: { person: Person }) {
+  const { circle, href, may } = useStudio();
+  const { m, say } = useStudioWords();
+  const homes = useHomes();
+  if (person.roles.includes("assistant") || !may("clients")) return null;
+  const digits = (x?: string) => x?.replace(/\D/g, "").replace(/^(46|0)/, "");
+  const asked = circle.applications.find((a) => a.via && (a.contact.toLowerCase() === person.email || (!!person.phone && digits(a.contact) === digits(person.phone))));
+  const via = asked && circle.people.find((x) => x.tip === asked.via);
+  const sells = person.homes.filter((h) => h.as === "seller");
+  const intakes = circle.intakes.filter((i) => i.personId === person.id);
+  const books = circle.books.filter((b) => b.personId === person.id);
+  return (
+    <div className={css.stackTight}>
+      {via && <p>{m.card.via(via.name)}.</p>}
+      {person.book && !books.length && <p>{m.card.book}.</p>}
+      {books.map((b) => {
+        const done = circle.bookEvents.filter((e) => e.bookId === b.id).sort((x, y) => y.on.localeCompare(x.on));
+        return (
+          <details key={b.id}>
+            <summary>
+              {m.card.bookShared}: {b.address}
+            </summary>
+            <p className="soft">{[b.area && say.agentPage.areaNames[b.area], b.rooms && say.facts.roomCount(String(b.rooms)), b.livingArea && `${b.livingArea} m²`, b.builtYear].filter(Boolean).join(", ")}</p>
+            <ul>
+              {done.map((e) => (
+                <li key={e.id}>
+                  {e.on.slice(0, 4)}: {e.what}
+                </li>
+              ))}
+            </ul>
+          </details>
+        );
+      })}
+      {may("homes") && sells.map((h) => (
+        <a key={h.id} href={href(`salj-${h.id}`)} className="quiet">
+          {m.card.sale}: {homes.address(h.id)}
+        </a>
+      ))}
+      {intakes.length > 0 && (
+        <div className={css.people}>
+          <IntakeList of={person.id} />
+        </div>
+      )}
+      {person.state === "active" && (
+        <a href={href("intag-nytt")} className="quiet" onClick={() => presentTo({ person })}>
+          {m.intake.make}
+        </a>
+      )}
+    </div>
   );
 }
 
@@ -330,7 +385,7 @@ function Details({ person }: { person: Person }) {
   const change = (next: Partial<typeof told>) => (setTold({ ...told, ...next }), setWrong({}));
   const flip = <T,>(list: T[], one: T) => (list.includes(one) ? list.filter((x) => x !== one) : [...list, one]);
   const left = homes.all.filter((r) => !told.homes.some((h) => h.id === r.stored.listing.id));
-  const roles: Role[] = ["member", "seller", "viewing", ...(isOwner(me) ? (["assistant"] as const) : [])];
+  const roles: Role[] = ["member", "seller", "viewing", "resident", ...(isOwner(me) ? (["assistant"] as const) : [])];
   async function save(e: React.FormEvent) {
     e.preventDefault();
     const [name, email, phone] = [told.name.trim(), told.email.trim(), told.phone.trim()];

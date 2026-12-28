@@ -3,9 +3,10 @@ import type { Locale } from "./index";
 /** The Studio's words about people: clients, keys, viewings, rules and the lock on the Studio's own door. */
 const sv = {
   nav: { clients: "Kunder", viewings: "Visningar", more: "Mer" },
-  roles: { viewing: "Visningskund", member: "Köpare", seller: "Säljare", assistant: "Assistent", owner: "Du" },
+  roles: { viewing: "Visningskund", member: "Köpare", resident: "Bostadsägare", seller: "Säljare", assistant: "Assistent", owner: "Du" },
   roleHelp: {
     member: "Ser alla bostäder i sin helhet och får ett eget rum.",
+    resident: "Ser bostäderna som är ute, din presentation och sin egen Värdebok.",
     seller: "Ser sin egen bostad, även innan den visas för andra, och kan svara om förhandsvisning.",
     viewing: "Ser en bostad i sin helhet.",
     assistant: "Hjälper dig i Studion med det du kryssar för. Kan aldrig ta bort kunder.",
@@ -165,6 +166,7 @@ const sv = {
     handled: "Klart",
     question: (name: string) => `${name} frågar`,
     viewing: (name: string) => `${name} vill komma på visning`,
+    valuation: (name: string) => `${name} funderar på att sälja`,
     answer: "Ditt svar",
     send: "Svara",
     next: (name: string) => `Nästa steg med ${name}`,
@@ -193,7 +195,7 @@ const sv = {
     text: "Testversionen skickar inget. Här ser du vad som skulle ha gått iväg, till vem och hur.",
     none: "Inget utskick ännu.",
     to: (to: string) => `Till ${to}`,
-    kinds: { pictures: "Bilder att godkänna", signin: "Länk för att logga in", room: "Något nytt i rummet", answer: "Svar på en fråga", viewing: "Ändrad visning", preview: "Förhandsvisning öppnar", match: "Bostad som passar", followup: "Efter visningen" },
+    kinds: { pictures: "Bilder att godkänna", signin: "Länk för att logga in", room: "Något nytt i rummet", answer: "Svar på en fråga", viewing: "Ändrad visning", preview: "Förhandsvisning öppnar", match: "Bostad som passar", followup: "Efter visningen", text: "Text att godkänna", sale: "Nytt om försäljningen", reminder: "Påminnelse från Värdeboken", morning: "Morgonbrevet" },
     open: "Öppna länken",
   },
   rules: {
@@ -208,7 +210,7 @@ const sv = {
     daysHint: "Mellan 1 och 60.",
     keep: "Så länge sparas uppgifter",
     keepText: "Månader efter att personen senast var inne. Därefter raderas allt av sig självt. Tomt fält betyder att inget raderas.",
-    keepKinds: { viewing: "Visningskunder", client: "Köpare och säljare", application: "Förfrågningar från sidan" },
+    keepKinds: { viewing: "Visningskunder", client: "Köpare och säljare", book: "Den som har en Värdebok", application: "Förfrågningar från sidan" },
     save: "Spara reglerna",
   },
   knowledge: {
@@ -339,9 +341,10 @@ export type PeopleWords = typeof sv;
 
 const en: PeopleWords = {
   nav: { clients: "Clients", viewings: "Viewings", more: "More" },
-  roles: { viewing: "Viewing guest", member: "Buyer", seller: "Seller", assistant: "Assistant", owner: "You" },
+  roles: { viewing: "Viewing guest", member: "Buyer", resident: "Home owner", seller: "Seller", assistant: "Assistant", owner: "You" },
   roleHelp: {
     member: "Sees every home in full and gets a room of their own.",
+    resident: "Sees the homes that are out, your presentation and their own Home Book.",
     seller: "Sees their own home, also before others do, and can answer about a preview.",
     viewing: "Sees one home in full.",
     assistant: "Helps you in the Studio with what you tick. Can never remove clients.",
@@ -501,6 +504,7 @@ const en: PeopleWords = {
     handled: "Done",
     question: (name) => `${name} asks`,
     viewing: (name) => `${name} wants to come to a viewing`,
+    valuation: (name) => `${name} is thinking about selling`,
     answer: "Your answer",
     send: "Answer",
     next: (name) => `Next step with ${name}`,
@@ -529,7 +533,7 @@ const en: PeopleWords = {
     text: "The test version sends nothing. Here you see what would have gone out, to whom and how.",
     none: "No messages yet.",
     to: (to) => `To ${to}`,
-    kinds: { pictures: "Pictures to approve", signin: "Link to sign in", room: "Something new in the room", answer: "Answer to a question", viewing: "Changed viewing", preview: "A preview opens", match: "A home that fits", followup: "After the viewing" },
+    kinds: { pictures: "Pictures to approve", signin: "Link to sign in", room: "Something new in the room", answer: "Answer to a question", viewing: "Changed viewing", preview: "A preview opens", match: "A home that fits", followup: "After the viewing", text: "Text to approve", sale: "News about the sale", reminder: "Reminder from the Home Book", morning: "The morning letter" },
     open: "Open the link",
   },
   rules: {
@@ -544,7 +548,7 @@ const en: PeopleWords = {
     daysHint: "Between 1 and 60.",
     keep: "How long details are kept",
     keepText: "Months after the person was last inside. After that everything is deleted by itself. An empty field means that nothing is deleted.",
-    keepKinds: { viewing: "Viewing guests", client: "Buyers and sellers", application: "Requests from the page" },
+    keepKinds: { viewing: "Viewing guests", client: "Buyers and sellers", book: "Those with a Home Book", application: "Requests from the page" },
     save: "Save the rules",
   },
   knowledge: {

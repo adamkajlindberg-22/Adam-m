@@ -1,7 +1,7 @@
 "use client";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { entriesToCheck } from "@ljuset/domain/knowledge";
-import { clearDue, deskTasks, pictureAnswers, isOwner, records, staffMay, tasksOf, type Circle, type Draft, type Library, type StaffCommand, type StudioCommand } from "@ljuset/domain";
+import { clearDue, deskTasks, sellerAnswers, isOwner, records, staffMay, tasksOf, type Circle, type Draft, type Library, type StaffCommand, type StudioCommand } from "@ljuset/domain";
 import { AppearanceButton } from "@/components/Appearance";
 import { LanguageLink } from "@/components/LanguageLink";
 import Link from "next/link";
@@ -14,6 +14,11 @@ import { HomeEditor } from "./HomeEditor";
 import { Homes } from "./Homes";
 import { Log } from "./Log";
 import { Knowledge } from "./Knowledge";
+import { IntakeEditor } from "./mandates/IntakeEditor";
+import { IntakeRoom, NewIntake } from "./mandates/Intakes";
+import { SaleDesk } from "./mandates/SaleDesk";
+import { GoalsView, MorningLetter } from "./mandates/Today";
+import { unsaved } from "./mandates/shared";
 import { Profile } from "./Profile";
 import { Tasks } from "./Tasks";
 import { Client } from "./people/Client";
@@ -28,6 +33,7 @@ import { ViewingsDesk } from "./people/ViewingsDesk";
 import css from "./Studio.module.css";
 
 const Preview = lazy(() => import("./Preview"));
+const IntakePreview = lazy(() => import("./mandates/IntakePreview"));
 /** The workshops are fetched when they are opened. */
 const Darkroom = lazy(() => import("./workshop/Darkroom").then((m) => ({ default: m.Darkroom })));
 const Director = lazy(() => import("./workshop/Director").then((m) => ({ default: m.Director })));
@@ -36,8 +42,8 @@ const Films = lazy(() => import("./workshop/Films").then((m) => ({ default: m.Fi
 const Series = lazy(() => import("./workshop/Series").then((m) => ({ default: m.Series })));
 
 /** Every view and the tab it lies under. */
-const UNDER: Record<string, string> = { hem: "bostader", bild: "bostader", serie: "bostader", regi: "bostader", text: "bostader", film: "bostader", ny: "bostader", fil: "bostader", kund: "kunder", "bjud-in": "kunder", visning: "visningar", profil: "mer", hamtningar: "mer", utskick: "mer", kunskap: "mer", regler: "mer", sakerhet: "mer" };
-const TABS = new Set(["", "bostader", "kunder", "visningar", "mer", "visa"]);
+const UNDER: Record<string, string> = { hem: "bostader", bild: "bostader", serie: "bostader", regi: "bostader", text: "bostader", film: "bostader", ny: "bostader", fil: "bostader", kund: "kunder", "bjud-in": "kunder", intag: "kunder", salj: "bostader", visning: "visningar", profil: "mer", hamtningar: "mer", utskick: "mer", kunskap: "mer", regler: "mer", sakerhet: "mer", morgon: "", mal: "mer" };
+const TABS = new Set(["", "bostader", "kunder", "visningar", "mer", "visa", "prov"]);
 const WORKSHOPS = new Set(["bild", "serie", "regi", "text", "film"]);
 
 interface Props {
@@ -111,6 +117,7 @@ export function Studio({ gateway, view, href, here }: Props) {
         // Nothing is said when this fails: it is asked again in a moment.
         refresh: () => gateway.people().then(setCircle, () => {}),
         voice: (client, sound) => run(() => gateway.voice(client, sound)),
+        intakePicture: (client, file) => run(() => gateway.intakePicture(client, file)),
         drafts: drafts.current,
         work: work.current,
         develop: async (asked) => {
@@ -161,13 +168,13 @@ export function Studio({ gateway, view, href, here }: Props) {
     return () => clearTimeout(timer);
   }, [said]);
   useEffect(() => {
-    const warn = (e: BeforeUnloadEvent) => (drafts.current.size > 0 || work.current.size > 0) && e.preventDefault();
+    const warn = (e: BeforeUnloadEvent) => (drafts.current.size > 0 || work.current.size > 0 || unsaved.size > 0) && e.preventDefault();
     addEventListener("beforeunload", warn);
     return () => removeEventListener("beforeunload", warn);
   }, []);
 
   // "hem-<id>.pictures" is one home, opened at its pictures.
-  const [, asked = view, id = "", part] = /^(hem|visa|bild|serie|regi|text|film|kund|visning)-([^.]+)(?:\.([\w-]+))?$/.exec(view) ?? [];
+  const [, asked = view, id = "", part] = /^(hem|visa|bild|serie|regi|text|film|kund|visning|intag|prov|salj)-([^.]+)(?:\.([\w-]+))?$/.exec(view) ?? [];
   // An address nobody knows leads to what there is to do.
   const kind = asked in UNDER || TABS.has(asked) ? asked : "";
 
@@ -196,13 +203,14 @@ export function Studio({ gateway, view, href, here }: Props) {
   ] as const;
   const current = UNDER[kind] ?? kind;
   const owner = isOwner(state?.me);
+  const made = (id: string) => !!state?.circle.intakes.some((i) => i.id === id);
   const known = (id: string) => !!state && records(state.library).some((r) => r.stored.listing.id === id);
 
-  if (state && kind === "visa") {
+  if (state && (kind === "visa" || (kind === "prov" && made(id)))) {
     return (
       <StudioContext value={state}>
         <Suspense fallback={<p className={css.loading}>{t.source.fetching}</p>}>
-          <Preview id={id} />
+          {kind === "visa" ? <Preview id={id} /> : <IntakePreview id={id} />}
         </Suspense>
       </StudioContext>
     );
@@ -259,6 +267,7 @@ export function Studio({ gateway, view, href, here }: Props) {
                     {kind === "serie" && <Series key={view} homeId={id} />}
                   </Suspense>
                 )}
+                {kind === "salj" && (known(id) ? <SaleDesk key={id} id={id} /> : <Homes />)}
                 {kind === "fil" && <FileImport />}
                 {kind === "profil" && <Profile />}
                 {kind === "hamtningar" && <Log />}
@@ -266,6 +275,9 @@ export function Studio({ gateway, view, href, here }: Props) {
             )}
             {kind === "kunder" && <Clients />}
             {kind === "bjud-in" && <Invite />}
+            {state.may("clients") && (kind === "intag" || kind === "prov") && (id === "nytt" ? <NewIntake /> : made(id) ? <IntakeEditor key={id} id={id} /> : <IntakeRoom />)}
+            {kind === "morgon" && <MorningLetter />}
+            {kind === "mal" && owner && <GoalsView />}
             {kind === "kund" && (state.circle.people.some((x) => x.id === id) ? <Client key={id} id={id} /> : <Clients />)}
             {kind === "visningar" && <ViewingsDesk />}
             {kind === "visning" && <ViewingMode key={view} listingId={id} day={part ?? ""} />}
@@ -299,7 +311,7 @@ export function Studio({ gateway, view, href, here }: Props) {
 /** What waits for Adam among the clients. An assistant is only told about what they may do something about. */
 export const deskOf = ({ circle, library, may, me }: Pick<StudioState, "circle" | "library" | "may" | "me">) => {
   const draft = (id: string) => records(library).some((r) => r.stored.listing.id === id && r.state === "draft");
-  const answers = may("homes") ? pictureAnswers(circle, library) : [];
+  const answers = may("homes") ? sellerAnswers(circle, library) : [];
   return answers.concat(deskTasks(clearDue(circle, new Date().toISOString()), new Date().toISOString(), draft).filter((x) => (x.kind === "follow-up" ? may("viewings") : x.kind === "preview-over" ? isOwner(me) : may("clients"))));
 };
 

@@ -22,6 +22,8 @@ export interface KeyPage {
   behind?: { picture: Picture; focus?: [number, number] };
   /** The home a viewing's key leads to. */
   home?: { slug: string; address: string };
+  /** Leads straight to the presentation Adam has made. */
+  opens?: "presentation";
 }
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
@@ -37,7 +39,7 @@ export function KeyView({ page }: { page: KeyPage }) {
   const title = useRef<HTMLHeadingElement>(null);
   const viewing = page.kind === "viewing";
 
-  const target = viewing && page.home ? routes.home(page.home.slug) : routes.room;
+  const target = viewing && page.home ? routes.home(page.home.slug) : page.opens ? routes.presentation : routes.room;
   // The room is fetched while the client reads, so the door opens into something that is already there.
   useEffect(() => void (viewing && page.home && router.prefetch(target)), [router, target, viewing, page.home]);
   useEffect(() => void (stopped && title.current?.focus()), [stopped]);
@@ -95,7 +97,7 @@ export function KeyView({ page }: { page: KeyPage }) {
             <footer>{t.key.from}</footer>
           </blockquote>
         ) : (
-          <p className="lead">{viewing ? (first ? t.key.viewing.back(first) : t.key.viewing.text) : page.kind === "signin" ? t.key.signInText : t.key.text}</p>
+          <p className="lead">{viewing ? (first ? t.key.viewing.back(first) : t.key.viewing.text) : page.kind === "signin" ? t.key.signInText : page.opens ? t.key.presentation : t.key.text}</p>
         )}
         {viewing && !first ? (
           <CheckIn busy={state !== "ajar"} onEnter={open} />

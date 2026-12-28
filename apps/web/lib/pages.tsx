@@ -16,15 +16,19 @@ import { AreaView } from "@/views/AreaView";
 import { AskView } from "@/views/ask/AskView";
 import { CalculatorsView } from "@/views/CalculatorsView";
 import { cardsOf, lendingRulesOn, saleRulesOn } from "@ljuset/domain";
-import { AREA_FACTS, COUNTRY, isCompulsory, knownPlaces, PLACE_SOURCE, SCHOOL_SOURCE } from "@ljuset/domain/areas";
+import { AREA_FACTS, COUNTRY, isCompulsory, knownPlaces, nearHome, PLACE_SOURCE, SCHOOL_SOURCE } from "@ljuset/domain/areas";
 import { knowledgeTexts } from "@ljuset/i18n/knowledge";
 import { AREA_IDS, AREAS, type AreaId } from "./areas";
 import { factorsOf, openOwn, peekKey, worksHere } from "@ljuset/server";
 import { clientTexts } from "@ljuset/i18n/client";
+import { sellingTexts } from "@ljuset/i18n/selling";
 import { AccountView } from "@/client/AccountView";
 import { KeyView, type KeyPage } from "@/client/KeyView";
 import { Me } from "@/client/me";
 import { RoomView } from "@/client/RoomView";
+import { BookView } from "@/client/selling/BookView";
+import { PresentationView } from "@/client/selling/PresentationView";
+import { SaleView } from "@/client/selling/SaleView";
 import { SignInView } from "@/client/SignInView";
 import { getPortal, getPortalForMe } from "./data";
 import { fontCss, PRELOAD_FONTS } from "./font-css";
@@ -50,6 +54,7 @@ interface SlugProps {
 export function pagesFor(locale: Locale) {
   const { say } = texts(locale);
   const words = clientTexts(locale);
+  const selling = sellingTexts(locale);
   const routes = routesFor(locale);
   const know = knowledgeTexts(locale);
   const today = () => new Date().toISOString().slice(0, 10);
@@ -184,6 +189,7 @@ export function pagesFor(locale: Locale) {
           kind: peek.kind,
           name: peek.name,
           greeting: peek.greeting,
+          ...(peek.opens ? { opens: peek.opens } : {}),
           ...(seen ? { behind: { picture: seen.hero, focus: seen.heroFocus } } : {}),
           ...(home ? { home: { slug: home.slug, address: home.address } } : {}),
         };
@@ -206,6 +212,44 @@ export function pagesFor(locale: Locale) {
         return (
           <Me initial={circle}>
             <RoomView portal={cardsOf(await getPortalForMe(locale))} now={new Date().toISOString()} />
+          </Me>
+        );
+      },
+    },
+    presentation: {
+      metadata: { title: selling.presentation.title } satisfies Metadata,
+      Page: async () => {
+        const circle = await onlyMine();
+        if (!circle.intakes.length) redirect(routes.room);
+        return (
+          <Me initial={circle}>
+            <PresentationView portal={cardsOf(await getPortalForMe(locale))} near={Object.fromEntries(circle.intakes.flatMap((i) => (i.position ? [[i.id, nearHome(i.position)]] : [])))} now={new Date().toISOString()} />
+          </Me>
+        );
+      },
+    },
+    sale: {
+      metadata: { title: selling.sale.title } satisfies Metadata,
+      Page: async () => {
+        const circle = await onlyMine();
+        const { homes, agent, syncedAt } = await getPortalForMe(locale);
+        const mine = homes.filter((h) => circle.people[0]!.homes.some((x) => x.id === h.id && x.as === "seller"));
+        if (!mine.length) redirect(routes.room);
+        return (
+          <Me initial={circle}>
+            <SaleView homes={mine} agent={agent} syncedAt={syncedAt} now={new Date().toISOString()} />
+          </Me>
+        );
+      },
+    },
+    book: {
+      metadata: { title: selling.book.title, description: selling.book.lead } satisfies Metadata,
+      Page: async () => {
+        const circle = await onlyMine();
+        const { agent, syncedAt, guide } = await getPortal(locale);
+        return (
+          <Me initial={circle}>
+            <BookView agent={agent} syncedAt={syncedAt} rules={saleRulesOn(today(), guide?.rates)} />
           </Me>
         );
       },

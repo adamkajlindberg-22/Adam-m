@@ -2,9 +2,10 @@ import type { AreaKey } from "../areas/near";
 import type { LeadKind } from "../leads/gateway";
 import type { DocumentAccess } from "../listings/types";
 import type { AskedPicture, AskedView } from "../pictures/approval";
+import type { Picture } from "../portal/model";
 
-/** One person can have several of these at once. */
-export type Role = "viewing" | "member" | "seller" | "assistant" | "owner";
+/** One person can have several of these at once. A resident has a home that Adam may one day sell. */
+export type Role = "viewing" | "member" | "resident" | "seller" | "assistant" | "owner";
 /** What Adam can switch on for an assistant. Removing clients and signing in others is never among them. */
 export const STAFF_PARTS = ["homes", "clients", "viewings"] as const;
 export type StaffPart = (typeof STAFF_PARTS)[number];
@@ -15,7 +16,7 @@ export interface HomeLink {
   as: "viewing" | "seller" | "buyer";
 }
 
-export const NOTICES = ["room", "answer", "viewing", "preview", "match"] as const;
+export const NOTICES = ["room", "answer", "viewing", "preview", "match", "sale", "reminder"] as const;
 export type Notice = (typeof NOTICES)[number];
 /** Push comes with the app in stage 7. */
 export const CHANNELS = ["email", "sms"] as const;
@@ -41,6 +42,10 @@ export interface Person {
   aiAt?: string;
   createdAt: string;
   seenAt?: string;
+  /** The end of the link this person can pass on. A form that comes that way says so. */
+  tip?: string;
+  /** Has a book of value. The Studio is told that much and no more. Never written by hand. */
+  book?: boolean;
 }
 
 /** Adam's own card about a client. The client never sees it. */
@@ -59,6 +64,8 @@ export interface Key {
   hash: string;
   personId?: string;
   greeting?: string;
+  /** Leads straight to the presentation Adam has made before the first meeting. */
+  opens?: "presentation";
   /** A viewing's code hangs on a wall for everyone to scan, so it is kept to be shown again. */
   code?: string;
   listingId?: string;
@@ -128,7 +135,7 @@ export interface ClientQuestion {
   id: string;
   personId: string;
   listingId?: string;
-  kind: "question" | "viewing";
+  kind: "question" | "viewing" | "valuation";
   text: string;
   at: string;
   answer?: string;
@@ -193,6 +200,8 @@ export interface Application {
   message?: string;
   listingId?: string;
   marketing: boolean;
+  /** Whose link it came through. */
+  via?: string;
   at: string;
   handledAt?: string;
 }
@@ -244,6 +253,173 @@ export interface Preview {
   stoppedAt?: string;
 }
 
+/** The words of a home as they stand on its page, frozen when the seller is asked. */
+export interface AskedText {
+  headline?: string;
+  highlights: string[];
+  description: string[];
+  areaTexts: string[];
+}
+export interface TextRequest {
+  id: string;
+  listingId: string;
+  words: AskedText;
+  at: string;
+}
+/** The seller's written answer about the words. Never changed afterwards: a new answer is a new row. */
+export interface TextAnswer {
+  id: string;
+  requestId: string;
+  personId?: string;
+  name: string;
+  says: "yes" | "changes";
+  note?: string;
+  text: string;
+  version: string;
+  at: string;
+}
+
+/** One step on the way to a sold home. The seller ticks off their own and Adam the rest. */
+export interface SaleStep {
+  id: string;
+  listingId: string;
+  what: string;
+  who: "adam" | "seller";
+  /** A day, not a time. */
+  on?: string;
+  doneAt?: string;
+  createdAt: string;
+}
+/** Adam's own words to the seller, for instance about a viewing. What a visitor has written to him is never passed on by itself. */
+export interface SaleUpdate {
+  id: string;
+  listingId: string;
+  text: string;
+  /** The viewing it is about. */
+  day?: string;
+  at: string;
+}
+export interface SaleDay {
+  day: string;
+  signed: number;
+  came: number;
+  yes: number;
+  maybe: number;
+  no: number;
+}
+/** The interest in one home, counted and without names. `id` is the home. */
+export interface SaleNumbers {
+  id: string;
+  /** Missing where nobody counts, such as in the test link. */
+  views?: { all: number; week: number };
+  saved: number;
+  questions: number;
+  days: SaleDay[];
+  /** Buyers who look for a home like this one. */
+  buyers: number;
+}
+
+/** A picture that belongs to one person and to nobody's home page. */
+export interface OwnPicture {
+  file: string;
+  width: number;
+  height: number;
+}
+/** What is known of a home when buyers are counted. What is not known never shuts anyone out. */
+export interface Likeness {
+  area?: AreaKey;
+  rooms?: number;
+  livingArea?: number;
+  price?: number;
+  fee?: number;
+  elevator?: boolean;
+  outdoor?: boolean;
+}
+export const INTAKE_PARTS = ["place", "light", "buyers", "reviews"] as const;
+export type IntakePart = (typeof INTAKE_PARTS)[number];
+export interface IntakeIdea {
+  id: string;
+  words: string;
+  /** Adam's own picture, or one from a home on the portal as it was shown there, label and all. */
+  own?: OwnPicture;
+  shown?: { home: string; address: string; picture: Picture };
+}
+/** A presentation for someone who may want to sell, made before Adam comes to visit. */
+export interface Intake extends Omit<Likeness, "price" | "fee"> {
+  id: string;
+  personId: string;
+  address: string;
+  position?: { lat: number; lng: number };
+  floor?: number;
+  builtYear?: number;
+  greeting?: string;
+  voice?: Voice;
+  meeting?: string;
+  plan?: OwnPicture;
+  ideas: IntakeIdea[];
+  steps: { what: string; when?: string }[];
+  /** Approved words from clients, by their id. */
+  quotes: string[];
+  /** A home on the portal, to show what a finished presentation looks like. */
+  example?: string;
+  /** Parts Adam has left out. */
+  without: IntakePart[];
+  createdAt: string;
+  sentAt?: string;
+  openedAt?: string;
+  /** Only for Adam. */
+  outcome?: "won" | "lost";
+  /** Counted when it is read, and only in the copy of the one it was made for. */
+  buyers?: number;
+}
+
+/** The book of value: a home, what has been done to it and what it has cost. It belongs to whoever lives there. */
+export interface Book {
+  id: string;
+  personId: string;
+  address: string;
+  area?: AreaKey;
+  rooms?: number;
+  livingArea?: number;
+  builtYear?: number;
+  /** Never shown to Adam, not even in a shared book. */
+  money?: { bought?: number; boughtOn?: string; contributions?: number; loan?: number };
+  /** When the owner let Adam see the home and what has been done to it. */
+  sharedAt?: string;
+  createdAt: string;
+}
+export interface BookEvent {
+  id: string;
+  bookId: string;
+  what: string;
+  on: string;
+  by?: string;
+  note?: string;
+  pictures: OwnPicture[];
+}
+/** How the tax rules see a cost: something new, a repair that made the home better, or neither. */
+export const RECEIPT_KINDS = ["new", "repair", "none"] as const;
+export type ReceiptKind = (typeof RECEIPT_KINDS)[number];
+export interface Receipt {
+  id: string;
+  bookId: string;
+  eventId?: string;
+  what: string;
+  amount: number;
+  on: string;
+  kind: ReceiptKind;
+  file?: { file: string; type: "image/webp" | "application/pdf"; width?: number; height?: number };
+}
+export interface Reminder {
+  id: string;
+  bookId: string;
+  what: string;
+  on: string;
+  /** Comes back after this many months. */
+  every?: number;
+  toldAt?: string;
+}
+
 /** What Adam and Mäklarringen have decided. Nothing here has a value until they have. */
 export interface Rules {
   /** When Mäklarringen said yes in writing to real clients in the portal. */
@@ -251,12 +427,14 @@ export interface Rules {
   /** Previews exist only when this does. */
   preview?: { days: number };
   /** Months a person or a form is kept after the last sign of life. */
-  keep?: { viewing?: number; client?: number; application?: number };
+  keep?: { viewing?: number; client?: number; application?: number; book?: number };
   /** The most the AI may cost in a calendar month, in kronor. Without it no AI is asked at all. */
   ai?: { monthly: number };
+  /** Adam wants the morning letter by e-mail. */
+  morning?: boolean;
 }
 
-export type MessageKind = "pictures" | "match" | "signin" | "room" | "answer" | "viewing" | "preview" | "followup";
+export type MessageKind = "pictures" | "text" | "sale" | "reminder" | "morning" | "match" | "signin" | "room" | "answer" | "viewing" | "preview" | "followup";
 /** What would go out by e-mail or text message. Kept in the test version, where nothing is sent. */
 export interface Message {
   id: string;
@@ -291,10 +469,21 @@ export interface Circle {
   talks: Talk[];
   wishes: Wish[];
   plans: Plan[];
+  intakes: Intake[];
+  steps: SaleStep[];
+  updates: SaleUpdate[];
+  textRequests: TextRequest[];
+  textAnswers: TextAnswer[];
+  /** Counted for the seller. The Studio counts for itself, except what nobody but the database can see. */
+  sales: SaleNumbers[];
+  books: Book[];
+  bookEvents: BookEvent[];
+  receipts: Receipt[];
+  reminders: Reminder[];
   rules: Rules;
 }
 export const emptyCircle = (): Circle => ({
-  people: [], cards: [], keys: [], rooms: [], visits: [], diaries: [], feedback: [], observations: [], questions: [], applications: [], consents: [], pictureRequests: [], pictureAnswers: [], previews: [], messages: [], talks: [], wishes: [], plans: [], rules: {},
+  people: [], cards: [], keys: [], rooms: [], visits: [], diaries: [], feedback: [], observations: [], questions: [], applications: [], consents: [], pictureRequests: [], pictureAnswers: [], previews: [], messages: [], talks: [], wishes: [], plans: [], intakes: [], steps: [], updates: [], textRequests: [], textAnswers: [], sales: [], books: [], bookEvents: [], receipts: [], reminders: [], rules: {},
 });
 
 /** Who may open a document, from the widest circle to the narrowest. */

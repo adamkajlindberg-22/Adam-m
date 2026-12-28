@@ -1,6 +1,6 @@
 import type { RateSource } from "../finance/rates";
 import type { Both } from "../knowledge/types";
-import { AREA_KEYS, type AreaKey } from "./near";
+import { AREA_KEYS, nearest, type AreaKey, type Near, type Point } from "./near";
 import seed from "./areas.json" with { type: "json" };
 
 export interface Metric {
@@ -72,3 +72,13 @@ export const allStations = () => AREA_KEYS.flatMap((k) => AREA_FACTS[k].stations
 export const allSchools = () => AREA_KEYS.flatMap((k) => AREA_FACTS[k].schools);
 /** Schools for children up to sixteen, which is what a family asks about. */
 export const isCompulsory = (s: School) => !/gymnasi/i.test(s.name) && !!s.years;
+
+/** What lies nearest a home, in any of the municipalities. As the crow flies. */
+export interface NearPlaces {
+  stations: Near<{ name: string }>[];
+  schools: Near<{ name: string }>[];
+}
+export function nearHome(at: Point, most = 3): NearPlaces {
+  const brief = (x: Near<{ name: string }>) => ({ name: x.name, km: x.km });
+  return { stations: nearest(at, allStations(), most).map(brief), schools: nearest(at, allSchools().filter(isCompulsory), most).map(brief) };
+}

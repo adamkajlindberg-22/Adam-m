@@ -2,12 +2,13 @@
 import { useId, useState } from "react";
 import { clearDue, keyState, type Person } from "@ljuset/domain";
 import { useStudio, useStudioWords } from "../context";
+import { IntakeList } from "../mandates/Intakes";
 import { WaitForYes } from "./common";
 import css from "../Studio.module.css";
 
 export function Clients() {
   const { circle, href, may } = useStudio();
-  const { p, format } = useStudioWords();
+  const { p, m, format } = useStudioWords();
   const [search, setSearch] = useState("");
   const id = useId();
   const now = new Date().toISOString();
@@ -28,12 +29,21 @@ export function Clients() {
   return (
     <>
       <h1 tabIndex={-1}>{words.title}</h1>
-      <p>
+      <p className={css.choices}>
         <a href={href("bjud-in")} className="action">
           {words.invite}
         </a>
+        <a href={href("intag-nytt")} className={css.second}>
+          {m.intake.create}
+        </a>
       </p>
       <WaitForYes />
+      {circle.intakes.length > 0 && !search && (
+        <section className={css.people}>
+          <h2>{m.intake.list}</h2>
+          <IntakeList />
+        </section>
+      )}
       {people.length > 5 && (
         <div className={css.field}>
           <label htmlFor={id}>{words.search}</label>

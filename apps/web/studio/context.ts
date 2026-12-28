@@ -1,7 +1,8 @@
 "use client";
 import { createContext, useContext, useMemo } from "react";
 import { studioTexts } from "@ljuset/i18n/studio";
-import type { Circle, Draft, FactKey, FactValue, FilmAsked, Library, Person, StaffCommand, StaffPart, StudioCommand } from "@ljuset/domain";
+import type { Circle, Draft, FactKey, FactValue, FilmAsked, Library, OwnPicture, Person, StaffCommand, StaffPart, StudioCommand } from "@ljuset/domain";
+import { mandateTexts } from "@ljuset/i18n/mandates";
 import { peopleTexts } from "@ljuset/i18n/people";
 import { factSpec } from "@ljuset/domain";
 import { useWords } from "@/lib/words";
@@ -19,6 +20,7 @@ export interface StudioState {
   refresh(): Promise<void>;
   gateway: StudioGateway;
   voice(client: string, sound: Blob): Promise<string | undefined>;
+  intakePicture(client: string, file: File): Promise<OwnPicture | undefined>;
   /** What Adam has typed but not saved, by home. It stays while he looks at something else in the Studio. */
   drafts: Map<string, Draft>;
   /** What has been done to pictures and not saved, so that a step can be taken back also after a look at something else. */
@@ -43,6 +45,7 @@ export function useStudioWords() {
   return useMemo(() => {
     const t = studioTexts(locale);
     const p = peopleTexts(locale);
+    const m = mandateTexts(locale);
     const fact = (key: FactKey, value: FactValue | undefined | null): string => {
       if (value === undefined || value === null) return t.empty;
       if (Array.isArray(value)) return value.join(factSpec(key).kind === "lines" ? "\n" : "\n\n");
@@ -53,6 +56,6 @@ export function useStudioWords() {
       return kind === "money" ? format.money(value) : kind === "year" ? String(value) : `${format.decimal(value)}${t.units[key] ? `\u00a0${t.units[key]}` : ""}`;
     };
     const moment = (iso: string) => `${format.date(new Date(iso))} ${format.time(new Date(iso))}`;
-    return { t, p, say, format, locale, fact, moment };
+    return { t, p, m, say, format, locale, fact, moment };
   }, [locale, say, format]);
 }

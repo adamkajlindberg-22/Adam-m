@@ -135,6 +135,7 @@ const readEdit = object(
     versions: map(id),
     waiting: map(id),
     seenAnswer: id,
+    seenText: id,
     direction: readDirection,
     films: object({ tall: id, wide: id }, []),
     vouched: map(object({ how: label, at: when }, ["how", "at"])),

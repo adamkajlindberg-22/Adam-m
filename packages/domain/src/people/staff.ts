@@ -1,7 +1,9 @@
-import { ACCESS_LEVELS, CHECKS, STAFF_PARTS, type Application, type Circle, type ClientCard, type ClientRoom, type HomeLink, type Key, type Message, type MessageKind, type Notice, type Observation, type Person, type Preview, type Role, type Rules, type SellerConsent, type StaffPart, type Visit } from "./types";
-import { fail, id, InputError, isRecord, list, number, object, oneOf, text, when, type Reader } from "../library/read";
+import { ACCESS_LEVELS, CHECKS, NOTICES, STAFF_PARTS, type Application, type Circle, type ClientCard, type ClientRoom, type HomeLink, type Key, type Message, type MessageKind, type Observation, type Person, type Preview, type Role, type AskedText, type Intake, type Rules, type SaleStep, type SaleUpdate, type SellerConsent, type StaffPart, type Visit } from "./types";
+import { fail, filled, flag, id, InputError, isRecord, list, number, object, oneOf, readDay, readFile, text, when, type Reader } from "../library/read";
 import type { AskedPicture } from "../pictures/approval";
 import { newId } from "./code";
+import { keepIntake, readIntake, type IntakeDraft, type Look } from "./intake";
+import { newPerson, noticesOf, type Contact } from "./person";
 import { isOwner, lastConsent, staffMay } from "./rights";
 
 /** How long a personal key waits to be used, and how long it still opens once it has been. */
@@ -11,7 +13,6 @@ export const KEY_HOURS_AFTER_USE = 24;
 export const UNDO_MINUTES = 10;
 
 type NewKey = Pick<Key, "id" | "hash">;
-type Contact = Pick<Person, "name" | "email" | "phone" | "language">;
 
 /** All that Adam and his assistant can do with people. The same function runs on the server and in the test link. */
 export type StaffCommand =
@@ -32,28 +33,33 @@ export type StaffCommand =
   | { do: "consent"; consent: SellerConsent }
   /** Asks the sellers of a home to look through its pictures. */
   | { do: "ask-pictures"; id: string; listingId: string; pictures: AskedPicture[] }
+  /** Asks them to read through its words. */
+  | { do: "ask-text"; id: string; listingId: string; words: AskedText }
+  /** Several at once, so that the usual plan goes in with one press. */
+  | { do: "steps"; steps: Omit<SaleStep, "createdAt">[] }
+  | { do: "drop-step"; id: string }
+  | { do: "update"; update: Omit<SaleUpdate, "at"> }
+  /** `contact` when it is for someone new. */
+  | { do: "intake"; intake: IntakeDraft; contact?: Contact }
+  | { do: "send-intake"; id: string; key: NewKey }
+  | { do: "intake-outcome"; id: string; outcome?: Intake["outcome"] }
+  | { do: "drop-intake"; id: string }
   | { do: "preview"; preview: Omit<Preview, "from" | "consentId" | "stoppedAt"> }
   | { do: "stop-preview"; id: string };
 
-export const NO_NOTICES: Person["notices"] = { room: [], answer: [], viewing: [], preview: [], match: [] };
 const DAY = 86_400_000;
 const later = (now: string, ms: number) => new Date(Date.parse(now) + ms).toISOString();
 
 const put = <T extends { id: string }>(all: T[], one: T): T[] => (all.some((x) => x.id === one.id) ? all.map((x) => (x.id === one.id ? one : x)) : [...all, one]);
 const find = <T extends { id: string }>(all: T[], wanted: string, path: string): T => all.find((x) => x.id === wanted) ?? fail(path);
 
-export function newPerson(personId: string, contact: Contact, role: Exclude<Role, "owner">, now: string): Person {
-  // Whoever left an e-mail address or a number asked to be reached there about the homes. Marketing is something else.
-  const by = contact.email ? (["email"] as const) : contact.phone ? (["sms"] as const) : [];
-  return { id: personId, ...contact, state: "active", roles: [role], homes: [], notices: { room: [...by], answer: [...by], viewing: [...by], preview: role === "member" ? [...by] : [], match: [...by] }, createdAt: now };
-}
-
 /** Leaves a message in the way the client has chosen. No choice, no message. */
 export function tell(circle: Circle, personId: string, kind: MessageKind, now: string, more: Pick<Message, "listingId" | "text"> = {}): Circle {
   const p = circle.people.find((x) => x.id === personId);
   if (p?.state !== "active") return circle;
-  const notice: Notice | undefined = kind === "signin" || kind === "followup" || kind === "pictures" ? undefined : kind;
-  const wanted = notice ? p.notices[notice] : p.email ? (["email"] as const) : (["sms"] as const);
+  // What someone has to answer or has asked for by hand comes whatever they have chosen to be told about.
+  const notice = NOTICES.find((n) => n === kind);
+  const wanted = notice ? noticesOf(p)[notice] : p.email ? (["email"] as const) : (["sms"] as const);
   const messages = wanted.flatMap((channel): Message[] => {
     const to = channel === "email" ? p.email : p.phone;
     return to ? [{ id: newId(), personId, kind, channel, to, at: now, ...more }] : [];
@@ -61,9 +67,13 @@ export function tell(circle: Circle, personId: string, kind: MessageKind, now: s
   return messages.length ? { ...circle, messages: [...circle.messages, ...messages] } : circle;
 }
 
+/** Tells everyone who sells a home. */
+const tellSellers = (circle: Circle, listingId: string, kind: MessageKind, now: string) => circle.people.filter((p) => p.homes.some((h) => h.id === listingId && h.as === "seller")).reduce((c, p) => tell(c, p.id, kind, now, { listingId }), circle);
+
 const spend = (keys: Key[], personId: string, now: string) => keys.map((k) => (k.personId === personId && k.kind !== "viewing" && !k.revokedAt && k.expiresAt > now ? { ...k, revokedAt: now } : k));
 
-export function applyStaff(circle: Circle, command: StaffCommand, by: string, now: string): Circle {
+/** `look` finds pictures on the pages of the homes, which the circle knows nothing about. */
+export function applyStaff(circle: Circle, command: StaffCommand, by: string, now: string, look?: Look): Circle {
   const me = circle.people.find((p) => p.id === by);
   const may = (part: StaffPart) => staffMay(me, part) || fail("staff");
   const mayAll = () => isOwner(me) || fail("owner");
@@ -92,7 +102,9 @@ export function applyStaff(circle: Circle, command: StaffCommand, by: string, no
       may("clients");
       const p = find(circle.people, command.personId, "personId");
       mayTouch(p);
-      const key: Key = { ...command.key, kind: "personal", personId: p.id, ...(command.greeting ? { greeting: command.greeting } : {}), createdAt: now, expiresAt: later(now, KEY_DAYS * DAY) };
+      // Whoever only has a presentation to look at is led straight to it.
+      const opens = p.roles.every((r) => r === "resident") && circle.intakes.some((i) => i.personId === p.id && i.sentAt) ? { opens: "presentation" as const } : {};
+      const key: Key = { ...command.key, kind: "personal", personId: p.id, ...(command.greeting ? { greeting: command.greeting } : {}), ...opens, createdAt: now, expiresAt: later(now, KEY_DAYS * DAY) };
       return { ...circle, keys: [...spend(circle.keys, p.id, now), key] };
     }
     case "person": {
@@ -176,8 +188,52 @@ export function applyStaff(circle: Circle, command: StaffCommand, by: string, no
       const { id: requestId, listingId, pictures } = command;
       if (circle.pictureRequests.some((r) => r.id === requestId)) fail("id");
       if (!pictures.length) fail("pictures");
-      const next = { ...circle, pictureRequests: [...circle.pictureRequests, { id: requestId, listingId, pictures, at: now }] };
-      return next.people.filter((p) => p.homes.some((h) => h.id === listingId && h.as === "seller")).reduce((c, p) => tell(c, p.id, "pictures", now, { listingId }), next);
+      return tellSellers({ ...circle, pictureRequests: [...circle.pictureRequests, { id: requestId, listingId, pictures, at: now }] }, listingId, "pictures", now);
+    }
+    case "ask-text": {
+      may("homes");
+      const { id: requestId, listingId, words: asked } = command;
+      if (circle.textRequests.some((r) => r.id === requestId)) fail("id");
+      return tellSellers({ ...circle, textRequests: [...circle.textRequests, { id: requestId, listingId, words: asked, at: now }] }, listingId, "text", now);
+    }
+    case "steps": {
+      may("homes");
+      const steps = command.steps.map((s) => {
+        const old = circle.steps.find((x) => x.id === s.id);
+        return { ...s, ...(s.doneAt ? { doneAt: old?.doneAt ?? now } : {}), createdAt: old?.createdAt ?? now };
+      });
+      return { ...circle, steps: steps.reduce(put, circle.steps) };
+    }
+    case "drop-step":
+      may("homes");
+      find(circle.steps, command.id, "id");
+      return { ...circle, steps: circle.steps.filter((s) => s.id !== command.id) };
+    case "update": {
+      may("homes");
+      if (circle.updates.some((u) => u.id === command.update.id)) fail("update.id");
+      return tellSellers({ ...circle, updates: [...circle.updates, { ...command.update, at: now }] }, command.update.listingId, "sale", now);
+    }
+    case "intake": {
+      may("clients");
+      mayTouch(circle.people.find((p) => p.id === command.intake.personId));
+      return keepIntake(circle, command.intake, command.contact, look, now);
+    }
+    case "send-intake": {
+      const intake = find(circle.intakes, command.id, "id");
+      const sent = { ...circle, intakes: put(circle.intakes, { ...intake, sentAt: intake.sentAt ?? now }) };
+      const { keys, ...next } = applyStaff(sent, { do: "key", personId: intake.personId, key: command.key }, by, now);
+      return { ...next, keys: keys.map((k) => (k.id === command.key.id ? { ...k, opens: "presentation" } : k)) };
+    }
+    case "intake-outcome": {
+      may("clients");
+      const { outcome: _o, ...intake } = find(circle.intakes, command.id, "id");
+      return { ...circle, intakes: put<Intake>(circle.intakes, command.outcome ? { ...intake, outcome: command.outcome } : intake) };
+    }
+    case "drop-intake": {
+      may("clients");
+      // What someone has been given is not taken out of their hands. It goes when they do.
+      if (find(circle.intakes, command.id, "id").sentAt) fail("id");
+      return { ...circle, intakes: circle.intakes.filter((i) => i.id !== command.id) };
     }
     case "preview": {
       mayAll();
@@ -218,21 +274,33 @@ export function forget(circle: Circle, personId: string): Circle {
     talks: not(circle.talks),
     wishes: not(circle.wishes),
     plans: circle.plans.filter((p) => p.id !== personId),
+    intakes: not(circle.intakes),
+    ...withoutBooks(circle, personId),
+    textAnswers: circle.textAnswers.map(({ personId: who, ...a }) => (who && who !== personId ? { ...a, personId: who } : a)),
     consents: circle.consents.map(({ personId: who, ...c }) => (who && who !== personId ? { ...c, personId: who } : c)),
     pictureAnswers: circle.pictureAnswers.map(({ personId: who, ...a }) => (who && who !== personId ? { ...a, personId: who } : a)),
     previews: circle.previews.map((p) => ({ ...p, chosen: p.chosen.filter((c) => c !== personId) })),
   };
 }
 
+/** A book of value goes with its owner, and everything in it. */
+function withoutBooks(circle: Circle, personId: string): Pick<Circle, "books" | "bookEvents" | "receipts" | "reminders"> {
+  const gone = new Set(circle.books.filter((b) => b.personId === personId).map((b) => b.id));
+  const not = <T extends { bookId: string }>(all: T[]) => all.filter((x) => !gone.has(x.bookId));
+  return { books: circle.books.filter((b) => !gone.has(b.id)), bookEvents: not(circle.bookEvents), receipts: not(circle.receipts), reminders: not(circle.reminders) };
+}
+
 const MONTH = 30.44 * DAY;
 /** Who is due to be forgotten: those Adam removed a while ago, and those past the time he and Mäklarringen have decided. */
 export function dueToGo(circle: Circle, now: string): { people: string[]; applications: string[] } {
   const { keep = {} } = circle.rules;
+  // A book is meant to be kept for years, so it has a time of its own and never goes with the shorter one.
+  const months = (p: Person) => (p.book || circle.books.some((b) => b.personId === p.id) ? keep.book : p.roles.every((r) => r === "viewing") ? keep.viewing : keep.client);
   const old = (at: string, months?: number) => months !== undefined && Date.parse(now) - Date.parse(at) > months * MONTH;
   return {
     people: circle.people
       .filter((p) => !p.roles.some((r) => r === "owner" || r === "assistant"))
-      .filter((p) => (p.state === "leaving" && Date.parse(now) - Date.parse(p.leavingAt ?? now) >= UNDO_MINUTES * 60_000) || old(p.seenAt ?? p.createdAt, p.roles.every((r) => r === "viewing") ? keep.viewing : keep.client))
+      .filter((p) => (p.state === "leaving" && Date.parse(now) - Date.parse(p.leavingAt ?? now) >= UNDO_MINUTES * 60_000) || old(p.seenAt ?? p.createdAt, months(p)))
       .map((p) => p.id),
     applications: circle.applications.filter((a) => old(a.at, keep.application)).map((a) => a.id),
   };
@@ -247,12 +315,6 @@ export function clearDue(circle: Circle, now: string): Circle {
 
 const label = text(300);
 const words = text(4000);
-const filled =
-  (max: number): Reader<string> =>
-  (v, p) => {
-    const t = text(max)(v, p).trim();
-    return t || fail(p);
-  };
 const hash: Reader<string> = (v, p) => (typeof v === "string" && /^[0-9a-f]{64}$/.test(v) ? v : fail(p));
 const newKey = object({ id, hash }, ["id", "hash"]);
 export const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -261,30 +323,37 @@ export const isPhone = (t: string) => /^\+?\d{7,15}$/.test(phoneOf(t));
 export const readEmail: Reader<string> = (v, p) => (typeof v === "string" && v.length <= 200 && EMAIL.test(v.trim()) ? v.trim().toLowerCase() : fail(p));
 export const readPhone: Reader<string> = (v, p) => (typeof v === "string" && isPhone(v) ? v.trim() : fail(p));
 const contact = object({ name: filled(120), email: readEmail, phone: readPhone, language: oneOf("sv", "en") }, ["name", "language"]);
-const role = oneOf("viewing", "member", "seller", "assistant");
+const role = oneOf("viewing", "member", "resident", "seller", "assistant");
 const parts = list(oneOf(...STAFF_PARTS), 3);
 const homes = list(object({ id, as: oneOf("viewing", "seller", "buyer") }, ["id", "as"]), 60);
-export const readFile: Reader<string> = (v, p) => (typeof v === "string" && /^[\w-]{1,80}$/.test(v) ? v : fail(p));
 const interest = oneOf("yes", "maybe", "no");
 const months = number(1, 120);
 
 const COMMANDS: { [K in StaffCommand["do"]]: Reader<unknown> } = {
   invite: object({ do: label, id, contact, role, home: id, homes: list(id, 40), parts, greeting: words, key: newKey }, ["id", "contact", "role", "homes", "key"]),
   key: object({ do: label, personId: id, key: newKey, greeting: words }, ["personId", "key"]),
-  person: object({ do: label, id, contact, roles: list(role, 4), homes, parts }, ["id", "contact", "roles", "homes"]),
+  person: object({ do: label, id, contact, roles: list(role, 5), homes, parts }, ["id", "contact", "roles", "homes"]),
   state: object({ do: label, id, state: oneOf("active", "paused", "leaving") }, ["id", "state"]),
   card: object({ do: label, card: object({ id, wishes: words, note: words, next: object({ what: filled(300), on: when }, ["what"]) }, ["id"]) }, ["card"]),
   room: object({ do: label, room: object({ id, greeting: words, homes: list(object({ id, comment: words, voice: object({ file: readFile, seconds: number(0, 600) }, ["file", "seconds"]), addedAt: when }, ["id"]), 40) }, ["id", "homes"]) }, ["room"]),
   "viewing-key": object({ do: label, key: object({ id, hash, code: filled(40) }, ["id", "hash", "code"]), listingId: id, viewingId: label, until: when }, ["key", "listingId", "until"]),
   guest: object({ do: label, visit: object({ id, personId: id, listingId: id, viewingId: label, start: when, createdAt: when }, ["id", "personId", "listingId"]), contact }, ["visit", "contact"]),
-  "check-in": object({ do: label, visitId: id, here: (v, p) => (typeof v === "boolean" ? v : fail(p)) }, ["visitId", "here"]),
+  "check-in": object({ do: label, visitId: id, here: flag }, ["visitId", "here"]),
   observe: object({ do: label, observation: object({ id, note: words, interest, followedUpAt: when }, ["id"]) }, ["observation"]),
   "follow-up": object({ do: label, visitId: id, text: words }, ["visitId"]),
   answer: object({ do: label, id, text: filled(4000) }, ["id", "text"]),
-  application: object({ do: label, id, handled: (v, p) => (typeof v === "boolean" ? v : fail(p)) }, ["id", "handled"]),
-  rules: object({ do: label, rules: object({ approvedAt: when, preview: object({ days: number(1, 60) }, ["days"]), keep: object({ viewing: months, client: months, application: months }, []), ai: object({ monthly: number(0, 1e6) }, ["monthly"]) }, []) }, ["rules"]),
+  application: object({ do: label, id, handled: flag }, ["id", "handled"]),
+  rules: object({ do: label, rules: object({ approvedAt: when, preview: object({ days: number(1, 60) }, ["days"]), keep: object({ viewing: months, client: months, application: months, book: months }, []), ai: object({ monthly: number(0, 1e6) }, ["monthly"]), morning: flag }, []) }, ["rules"]),
   consent: object({ do: label, consent: object({ id, listingId: id, name: filled(120), says: oneOf("yes", "no"), how: label, text: words, version: label, at: when }, ["id", "listingId", "name", "says", "text", "version", "at"]) }, ["consent"]),
   "ask-pictures": object({ do: label, id, listingId: id, pictures: list(object({ id, version: id, alt: text(400), what: text(400) }, ["id"]), 200) }, ["id", "listingId", "pictures"]),
+  "ask-text": object({ do: label, id, listingId: id, words: object({ headline: text(400), highlights: list(text(400), 40), description: list(text(8000), 80), areaTexts: list(text(8000), 40) }, ["highlights", "description", "areaTexts"]) }, ["id", "listingId", "words"]),
+  steps: object({ do: label, steps: list(object({ id, listingId: id, what: filled(300), who: oneOf("adam", "seller"), on: readDay, doneAt: when, createdAt: when }, ["id", "listingId", "what", "who"]), 40) }, ["steps"]),
+  "drop-step": object({ do: label, id }, ["id"]),
+  update: object({ do: label, update: object({ id, listingId: id, text: filled(4000), day: readDay }, ["id", "listingId", "text"]) }, ["update"]),
+  intake: object({ do: label, intake: readIntake, contact }, ["intake"]),
+  "send-intake": object({ do: label, id, key: newKey }, ["id", "key"]),
+  "intake-outcome": object({ do: label, id, outcome: oneOf("won", "lost") }, ["id"]),
+  "drop-intake": object({ do: label, id }, ["id"]),
   preview: object({ do: label, preview: object({ id, listingId: id, until: when, chosen: list(id, 200) }, ["id", "listingId", "until", "chosen"]) }, ["preview"]),
   "stop-preview": object({ do: label, id }, ["id"]),
 };

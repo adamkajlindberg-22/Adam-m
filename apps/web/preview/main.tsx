@@ -1,7 +1,7 @@
 import { lazy, startTransition, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
 import { themeCss } from "@ljuset/design";
-import { cardsOf, testLeadGateway, type Portal } from "@ljuset/domain";
+import { cardsOf, saleRulesOn, testLeadGateway, type Portal } from "@ljuset/domain";
 import { texts, type Locale } from "@ljuset/i18n";
 import { fontCss } from "@/lib/font-css";
 import { AccountView } from "@/client/AccountView";
@@ -9,6 +9,8 @@ import { ClientError, type ClientGateway } from "@/client/gateway";
 import { KeyView, type KeyPage } from "@/client/KeyView";
 import { Me, useMe } from "@/client/me";
 import { RoomView } from "@/client/RoomView";
+import { BookView } from "@/client/selling/BookView";
+import { SaleView } from "@/client/selling/SaleView";
 import { SignInView } from "@/client/SignInView";
 import { Words, useWords } from "@/lib/words";
 import { AgentPage } from "@/views/AgentPage";
@@ -17,6 +19,7 @@ import { HomesView } from "@/views/HomesView";
 import { HomeView } from "@/views/HomeView";
 import { Message } from "@/views/Message";
 import { AREAS } from "@/lib/areas";
+import { tipFrom } from "@/lib/tip";
 import "@/app/globals.css";
 import { hashOf, isStudio, parseHash } from "./hash";
 import Link from "./link";
@@ -28,6 +31,8 @@ import { database, isOwner, type Db } from "./store";
 
 const StudioDoor = lazy(() => import("./StudioDoor"));
 const Know = lazy(() => import("./Know"));
+/** Carries the figures for every municipality, so it is fetched when it is opened. */
+const Presented = lazy(() => import("./Presented"));
 const knows = (page: string) => ["fraga", "kalkyler", "sparade", "omraden"].includes(page) || Object.hasOwn(AREAS, page);
 
 declare global {
@@ -35,6 +40,8 @@ declare global {
     PORTAL: Record<Locale, Portal>;
   }
 }
+/** The pages that belong to whoever is signed in. */
+const MINE = new Set(["mitt-rum", "konto", "presentation", "forsaljning", "vardeboken"]);
 const now = new Date().toISOString();
 const shut = () => Promise.reject(new ClientError("closed"));
 /** Someone Adam has shared the link with. They see what a visitor sees, and can leave nothing behind. */
@@ -47,6 +54,9 @@ const guestGateway: ClientGateway = {
   useKey: async () => ({ status: "unknown" }),
   send: shut,
   addPicture: shut,
+  addReceipt: shut,
+  tipUrl: () => "",
+  save: shut,
   exportAll: shut,
   leave: shut,
   removeAll: shut,
@@ -126,7 +136,7 @@ function Owned({ people, ...rest }: { people: LinkPeople; page: string; section?
 }
 
 function Pages({ portal, db, people, asking, page, section, onHash }: { portal: Portal; db: Db | null | undefined; people?: LinkPeople; asking?: boolean; page: string; section?: string; onHash: (hash: string) => void }) {
-  const { who } = useMe();
+  const { who, circle } = useMe();
   const { say, routes, locale } = useWords();
   const places = useRef(new Map<string, number>());
   /** A click opens a page from the top; Back returns to where one was. */
@@ -149,16 +159,18 @@ function Pages({ portal, db, people, asking, page, section, onHash }: { portal: 
   }, [onHash]);
 
   useLayoutEffect(() => {
-    if (shown.current === page && page !== "nyckeln" && !section) return;
+    if (shown.current === page && page !== "nyckeln" && !page.startsWith("tips-") && !section) return;
     shown.current = page;
     // The Studio moves within itself.
     if (isStudio(page) && page !== "studio") return;
-    if (page === "nyckeln") document.getElementById("nyckeln")?.scrollIntoView();
+    if (page === "nyckeln" || page.startsWith("tips-")) document.getElementById("nyckeln")?.scrollIntoView();
     else if (section && document.getElementById(section)) document.getElementById(section)!.scrollIntoView();
     else scrollTo(0, clicked.current ? 0 : (places.current.get(page) ?? 0));
     clicked.current = false;
   }, [page, section]);
 
+  // Whoever comes through a client's link is asked nothing about it. The code goes with the form if they send one.
+  if (page.startsWith("tips-")) tipFrom(`?tips=${page.slice(5)}`);
   const cards = useMemo(() => cardsOf(portal), [portal]);
   const home = portal.homes.findIndex((h) => h.slug === page);
   useEffect(() => {
@@ -175,7 +187,7 @@ function Pages({ portal, db, people, asking, page, section, onHash }: { portal: 
   if (home >= 0) {
     return <HomeView key={page} home={portal.homes[home]!} next={portal.homes[(home + 1) % portal.homes.length]} agent={portal.agent} syncedAt={portal.syncedAt} now={now} rates={portal.guide?.rates} />;
   }
-  if (page === "start" || page === "nyckeln") return <EntranceView portal={cards} />;
+  if (page === "start" || page === "nyckeln" || page.startsWith("tips-")) return <EntranceView portal={cards} />;
   if (page === "bostader") return <HomesView portal={cards} />;
   if (knows(page)) {
     return (
@@ -185,10 +197,20 @@ function Pages({ portal, db, people, asking, page, section, onHash }: { portal: 
     );
   }
   if (page === "adam") return <AgentPage portal={cards} />;
-  if (asking && !people && (page.startsWith("nyckel-") || page === "mitt-rum" || page === "konto")) return <main id="innehall" className={css.asking} aria-busy="true" data-light="night" />;
+  if (asking && !people && (page.startsWith("nyckel-") || MINE.has(page))) return <main id="innehall" className={css.asking} aria-busy="true" data-light="night" />;
   if (page.startsWith("nyckel-")) return people ? <LinkKey key={page} people={people} code={page.slice(7)} /> : <KeyView page={{ code: "", door: "unknown" }} />;
-  if (page === "logga-in" || ((page === "mitt-rum" || page === "konto") && who !== "client")) return <SignInView />;
-  if (page === "mitt-rum") return <RoomView portal={cards} now={now} />;
+  if (page === "logga-in" || (MINE.has(page) && who !== "client")) return <SignInView />;
+  const sells = page === "forsaljning" ? portal.homes.filter((h) => circle.people[0]?.homes.some((x) => x.id === h.id && x.as === "seller")) : [];
+  if (sells.length) return <SaleView homes={sells} agent={portal.agent} syncedAt={portal.syncedAt} now={now} />;
+  if (page === "presentation" && circle.intakes.length) {
+    return (
+      <Suspense fallback={<main id="innehall" className={css.asking} aria-busy="true" />}>
+        <Presented portal={cards} now={now} />
+      </Suspense>
+    );
+  }
+  if (page === "vardeboken") return <BookView agent={portal.agent} syncedAt={portal.syncedAt} rules={saleRulesOn(now.slice(0, 10), portal.guide?.rates)} />;
+  if (page === "mitt-rum" || page === "forsaljning" || page === "presentation") return <RoomView portal={cards} now={now} />;
   if (page === "konto") return <AccountView agent={portal.agent} syncedAt={portal.syncedAt} />;
   return (
     <Message title={say.notFound.title} text={say.notFound.text}>

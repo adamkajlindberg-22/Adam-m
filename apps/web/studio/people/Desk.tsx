@@ -4,22 +4,25 @@ import type { ClientQuestion, DeskTask } from "@ljuset/domain";
 import { workshopTexts } from "@ljuset/i18n/workshop";
 import { useStudio, useStudioWords } from "../context";
 import { Field, useHomes } from "./common";
+import { presentTo } from "../mandates/Intakes";
+import { TextAnswered } from "../mandates/SaleDesk";
 import { inviteFrom } from "./Invite";
 import { PictureAnswer } from "../workshop/Approval";
 import css from "../Studio.module.css";
 
-export const keyOfTask = (x: DeskTask) => `${x.kind}-${x.kind === "application" ? x.application.id : x.kind === "question" ? x.question.id : x.kind === "next" ? x.card.id : x.kind === "preview-over" ? x.preview.id : x.kind === "pictures" ? x.answer.id : x.listingId + x.day}`;
+export const keyOfTask = (x: DeskTask) => `${x.kind}-${x.kind === "application" ? x.application.id : x.kind === "question" ? x.question.id : x.kind === "next" ? x.card.id : x.kind === "preview-over" ? x.preview.id : x.kind === "pictures" || x.kind === "text" ? x.answer.id : x.listingId + x.day}`;
 
 /** One thing a client is waiting for, with the answer right beside it. */
 export function DeskItem({ task: x }: { task: DeskTask }) {
   const { act, busy, href, circle } = useStudio();
-  const { p, format, locale } = useStudioWords();
+  const { p, m, format, locale } = useStudioWords();
   const homes = useHomes();
   const words = p.desk;
   const { approval } = workshopTexts(locale);
   switch (x.kind) {
     case "application": {
       const a = x.application;
+      const tip = a.via && circle.people.find((o) => o.tip === a.via);
       const phone = /^[+\d\s()-]+$/.test(a.contact);
       return (
         <article className={css.task}>
@@ -29,12 +32,16 @@ export function DeskItem({ task: x }: { task: DeskTask }) {
           <p>
             <a href={phone ? `tel:${a.contact.replace(/[^\d+]/g, "")}` : `mailto:${a.contact}`}>{a.contact}</a>
             <span className="soft">
-              , {[format.date(new Date(a.at)), homes.address(a.listingId)].filter(Boolean).join(", ")}. {a.marketing ? p.card.marketing : p.card.noMarketing}.
+              , {[format.date(new Date(a.at)), homes.address(a.listingId)].filter(Boolean).join(", ")}. {a.marketing ? p.card.marketing : p.card.noMarketing}.{tip && ` ${m.card.via(tip.name)}.`}
             </span>
           </p>
           {a.message && <p className={css.said}>{a.message}</p>}
           <p className={css.choices}>
-            {a.kind !== "valuation" && (
+            {a.kind === "valuation" ? (
+              <a href={href("intag-nytt")} className={css.second} onClick={() => presentTo({ application: a })}>
+                {m.intake.make}
+              </a>
+            ) : (
               <a href={href("bjud-in")} className={css.second} onClick={() => inviteFrom(a)}>
                 {words.invite}
               </a>
@@ -50,11 +57,16 @@ export function DeskItem({ task: x }: { task: DeskTask }) {
     case "question":
       return (
         <article className={css.task}>
-          <h3>{(x.question.kind === "viewing" ? words.viewing : words.question)(x.person.name)}</h3>
+          <h3>{(x.question.kind === "viewing" ? words.viewing : x.question.kind === "valuation" ? words.valuation : words.question)(x.person.name)}</h3>
           <p className="soft">
             {[format.date(new Date(x.question.at)), homes.address(x.question.listingId)].filter(Boolean).join(", ")}. <a href={href(`kund-${x.person.id}`)}>{p.share.card(x.person.name)}</a>
           </p>
           <p className={css.said}>{x.question.text}</p>
+          {x.question.kind === "valuation" && (
+            <a href={href("intag-nytt")} className={css.second} onClick={() => presentTo({ person: x.person })}>
+              {m.intake.make}
+            </a>
+          )}
           <Answer question={x.question} />
         </article>
       );
@@ -98,6 +110,13 @@ export function DeskItem({ task: x }: { task: DeskTask }) {
         <article className={css.task}>
           <h3>{approval.desk[x.answer.says](x.answer.name, homes.address(x.listingId))}</h3>
           <PictureAnswer listingId={x.listingId} request={x.request} answer={x.answer} />
+        </article>
+      );
+    case "text":
+      return (
+        <article className={css.task}>
+          <h3>{m.sale.text.desk[x.answer.says](x.answer.name, homes.address(x.listingId))}</h3>
+          <TextAnswered listingId={x.listingId} answer={x.answer} />
         </article>
       );
     case "preview-over":

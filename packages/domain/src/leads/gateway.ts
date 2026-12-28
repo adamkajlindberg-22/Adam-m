@@ -9,6 +9,8 @@ export interface Lead {
   viewingId?: string;
   /** Asked for separately and never required. */
   marketingConsent: boolean;
+  /** The end of the link a client has passed on. */
+  via?: string;
 }
 
 export type LeadResult = { status: "delivered" } | { status: "not-sent"; reason: "test-version" };

@@ -190,6 +190,8 @@ export interface ListingOverride {
   waiting?: Record<string, string>;
   /** The seller's answer about the pictures that Adam has already taken care of. */
   seenAnswer?: string;
+  /** The same for the words. */
+  seenText?: string;
   /** Order, light and movement of the presentation. */
   direction?: Direction;
   /** The films that are shown, one for tall screens and one for wide. */

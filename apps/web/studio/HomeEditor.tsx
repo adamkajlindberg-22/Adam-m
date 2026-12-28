@@ -24,7 +24,7 @@ export interface SectionProps {
 /** Everything about one home, imported or Adam's own. Nothing is saved until he says so. */
 export function HomeEditor({ id: known, part }: { id?: string; part?: string }) {
   const { library, busy, href } = useStudio();
-  const { t, fact, format } = useStudioWords();
+  const { t, m, fact, format } = useStudioWords();
   const { routes } = useWords();
   const [fresh] = useState(() => `EGEN-${crypto.randomUUID()}`);
   const id = known ?? fresh;
@@ -85,6 +85,15 @@ export function HomeEditor({ id: known, part }: { id?: string; part?: string }) 
       )}
 
       {record && known && !dirty && <Steps record={record} />}
+
+      {record && known && (
+        <p>
+          <a href={href(`salj-${id}`)} className="quiet">
+            {m.sale.link}
+          </a>{" "}
+          <span className="soft">{m.sale.linkText}</span>
+        </p>
+      )}
 
       {tasks.length > 0 && !dirty && (
         <ul className={css.here}>
