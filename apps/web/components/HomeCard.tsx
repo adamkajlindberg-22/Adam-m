@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useRef, useState } from "react";
 import type { HomeSummary } from "@ljuset/domain";
+import { Altered } from "./Altered";
 import { Area } from "./Area";
 import { Icon } from "./Icon";
 import { Morph } from "./Morph";
@@ -46,6 +47,7 @@ export function HomeCard({ home: h, lead, priority }: Props) {
             return (
               <li key={p.id} aria-hidden={i !== at}>
                 {i === 0 ? <Morph slug={h.slug}>{photo}</Morph> : photo}
+                <Altered picture={p} place="above" />
               </li>
             );
           })}

@@ -1,14 +1,17 @@
 "use client";
+import { useMemo, useState } from "react";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { HomeCard } from "@/components/HomeCard";
 import { LeadForm } from "@/components/LeadForm";
 import { Photo } from "@/components/Photo";
-import { type Portal, summarize } from "@ljuset/domain";
+import { PortalMap } from "@/components/PortalMap";
+import { type Home, type Portal, summarize } from "@ljuset/domain";
 import { BOOLI_PROFILE } from "./entrance/AgentScene";
 import { BOOKING_URL } from "./entrance/KeyScene";
-import { useWords } from "@/lib/words";
+import { AREA_IDS, AREAS, type AreaId } from "@/lib/areas";
 import { routes } from "@/lib/routes";
+import { useWords } from "@/lib/words";
 import css from "./AgentPage.module.css";
 
 const PROFILE = "https://www.maklarringen.se/maklare/taby/maklare/adam-lindberg?status=0";
@@ -46,14 +49,22 @@ export function AgentPage({ portal }: { portal: Portal }) {
             </p>
           </div>
         </section>
-        <section className={css.areas}>
-          <h2>{t.areas}</h2>
-          <ul>
-            {t.areaNames.map((a) => (
-              <li key={a}>{a}</li>
-            ))}
-          </ul>
-        </section>
+        {!!agent?.quotes.length && (
+          <section className={css.voices}>
+            <h2>{t.voices}</h2>
+            <ul>
+              {agent.quotes.map((q) => (
+                <li key={q.id}>
+                  <figure>
+                    <blockquote>{q.text}</blockquote>
+                    <figcaption>{q.author}</figcaption>
+                  </figure>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        <Areas homes={homes} />
         {homes.length > 0 && (
           <section className={css.homes}>
             <h2>{t.homes}</h2>
@@ -71,5 +82,34 @@ export function AgentPage({ portal }: { portal: Portal }) {
       </main>
       <Footer agent={agent} syncedAt={portal.syncedAt} />
     </>
+  );
+}
+
+/** The five municipalities, as a list that moves the map. */
+function Areas({ homes }: { homes: Home[] }) {
+  const { say } = useWords();
+  const t = say.agentPage;
+  const [area, setArea] = useState<AreaId>();
+  const points = useMemo(() => homes.flatMap((h) => (h.position ? [{ id: h.id, label: "", ...h.position }] : [])), [homes]);
+  return (
+    <section className={css.areas} aria-labelledby="omraden">
+      <div className={css.places}>
+        <h2 id="omraden">{t.areas}</h2>
+        <ul>
+          {AREA_IDS.map((id) => {
+            const here = homes.filter((h) => h.municipality === AREAS[id].name).length;
+            return (
+              <li key={id}>
+                <button type="button" aria-pressed={area === id} onClick={() => setArea(area === id ? undefined : id)}>
+                  {t.areaNames[id]}
+                </button>
+                {here > 0 && <span>{t.homesHere(here)}</span>}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+      <PortalMap points={points} areas area={area} interactive className={css.map} />
+    </section>
   );
 }

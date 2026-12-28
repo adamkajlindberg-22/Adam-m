@@ -69,7 +69,7 @@ export async function saveLibrary(q: Query, before: Library, after: Library, own
   }
   for (const [id, file] of Object.entries(after.documents)) {
     if (same(before.documents[id], file)) continue;
-    await q("insert into portal.documents (id, file) values ($1, $2::text::jsonb) on conflict (id) do update set file = excluded.file", [id, json(file)]);
+    await q(`insert into portal.documents (id, file) values ($1, $2::text::jsonb) on conflict (id) ${owner === "source" ? "do update set file = excluded.file" : "do nothing"}`, [id, json(file)]);
   }
 }
 

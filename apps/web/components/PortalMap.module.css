@@ -2,6 +2,7 @@
 /* Two classes, because the map library's own sheet arrives later and sets the position too. */
 .map .canvas { position: absolute; inset: 0; opacity: 0; transition: opacity var(--slow) ease; }
 .map[data-state="ready"] .canvas { opacity: 1; }
+.map[data-pick] :global(.maplibregl-canvas-container) { cursor: crosshair; }
 .failed { position: absolute; inset: auto var(--gutter) 2rem; max-width: 34ch; }
 
 .pin { display: flex; flex-direction: column; align-items: center; padding: 0; border: 0; background: none; color: var(--ink); font: 550 0.9375rem/1.2 var(--sans); }
@@ -12,3 +13,7 @@
 .pin[data-active="true"] span { background: var(--action); color: var(--on-action); }
 .pin:is(button):hover span { background: var(--ink); color: var(--ground); }
 .pin:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+
+.area { color: var(--ink); font: 400 1.375rem/1 var(--serif); white-space: nowrap; pointer-events: none; text-shadow: 0 0 3px var(--ground), 0 0 8px var(--ground), 0 0 14px var(--ground); transition: opacity var(--tool) ease; }
+.area[data-active="true"] { font-size: 1.75rem; }
+@media (max-width: 47.99rem) { .area { font-size: 1.125rem; } .area[data-active="true"] { font-size: 1.375rem; } }

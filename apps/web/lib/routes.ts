@@ -12,6 +12,7 @@ export function routesFor(locale: Locale) {
     saved: to("/sparade"),
     agent: to("/adam"),
     key: to("/#nyckeln"),
+    studio: to("/studio"),
   };
 }
 /** The addresses without a language, which is what a page tells the header it is. */

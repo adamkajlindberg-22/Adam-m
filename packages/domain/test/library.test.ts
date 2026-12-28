@@ -149,3 +149,19 @@ describe("readCommand", () => {
     refuses({ do: "own", id: "E", facts: { constructor: 1 }, edit: { id: "E" } }, "facts.constructor");
   });
 });
+
+describe("facts that stand inside others", () => {
+  const home = { ...listing(), association: { name: "Brf Test", about: "Om" }, areaTexts: [{ kind: "about" as const, text: "Källan" }], highlights: ["En punkt"] };
+  const one = (edit: Partial<ListingOverride>) => records(edited(edit, sync(emptyLibrary(), "2026-01-01", [home])))[0]!.home;
+
+  it("are changed one at a time", () => {
+    const { association, areaTexts } = one({ set: { "association.about": "Mitt", "areaTexts.about": "Min text", "areaTexts.service": "Butiker" } });
+    expect(association).toEqual({ name: "Brf Test", about: "Mitt" });
+    expect(areaTexts).toEqual([{ kind: "about", text: "Min text" }, { kind: "service", text: "Butiker" }]);
+  });
+  it("are hidden without taking the rest along, and lists stay lists", () => {
+    const reason = { sv: "", en: "" };
+    const h = one({ hidden: [{ field: "association.about", reason }, { field: "areaTexts.about", reason }, { field: "highlights", reason }] });
+    expect([h.association, h.areaTexts, h.highlights]).toEqual([{ name: "Brf Test" }, [], []]);
+  });
+});

@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useRef } from "react";
 import { Area } from "@/components/Area";
+import { Altered } from "@/components/Altered";
 import { Photo } from "@/components/Photo";
 import { useReducedMotion, useSectionProgress } from "@/lib/hooks";
 import type { EntranceView } from "@ljuset/domain";
@@ -66,9 +67,11 @@ export function Threshold({ threshold: t }: { threshold: EntranceView["threshold
       <div ref={stage} className={css.stage}>
         <div ref={hall} className={css.hall}>
           <Photo picture={t.from} sizes={fullScreen()} focus={focus} />
+          <Altered picture={t.from} />
         </div>
         <div ref={room} className={css.room}>
           <Photo picture={t.to} sizes={fullScreen()} focus={t.toFocus} />
+          <Altered picture={t.to} />
         </div>
         <div ref={words} className={css.words}>
           <p>{say.status[h.status]}</p>

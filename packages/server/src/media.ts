@@ -67,11 +67,13 @@ export async function keepPicture(job: MediaJob, files: Files, known?: KeptPictu
   return { ...(await writeSizes(files, bytes, path, job.wide, job.lossless)), hash };
 }
 
+const isPdf = (bytes: Uint8Array) => new TextDecoder("latin1").decode(bytes.subarray(0, 5)) === "%PDF-";
+
 export async function keepDocument(doc: { id: string; url: string; changedAt?: string }, files: Files, known?: StoredDocument): Promise<StoredDocument> {
   const hash = hashOf(`${doc.url} ${doc.changedAt ?? ""}`);
   if (known?.hash === hash && (await files.has(`documents/${known.path}`))) return known;
   const bytes = await download(doc.url, "application/pdf", MAX_DOCUMENT);
-  if (bytes.subarray(0, 5).toString("latin1") !== "%PDF-") throw new Error("not a PDF");
+  if (!isPdf(bytes)) throw new Error("not a PDF");
   const path = `${doc.id.toLowerCase().replace(/[^a-z0-9_-]/g, "-")}-${hash.slice(0, 6)}.pdf`;
   await files.write(`documents/${path}`, bytes);
   return { path, size: bytes.length, hash };
@@ -83,4 +85,13 @@ export async function addPicture(bytes: Uint8Array, files: Files, plan: boolean)
   const picture = await writeSizes(files, bytes, `adam/${id.toLowerCase()}`, true, plan);
   await files.write(`originals/${id}.bin`, bytes);
   return { id, picture };
+}
+
+/** A document Adam adds himself. Only PDF, which every phone can open. */
+export async function addDocument(bytes: Uint8Array, files: Files): Promise<{ id: string; document: StoredDocument }> {
+  if (!isPdf(bytes)) throw new Error("not a PDF");
+  const id = `ADAM-${randomUUID()}`;
+  const path = `${id.toLowerCase()}.pdf`;
+  await files.write(`documents/${path}`, bytes);
+  return { id, document: { path, size: bytes.length, hash: hashOf(bytes) } };
 }

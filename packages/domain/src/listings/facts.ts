@@ -6,7 +6,7 @@ import type { Listing } from "./types";
  */
 interface Spec {
   kind: "money" | "number" | "year" | "text" | "long" | "lines" | "paragraphs" | "yesno" | "choice";
-  group: "text" | "sale" | "size" | "house" | "association";
+  group: "text" | "sale" | "size" | "house" | "association" | "area";
   column: string;
   options?: readonly string[];
   /** The address belongs to the source. It is only written for a home of Adam's own. */
@@ -21,9 +21,9 @@ export const FACTS = {
   status: { kind: "choice", group: "sale", column: "Status", options: ["coming", "for-sale", "bidding", "reserved", "sold"] },
   price: { kind: "money", group: "sale", column: "Pris" },
   monthlyFee: { kind: "money", group: "sale", column: "Avgift per månad" },
-  feeIncludes: { kind: "text", group: "sale", column: "Ingår i avgiften" },
+  feeIncludes: { kind: "long", group: "sale", column: "Ingår i avgiften" },
   operatingCost: { kind: "money", group: "sale", column: "Driftkostnad per år" },
-  headline: { kind: "text", group: "text", column: "Rubrik" },
+  headline: { kind: "long", group: "text", column: "Rubrik" },
   highlights: { kind: "lines", group: "text", column: "Punkter" },
   description: { kind: "paragraphs", group: "text", column: "Beskrivning" },
   livingArea: { kind: "number", group: "size", column: "Boarea" },
@@ -42,7 +42,7 @@ export const FACTS = {
   heating: { kind: "text", group: "house", column: "Uppvärmning" },
   ventilation: { kind: "text", group: "house", column: "Ventilation" },
   windows: { kind: "text", group: "house", column: "Fönster" },
-  broadband: { kind: "text", group: "house", column: "Bredband" },
+  broadband: { kind: "long", group: "house", column: "Bredband" },
   renovations: { kind: "long", group: "house", column: "Renoveringar" },
   energyClass: { kind: "choice", group: "house", column: "Energiklass", options: ["A", "B", "C", "D", "E", "F", "G"] },
   "association.name": { kind: "text", group: "association", column: "Förening" },
@@ -52,32 +52,57 @@ export const FACTS = {
   netDebt: { kind: "money", group: "association", column: "Andel av föreningens lån" },
   "association.about": { kind: "long", group: "association", column: "Om föreningen" },
   "association.renovations": { kind: "long", group: "association", column: "Föreningens renoveringar" },
+  "areaTexts.about": { kind: "long", group: "area", column: "Om området" },
+  "areaTexts.service": { kind: "long", group: "area", column: "Service i området" },
+  "areaTexts.transport": { kind: "long", group: "area", column: "Kommunikationer" },
+  "areaTexts.other": { kind: "long", group: "area", column: "Skola och omgivning" },
+  "areaTexts.parking": { kind: "long", group: "area", column: "Parkering i området" },
 } as const satisfies Record<string, Spec>;
 
 export type FactKey = keyof typeof FACTS;
 export type FactValue = string | number | boolean | string[];
 export type FactValues = Partial<Record<FactKey, FactValue>>;
 export const FACT_KEYS = Object.keys(FACTS) as FactKey[];
-export const FACT_GROUPS = ["text", "sale", "size", "house", "association"] as const;
+export const FACT_GROUPS = ["text", "sale", "size", "house", "association", "area"] as const;
 export const factSpec = (key: FactKey): Spec => FACTS[key];
 
+const NAMES = new Set<FactKey>(["address", "area", "city", "municipality", "association.name", "association.orgNumber"]);
+/** Written in words, and so in need of a translation. Names stay as they are. */
+export const isWords = (key: FactKey) => ["text", "long", "lines", "paragraphs"].includes(factSpec(key).kind) && !NAMES.has(key);
+
+/** Where a fact stands: a field of the home, a field of its association, or a text about the area of one kind. */
+type AreaText = Listing["areaTexts"][number];
+const parts = (key: string) => key.split(".") as [keyof Listing, string?];
+
 export function factOf(listing: Listing, key: FactKey): FactValue | undefined {
-  const [first, second] = key.split(".") as [keyof Listing, string?];
+  const [first, second] = parts(key);
+  if (first === "areaTexts") return listing.areaTexts.find((t) => t.kind === second)?.text;
   const value = second ? (listing[first] as Record<string, unknown> | undefined)?.[second] : listing[first];
   return Array.isArray(value) && !value.length ? undefined : (value as FactValue | undefined);
 }
 
-/** A copy of the home with these facts in place. */
+export const factsOf = (listing: Listing): FactValues =>
+  Object.fromEntries(FACT_KEYS.flatMap((key) => (factOf(listing, key) === undefined ? [] : [[key, factOf(listing, key)]])));
+
+/** A copy of the home with these facts in place. A key without a value takes the fact away. */
 export function withFacts(listing: Listing, values: FactValues): Listing {
   const next = { ...listing } as Record<string, unknown>;
   for (const [key, value] of Object.entries(values)) {
-    const [first, second] = key.split(".") as [string, string?];
-    if (second) next[first] = { ...(next[first] as object | undefined), [second]: value };
-    else next[first] = value;
+    const [first, second] = parts(key);
+    if (first === "areaTexts") {
+      const texts = next.areaTexts as AreaText[];
+      const text = { kind: second, text: value } as AreaText;
+      const known = texts.some((t) => t.kind === second);
+      next.areaTexts = value === undefined ? texts.filter((t) => t.kind !== second) : known ? texts.map((t) => (t.kind === second ? text : t)) : [...texts, text];
+    } else if (second) {
+      const { [second]: _old, ...rest } = (next[first] ?? {}) as Record<string, unknown>;
+      next[first] = value === undefined ? rest : { ...rest, [second]: value };
+    } else if (value !== undefined) next[first] = value;
+    else if (Array.isArray(next[first])) next[first] = [];
+    else delete next[first];
   }
   return next as unknown as Listing;
 }
-
 
 const YES = /^(ja|yes|x|sant|true|1)$/i;
 const NO = /^(nej|no|falskt|false|0)$/i;

@@ -140,6 +140,18 @@ export interface Bilingual {
   en: string;
 }
 
+/** Something in the listing that only Adam knows. */
+export interface Question extends Bilingual {
+  id: string;
+  /** The pictures it is about. */
+  media?: string[];
+  /** The fact that settles it, or else the part of the home where Adam can. */
+  field?: FactKey;
+  section?: "pictures" | "documents";
+  answered?: boolean;
+  answer?: string;
+}
+
 /** A source value taken off the page until Adam has answered. */
 export interface Held {
   field: FactKey;
@@ -169,8 +181,9 @@ export interface ListingOverride {
   set?: FactValues;
   /** What the source said when he wrote them. If it says something else later, he is asked to look again. */
   base?: FactValues;
-  /** Pictures Adam has added himself. */
+  /** Pictures and documents Adam has added himself. */
   pictures?: MediaItem[];
+  documents?: ListingDocument[];
   viewings?: Viewing[];
   position?: { lat: number; lng: number };
   /** English for his own texts, by the Swedish sentence. */
@@ -178,7 +191,7 @@ export interface ListingOverride {
   visibility?: Visibility;
   /** What Adam decided when the source stopped listing the home. Holds only for that disappearance. */
   afterSource?: { as: "sold" | "away"; since: string };
-  questions?: (Bilingual & { id: string; answered?: boolean })[];
+  questions?: Question[];
   /** Asked for before a home that Adam entered himself is shown to anyone. */
   sellerApprovedAt?: string;
   /** Only ever shown in the portal. Must never be sent to a public listing service. */

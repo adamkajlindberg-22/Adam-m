@@ -19,7 +19,9 @@ export function buildPortal(library: Library, entrance: Entrance, shown: Present
     const { path, widths, width, height, blur } = stored;
     const made: Picture = { id, path, widths, width, height, blur, alt: listing.alt[id] ?? item.caption ?? listing.address, caption: item.caption };
     const altered = listing.altered[id];
-    if (altered) made.altered = { what: altered.what, original: altered.originalId ? picture(listing, altered.originalId) : undefined };
+    // The original is never one of the home's pictures. It is only seen beside the altered one.
+    const before = altered?.originalId ? media[altered.originalId] : undefined;
+    if (altered) made.altered = { what: altered.what, original: before && { id: altered.originalId!, path: before.path, widths: before.widths, width: before.width, height: before.height, blur: before.blur, alt: made.alt } };
     pictures.set(id, made);
     return made;
   };
@@ -35,7 +37,11 @@ export function buildPortal(library: Library, entrance: Entrance, shown: Present
       return [
         {
           ...facts,
-          documents: l.documents.map((d) => (library.documents[d.id] ? { ...d, url: `/dokument/${library.documents[d.id]!.path}`, own: true } : d)),
+          documents: l.documents.flatMap((d) => {
+            const path = library.documents[d.id]?.path;
+            if (path) return [{ ...d, url: path.startsWith("/") ? path : `/dokument/${path}`, own: true }];
+            return d.url ? [d] : [];
+          }),
           hero,
           roomCount: rooms,
           walk: known.map(({ media: ids, ...room }) => ({ ...room, pictures: some(ids.map((id) => picture(l, id))) })).filter((r) => r.pictures.length),

@@ -1,8 +1,11 @@
 import { asset } from "./asset";
 import type { Picture } from "@ljuset/domain";
 
-export const srcOf = (p: Picture, width: number) => asset(`media/${p.path}-${p.widths.find((w) => w >= width) ?? p.widths.at(-1)}.webp`);
-export const srcSetOf = (p: Picture) => p.widths.map((w) => `${asset(`media/${p.path}-${w}.webp`)} ${w}w`).join(", ");
+type Sizes = Pick<Picture, "path" | "widths">;
+/** A path that starts with a slash is complete and has one size. */
+const file = (p: Sizes, width: number) => (p.path.startsWith("/") ? p.path : asset(`media/${p.path}-${width}.webp`));
+export const srcOf = (p: Sizes, width: number) => file(p, p.widths.find((w) => w >= width) ?? p.widths.at(-1)!);
+export const srcSetOf = (p: Sizes) => p.widths.map((w) => `${file(p, w)} ${w}w`).join(", ");
 
 /**
  * For a picture that fills the screen. A phone shows a tall cut of a wide picture, so it needs more

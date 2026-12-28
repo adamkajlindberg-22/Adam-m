@@ -13,6 +13,7 @@ export default defineConfig({
   timeout: 30_000,
   reporter: [["list"]],
   use: {
+    actionTimeout: 8_000,
     baseURL: process.env.BASE_URL ?? "http://localhost:3100",
     launchOptions: { executablePath, args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] },
   },

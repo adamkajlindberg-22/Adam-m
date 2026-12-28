@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import type { Map as MapLibre, Marker, StyleSpecification } from "maplibre-gl";
+import type { FilterSpecification, Map as MapLibre, Marker, StyleSpecification } from "maplibre-gl";
 import { themes, type Light } from "@ljuset/design";
+import { AREA_IDS, AREAS, type AreaId } from "@/lib/areas";
 import { asset } from "@/lib/asset";
 import { useNear, useReducedMotion } from "@/lib/hooks";
 import { useLight } from "@/lib/light-store";
@@ -15,6 +16,11 @@ export interface MapPoint {
   lng: number;
 }
 
+/** West, south, east and north of what the map's own files cover. */
+export const MAP_AREA: [number, number, number, number] = [17.8, 59.32, 18.62, 59.6];
+/** All five areas, with a little of what surrounds them. */
+const WHOLE: [number, number, number, number] = [17.83, 59.36, 18.52, 59.59];
+
 interface Props {
   points: MapPoint[];
   /** The point the camera is at. Undefined shows them all. */
@@ -24,10 +30,19 @@ interface Props {
   interactive?: boolean;
   /** Keeps the active point clear of a card that passes over the map: to the right of it, or below it on a phone. */
   besideCard?: boolean;
+  /** Draws Adam's areas. One of them can be lifted out, and the camera then shows the whole of it. */
+  areas?: boolean;
+  area?: AreaId;
+  /** Seen straight from above, for placing something. The camera then stays where Adam puts it. */
+  flat?: boolean;
+  /** Tells where the map was pressed. */
+  onPick?: (lat: number, lng: number) => void;
   className?: string;
 }
 
-const style = (light: Light): StyleSpecification => {
+const chosen = (area?: AreaId) => ["all", ["==", ["get", "part"], "ground"], ["==", ["get", "id"], area ?? ""]] as FilterSpecification;
+
+const style = (light: Light, areas?: boolean, area?: AreaId): StyleSpecification => {
   const c = themes[light].map;
   const source = (name: string) => ({ type: "geojson" as const, data: new URL(asset(`map/${name}.json`), document.baseURI).href });
   return {
@@ -37,10 +52,12 @@ const style = (light: Light): StyleSpecification => {
       forest: source("forest"),
       roads: source("roads"),
       buildings: source("buildings"),
+      ...(areas && { areas: source("areas") }),
     },
     layers: [
       { id: "land", type: "background", paint: { "background-color": c.land } },
       { id: "forest", type: "fill", source: "forest", paint: { "fill-color": c.forest } },
+      ...(areas ? [{ id: "area", type: "fill" as const, source: "areas", filter: chosen(area), paint: { "fill-color": themes[light].accent, "fill-opacity": 0.38 } }] : []),
       { id: "water", type: "fill", source: "water", paint: { "fill-color": c.water } },
       {
         id: "roads",
@@ -53,6 +70,7 @@ const style = (light: Light): StyleSpecification => {
           "line-width": ["interpolate", ["exponential", 1.6], ["zoom"], 9, ["match", ["get", "rank"], 1, 1.4, 2, 0.9, 0.3], 16, ["match", ["get", "rank"], 1, 16, 2, 11, 3, 7, 3]],
         },
       },
+      ...(areas ? [{ id: "borders", type: "line" as const, source: "areas", filter: ["==", ["get", "part"], "border"] as FilterSpecification, paint: { "line-color": themes[light].ink, "line-opacity": 0.55, "line-width": 1.25, "line-dasharray": [3, 2.5] } }] : []),
       {
         id: "buildings",
         type: "fill-extrusion",
@@ -83,26 +101,31 @@ const recolour = (map: MapLibre, light: Light) => {
   map.setPaintProperty("forest", "fill-color", c.forest);
   map.setPaintProperty("water", "fill-color", c.water);
   map.setPaintProperty("roads", "line-color", c.road);
+  if (map.getLayer("area")) {
+    map.setPaintProperty("area", "fill-color", themes[light].accent);
+    map.setPaintProperty("borders", "line-color", themes[light].ink);
+  }
   map.setPaintProperty("buildings", "fill-extrusion-color", c.building);
   map.setPaintProperty("buildings", "fill-extrusion-opacity", light === "night" || light === "dusk" ? 0.55 : 0.9);
 };
 
-export function PortalMap({ points, active, onSelect, interactive, besideCard, className }: Props) {
+export function PortalMap({ points, active, onSelect, interactive, besideCard, areas, area, flat, onPick, className }: Props) {
   const { say } = useWords();
   // The map is built once, in the language the page had then.
   const words = useRef(say.map);
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibre>(null);
-  const markers = useRef(new Map<string, Marker>());
+  const library = useRef<typeof import("maplibre-gl")>(null);
+  const markers = useRef(new Map<string, { marker: Marker; name: HTMLElement }>());
   const near = useNear(box);
   const reduced = useReducedMotion();
   const light: Light = useLight()?.phase ?? "day";
   const [state, setState] = useState<"waiting" | "ready" | "failed">("waiting");
-  const select = useRef(onSelect);
-  const start = useRef({ light, points, active, interactive });
+  const answer = useRef({ onSelect, onPick });
+  const start = useRef({ light, points, active, interactive, flat, areas, area });
   useEffect(() => {
-    select.current = onSelect;
-    start.current = { light, points, active, interactive };
+    answer.current = { onSelect, onPick };
+    start.current = { light, points, active, interactive, flat, areas, area };
   });
 
   useEffect(() => {
@@ -119,33 +142,34 @@ export function PortalMap({ points, active, onSelect, interactive, besideCard, c
         const at = s.points.find((p) => p.id === s.active);
         made = new gl.Map({
           container: box.current,
-          style: style(s.light),
+          style: style(s.light, s.areas, s.area),
           interactive: !!s.interactive,
           cooperativeGestures: !!s.interactive,
           attributionControl: false,
-          maxBounds: [17.8, 59.32, 18.62, 59.6],
+          maxBounds: MAP_AREA,
           minZoom: 8.5,
           maxZoom: 16.5,
-          pitch: at ? 55 : 30,
+          pitch: s.flat ? 0 : at ? 55 : 30,
           center: at ? [at.lng, at.lat] : undefined,
           zoom: at ? 14.4 : undefined,
-          bounds: at ? undefined : bounds(s.points),
-          fitBoundsOptions: { padding: 70 },
+          bounds: at ? undefined : s.areas ? WHOLE : (bounds(s.points) ?? MAP_AREA),
+          fitBoundsOptions: { padding: s.areas || !s.points.length ? 0 : 70 },
           locale: { "CooperativeGesturesHandler.WindowsHelpText": words.current.windows, "CooperativeGesturesHandler.MacHelpText": words.current.mac, "CooperativeGesturesHandler.MobileHelpText": words.current.touch, "NavigationControl.ZoomIn": words.current.zoomIn, "NavigationControl.ZoomOut": words.current.zoomOut },
         });
         map.current = made;
+        library.current = gl;
         if (s.interactive) made.addControl(new gl.NavigationControl({ showCompass: false }), "bottom-right");
-        for (const p of s.points) {
-          const el = document.createElement(select.current ? "button" : "div");
-          el.className = css.pin!;
-          el.dataset.id = p.id;
-          const dot = document.createElement("i");
-          const name = document.createElement("span");
-          name.textContent = p.label;
-          el.append(dot, name);
-          if (select.current) el.addEventListener("click", () => select.current?.(p.id));
-          pins.set(p.id, new gl.Marker({ element: el, anchor: "bottom" }).setLngLat([p.lng, p.lat]).addTo(made));
-        }
+        if (s.areas)
+          for (const id of AREA_IDS) {
+            const el = document.createElement("div");
+            el.className = css.area!;
+            el.dataset.id = id;
+            el.textContent = AREAS[id].name;
+            // The list beside the map says the same.
+            el.setAttribute("aria-hidden", "true");
+            new gl.Marker({ element: el, anchor: "center" }).setLngLat([...AREAS[id].label]).addTo(made);
+          }
+        made.on("click", (e) => answer.current.onPick?.(e.lngLat.lat, e.lngLat.lng));
         made.once("load", () => !gone && setState("ready"));
         made.on("error", (e) => console.warn("map", e.error?.message));
       } catch (error) {
@@ -162,27 +186,69 @@ export function PortalMap({ points, active, onSelect, interactive, besideCard, c
     };
   }, [near]);
 
+  // The pins follow the list: a filter takes some away, an edit moves one.
+  const pressable = !!onSelect;
   useEffect(() => {
     const m = map.current;
-    if (!m || state !== "ready") return;
+    const gl = library.current;
+    if (!m || !gl || state !== "ready") return;
+    const pins = markers.current;
+    for (const [id, { marker }] of pins) {
+      if (points.some((p) => p.id === id)) continue;
+      marker.remove();
+      pins.delete(id);
+    }
+    for (const p of points) {
+      let pin = pins.get(p.id);
+      if (!pin) {
+        const el = document.createElement(pressable ? "button" : "div");
+        el.className = css.pin!;
+        el.dataset.id = p.id;
+        const name = document.createElement("span");
+        el.append(document.createElement("i"), name);
+        if (pressable)
+          el.addEventListener("click", (e) => {
+            e.stopPropagation();
+            answer.current.onSelect?.(p.id);
+          });
+        pin = { marker: new gl.Marker({ element: el, anchor: "bottom" }).setLngLat([p.lng, p.lat]).addTo(m), name };
+        pins.set(p.id, pin);
+      }
+      pin.name.textContent = p.label;
+      pin.name.hidden = !p.label;
+      pin.marker.setLngLat([p.lng, p.lat]);
+      pin.marker.getElement().dataset.active = String(p.id === active);
+    }
+  }, [points, active, pressable, state]);
+
+  useEffect(() => {
+    const m = map.current;
+    if (!m || state !== "ready" || flat) return;
     const p = points.find((x) => x.id === active);
-    for (const [id, marker] of markers.current) marker.getElement().dataset.active = String(id === active);
+    if (areas) {
+      m.setFilter("area", chosen(area));
+      const [w, s, e, n] = area ? AREAS[area].bounds : WHOLE;
+      const camera = m.cameraForBounds([w, s, e, n], { padding: area ? 28 : 0, pitch: 30, bearing: 0 });
+      if (camera) m.flyTo({ ...camera, pitch: 30, bearing: 0, duration: reduced ? 0 : 1800, essential: true });
+      for (const el of m.getContainer().querySelectorAll<HTMLElement>(`.${css.area}`)) el.dataset.active = String(el.dataset.id === area);
+      return;
+    }
     if (p) {
       const { clientWidth: w, clientHeight: h } = m.getContainer();
       const offset: [number, number] = !besideCard ? [0, 0] : w >= 768 ? [Math.min(220, w * 0.16), 0] : [0, h * 0.24];
       const view = { center: [p.lng, p.lat] as [number, number], zoom: 14.6, pitch: 58, bearing: -18, offset };
       if (reduced) m.easeTo({ ...view, duration: 0 });
       else m.flyTo({ ...view, duration: 2600, curve: 1.5, essential: true });
-    } else m.fitBounds(bounds(points)!, { padding: 70, pitch: 30, bearing: 0, duration: reduced ? 0 : 1800 });
-  }, [active, points, reduced, state, besideCard]);
+    } else m.fitBounds(bounds(points) ?? MAP_AREA, { padding: 70, pitch: 30, bearing: 0, duration: reduced ? 0 : 1800 });
+  }, [active, points, reduced, state, besideCard, flat, areas, area]);
 
   useEffect(() => {
     if (map.current && state === "ready") recolour(map.current, light);
   }, [light, state]);
 
   return (
-    <div className={`${css.map} ${className ?? ""}`} data-state={state}>
-      <div ref={box} className={css.canvas} role="region" aria-label={say.homes.map} />
+    <div className={`${css.map} ${className ?? ""}`} data-state={state} data-pick={!!onPick || undefined}>
+      <div ref={box} className={css.canvas} role="region" aria-label={areas ? say.agentPage.areaMap : say.homes.map} />
       {state === "failed" && <p className={css.failed}>{say.entrance.place.unavailable}</p>}
     </div>
   );

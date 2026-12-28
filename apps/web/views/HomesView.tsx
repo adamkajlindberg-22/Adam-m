@@ -12,8 +12,9 @@ import css from "./HomesView.module.css";
 
 const filters = {
   all: () => true,
-  selling: (s: string) => s === "for-sale" || s === "bidding",
+  selling: (s: string) => s === "for-sale" || s === "bidding" || s === "reserved",
   coming: (s: string) => s === "coming",
+  sold: (s: string) => s === "sold",
 };
 type Filter = keyof typeof filters;
 
@@ -37,7 +38,7 @@ export function HomesView({ portal, here = base.homes }: { portal: Portal; here?
           {homes.length > 0 && (
             <div className={css.tools}>
               <div role="group" aria-label={say.homes.filter}>
-                {(Object.keys(filters) as Filter[]).map((f) => (
+                {(Object.keys(filters) as Filter[]).filter((f) => f !== "sold" || homes.some((h) => h.status === "sold")).map((f) => (
                   <button key={f} type="button" aria-pressed={f === filter} onClick={() => setFilter(f)}>
                     {say.homes[f]} <span>{homes.filter((h) => filters[f](h.status)).length}</span>
                   </button>

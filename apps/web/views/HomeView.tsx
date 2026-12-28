@@ -2,6 +2,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { type AgentView, type Home, lendingRulesOn, upcomingViewings } from "@ljuset/domain";
+import { Altered } from "@/components/Altered";
 import { Area } from "@/components/Area";
 import { Footer } from "@/components/Footer";
 import { Gallery, Zoomable } from "@/components/Gallery";
@@ -25,6 +26,11 @@ import css from "./HomeView.module.css";
 
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
+/** A home that Adam has only begun to describe has no empty sections. */
+const HOUSE = ["energyClass", "tenure", "buildingType", "builtYear", "bedrooms", "elevator", "outdoorNote", "parkingNote", "otherBuildings", "heating", "ventilation", "windows", "broadband", "renovations", "areaSource", "apartmentNumber"] as const;
+const hasHouse = (h: Home) => HOUSE.some((k) => h[k] !== undefined);
+const hasPlace = (h: Home) => !!h.position || h.areaTexts.length > 0 || h.surroundings.length > 0;
+
 interface Props {
   home: Home;
   next?: Home;
@@ -42,9 +48,9 @@ export function HomeView({ home: h, next, agent, syncedAt, now }: Props) {
   const sections = [
     { id: "rummen", label: t.sections.rooms },
     { id: "ekonomi", label: t.sections.money },
-    { id: "huset", label: t.sections.house },
-    ...(h.association ? [{ id: "foreningen", label: t.sections.association }] : []),
-    { id: "laget", label: t.sections.place },
+    ...(hasHouse(h) ? [{ id: "huset", label: t.sections.house }] : []),
+    ...(h.association || h.documents.length ? [{ id: "foreningen", label: h.association ? t.sections.association : t.documents.title }] : []),
+    ...(hasPlace(h) ? [{ id: "laget", label: t.sections.place }] : []),
     { id: "visning", label: t.sections.viewing },
   ];
 
@@ -58,6 +64,7 @@ export function HomeView({ home: h, next, agent, syncedAt, now }: Props) {
               <Photo picture={h.hero} sizes={fullScreen()} priority focus={h.heroFocus} />
             </Morph>
           </div>
+          <Altered picture={h.hero} />
           <div className={css.title}>
             <p>{say.status[h.status]}</p>
             <h1 lang="sv">{h.address}</h1>
@@ -108,15 +115,16 @@ export function HomeView({ home: h, next, agent, syncedAt, now }: Props) {
 
         <Walk rooms={h.walk} plan={h.plan} />
         <Money home={h} now={now} />
-        <House home={h} />
-        {h.association && <Association home={h} />}
-        <Place home={h} now={now} />
+        {hasHouse(h) && <House home={h} />}
+        {(h.association || h.documents.length > 0) && <Association home={h} />}
+        {hasPlace(h) && <Place home={h} now={now} />}
         <Viewing home={h} agent={agent} now={now} />
         {next && (
           <Link href={routes.home(next.slug)} className={css.next}>
             <Morph slug={next.slug}>
               <Photo picture={next.hero} sizes="100vw" focus={next.heroFocus} alt="" />
             </Morph>
+            <Altered picture={next.hero} />
             <span>
               {t.next}
               <strong lang="sv">{next.address}</strong>
@@ -262,12 +270,12 @@ function House({ home: h }: { home: Home }) {
 function Association({ home: h }: { home: Home }) {
   const { say, format } = useWords();
   const t = say.home;
-  const a = h.association!;
+  const a = h.association ?? {};
   const w = t.association;
   const texts = (["about", "renovations", "sharedSpaces", "parking", "feeInformation", "insurance", "broadband", "other"] as const).filter((k) => a[k]);
   return (
     <section id="foreningen" className={css.section}>
-      <h2>{a.name ?? w.title}</h2>
+      <h2>{h.association ? (a.name ?? w.title) : t.documents.title}</h2>
       {a.taxStatus && <p className={`lead ${css.status}`}>{a.taxStatus === "genuine" ? w.genuine : w.nonGenuine}</p>}
       <dl className={css.rows}>
         <Row label={w.homes}>{a.homes}</Row>
@@ -299,7 +307,7 @@ function Association({ home: h }: { home: Home }) {
       )}
       {h.documents.length > 0 && (
         <div className={css.documents}>
-          <h3>{t.documents.title}</h3>
+          {h.association && <h3>{t.documents.title}</h3>}
           <ul>
             {h.documents.map((d) => (
               <li key={d.id}>

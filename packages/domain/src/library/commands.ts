@@ -1,6 +1,6 @@
-import { FACTS, factSpec, withFacts, type FactKey, type FactValues } from "../listings/facts";
+import { FACT_KEYS, FACTS, factSpec, withFacts, type FactKey, type FactValues } from "../listings/facts";
 import type { Listing, ListingOverride, MediaItem } from "../listings/types";
-import { freeSlug, OWN, prune, type Library, type ProfileEdit, type StoredPicture } from "./library";
+import { freeSlug, OWN, prune, type Library, type ProfileEdit, type StoredDocument, type StoredPicture } from "./library";
 
 /**
  * All the Studio can do. The server and the private test link run the same function, so a rule is written once.
@@ -11,7 +11,8 @@ export type StudioCommand =
   /** A new home, or the address and facts of one Adam entered before. */
   | { do: "own"; id: string; facts: FactValues; edit: ListingOverride }
   | { do: "profile"; profile: ProfileEdit }
-  | { do: "picture"; id: string; picture: StoredPicture };
+  | { do: "picture"; id: string; picture: StoredPicture }
+  | { do: "document"; id: string; document: StoredDocument };
 
 export class InputError extends Error {
   override name = "InputError";
@@ -29,6 +30,8 @@ export function applyCommand(library: Library, command: StudioCommand, now: stri
   switch (command.do) {
     case "picture":
       return { ...library, media: { ...library.media, [command.id]: command.picture } };
+    case "document":
+      return { ...library, documents: { ...library.documents, [command.id]: command.document } };
     case "profile":
       return { ...library, profile: command.profile };
     case "edit": {
@@ -135,6 +138,10 @@ const factValues =
   };
 
 const mediaItem: Reader<MediaItem> = object({ id, sourceUrl: text(0), order: number(0, 1e4), kind: oneOf("photo", "floorplan"), caption: label }, ["id", "sourceUrl", "order", "kind"]);
+const readDocument = object(
+  { id, name: label, kind: oneOf("description", "annual-report", "statutes", "economic-plan", "energy", "inspection", "other"), url: text(0), access: oneOf("public"), changedAt: when },
+  ["id", "name", "kind", "url", "access"],
+);
 const readEdit = object(
   {
     id,
@@ -149,12 +156,13 @@ const readEdit = object(
     set: factValues(false),
     base: factValues(false, true),
     pictures: list(mediaItem),
+    documents: list(readDocument, 40),
     viewings: list(object({ id, start: when, end: when, note: label, bookable: flag }, ["id", "bookable"]), 40),
     position: object({ lat: number(-90, 90), lng: number(-180, 180) }, ["lat", "lng"]),
     english: map(words),
     visibility: oneOf("open", "hidden", "draft"),
     afterSource: object({ as: oneOf("sold", "away"), since: when }, ["as", "since"]),
-    questions: list(object({ id, ...bilingual, answered: flag }, ["id", "sv", "en"]), 40),
+    questions: list(object({ id, ...bilingual, media: list(id, 20), field: oneOf(...FACT_KEYS), section: oneOf("pictures", "documents"), answered: flag, answer: text(4000) }, ["id", "sv", "en"]), 40),
     sellerApprovedAt: when,
     portalOnly: flag,
   },
@@ -180,7 +188,7 @@ export function readCommand(body: unknown): StudioCommand {
       return { do: "own", id: id(input.id, "id"), facts: factValues(true)(input.facts, "facts"), edit: readEdit(input.edit, "edit") };
     case "profile":
       return { do: "profile", profile: readProfile(input.profile, "profile") };
-    // A picture comes as a file and gets its sizes from the server, never as a command from outside.
+    // A picture or a document comes as a file and gets its sizes from the server, never as a command from outside.
     default:
       return fail("do");
   }

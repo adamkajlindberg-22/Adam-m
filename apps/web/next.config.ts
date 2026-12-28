@@ -1,6 +1,8 @@
 import type { NextConfig } from "next";
 
 const config: NextConfig = {
+  // The tests run a copy of the build, so what they write never ends up among the real pages.
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   transpilePackages: ["@ljuset/design", "@ljuset/domain", "@ljuset/i18n", "@ljuset/server"],
   serverExternalPackages: ["postgres", "sharp"],
   poweredByHeader: false,

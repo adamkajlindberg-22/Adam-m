@@ -10,6 +10,7 @@ export * from "./finance/monthly-cost";
 export * from "./leads/gateway";
 export * from "./library/library";
 export * from "./library/commands";
+export * from "./library/draft";
 export * from "./library/file";
 export * from "./portal/model";
 export * from "./portal/build";

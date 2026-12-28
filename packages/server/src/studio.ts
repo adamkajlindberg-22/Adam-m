@@ -1,4 +1,4 @@
-import { applyCommand, type Library, type StoredPicture, type StudioCommand } from "@ljuset/domain";
+import { applyCommand, type Library, type StudioCommand } from "@ljuset/domain";
 import type { Db } from "./db";
 import { loadLibrary, lock, publish, saveLibrary } from "./library";
 
@@ -11,8 +11,6 @@ export const runCommand = (db: Db, command: StudioCommand): Promise<Library> =>
     const before = await loadLibrary(q);
     const after = applyCommand(before, command, new Date().toISOString());
     await saveLibrary(q, before, after, "adam");
-    if (command.do !== "picture") await publish(q, after);
+    if (command.do !== "picture" && command.do !== "document") await publish(q, after);
     return loadLibrary(q);
   });
-
-export const storePicture = (db: Db, id: string, picture: StoredPicture) => runCommand(db, { do: "picture", id, picture });

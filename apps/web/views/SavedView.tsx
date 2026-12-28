@@ -5,6 +5,7 @@ import { Area } from "@/components/Area";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { Morph } from "@/components/Morph";
+import { Altered } from "@/components/Altered";
 import { Photo } from "@/components/Photo";
 import { type HomeSummary, type Portal, summarize } from "@ljuset/domain";
 import { useNotes, writeNote } from "@/lib/notes-store";
@@ -64,6 +65,7 @@ export function SavedView({ portal }: { portal: Portal }) {
                         <Link href={routes.home(h.slug)}>
                           <Morph slug={h.slug}>
                             <Photo picture={h.hero} sizes="22rem" focus={h.heroFocus} alt="" />
+                            <Altered picture={h.hero} />
                           </Morph>
                           <span lang="sv">{h.address}</span>
                         </Link>

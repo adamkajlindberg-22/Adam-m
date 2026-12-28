@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useMemo, useRef } from "react";
+import { Altered } from "@/components/Altered";
 import { Area } from "@/components/Area";
 import { Photo } from "@/components/Photo";
 import { PortalMap } from "@/components/PortalMap";
@@ -31,6 +32,7 @@ export function Place({ homes }: { homes: HomeSummary[] }) {
           <article key={h.id} ref={(el) => void (steps.current[i + 1] = el)} className={css.step} data-active={at === i + 1}>
             <div className={css.picture}>
               <Photo picture={h.hero} sizes="(min-width: 48rem) 26rem, 60vw" focus={h.heroFocus} alt="" />
+              <Altered picture={h.hero} />
             </div>
             <div className={css.words}>
               <p className={css.status}>{say.status[h.status]}</p>

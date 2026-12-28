@@ -1,6 +1,7 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Picture } from "@ljuset/domain";
+import { Altered } from "./Altered";
 import { Icon } from "./Icon";
 import { Photo } from "./Photo";
 import { useWords } from "@/lib/words";
@@ -103,7 +104,7 @@ export function Zoomable({ picture, sizes, className }: { picture: Picture; size
   return (
     <button type="button" className={`${css.zoomable} ${className ?? ""}`} onClick={() => open(picture.id)} aria-label={say.home.walk.open(picture.alt)}>
       <Photo picture={picture} sizes={sizes} alt="" />
-      {picture.altered && <span className={css.label}>{say.home.walk.altered}</span>}
+      <Altered picture={picture} place="left" />
     </button>
   );
 }

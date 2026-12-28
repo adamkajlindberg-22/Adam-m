@@ -133,8 +133,8 @@ create policy import_adds on portal.listings for insert to portal_importer with 
 create policy import_changes on portal.listings for update to portal_importer using (source <> 'adam') with check (source <> 'adam');
 create policy import_adds on portal.media for insert to portal_importer with check (owner = 'source');
 create policy import_changes on portal.media for update to portal_importer using (owner = 'source') with check (owner = 'source');
-create policy import_adds on portal.documents for insert to portal_importer with check (true);
-create policy import_changes on portal.documents for update to portal_importer using (true) with check (true);
+create policy import_adds on portal.documents for insert to portal_importer with check (id not like 'ADAM-%');
+create policy import_changes on portal.documents for update to portal_importer using (id not like 'ADAM-%') with check (id not like 'ADAM-%');
 create policy import_adds on portal.sync_runs for insert to portal_importer with check (true);
 -- A finished run is history and stays as it was.
 create policy import_finishes on portal.sync_runs for update to portal_importer using (status = 'running') with check (true);
@@ -144,7 +144,7 @@ create policy import_republishes on portal.published for update to portal_import
 -- Adam
 grant insert, update on portal.stores, portal.listing_overrides, portal.profile, portal.translations, portal.published to portal_studio;
 grant insert (id, source, facts, first_seen, last_seen, missing_since), update (facts, last_seen) on portal.listings to portal_studio;
-grant insert on portal.media to portal_studio;
+grant insert on portal.media, portal.documents to portal_studio;
 grant select on portal.audit_log to portal_studio;
 create policy adam_adds on portal.stores for insert to portal_studio with check (source = 'adam');
 create policy adam_changes on portal.stores for update to portal_studio using (source = 'adam') with check (source = 'adam');
@@ -157,6 +157,7 @@ create policy adam_changes on portal.profile for update to portal_studio using (
 create policy adam_adds on portal.translations for insert to portal_studio with check (true);
 create policy adam_changes on portal.translations for update to portal_studio using (true) with check (true);
 create policy adam_adds on portal.media for insert to portal_studio with check (owner = 'adam');
+create policy adam_adds on portal.documents for insert to portal_studio with check (id like 'ADAM-%');
 create policy adam_publishes on portal.published for insert to portal_studio with check (true);
 create policy adam_republishes on portal.published for update to portal_studio using (true) with check (true);
 create policy adam_reads on portal.audit_log for select to portal_studio using (true);

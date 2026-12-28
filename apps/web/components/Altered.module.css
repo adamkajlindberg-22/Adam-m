@@ -1,0 +1,5 @@
+.label { position: absolute; bottom: 0; z-index: 2; max-width: min(100%, 26rem); padding: 0.375rem 0.75rem; background: var(--ground); color: var(--ink); font: 400 0.9375rem/1.4 var(--sans); letter-spacing: 0; text-align: start; pointer-events: none; }
+.label[data-place="right"] { right: 0; }
+.label[data-place="left"], .label[data-place="above"] { left: 0; }
+/* Clear of the counter in the corner of a card. */
+.label[data-place="above"] { bottom: 2.75rem; }

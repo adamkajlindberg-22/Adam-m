@@ -43,6 +43,7 @@ export const en: Dictionary = {
     all: "All",
     selling: "For sale now",
     coming: "Coming soon",
+    sold: "Sold",
     list: "List",
     map: "Map",
     filter: "Show",
@@ -230,7 +231,11 @@ export const en: Dictionary = {
 
   agentPage: {
     areas: "Where Adam works",
-    areaNames: ["Täby", "Österåker and Åkersberga", "Vallentuna", "Vaxholm", "Upplands Väsby"],
+    areaNames: { taby: "Täby", osteraker: "Österåker and Åkersberga", vallentuna: "Vallentuna", vaxholm: "Vaxholm", "upplands-vasby": "Upplands Väsby" },
+    areaMap: "Map of the areas where Adam works",
+    allAreas: "Show all areas",
+    homesHere: (n) => (n === 1 ? "1 home" : `${n} homes`),
+    voices: "In his clients' words",
     contact: "Contact",
     homes: "Adam's homes",
     profile: "The profile at Mäklarringen",

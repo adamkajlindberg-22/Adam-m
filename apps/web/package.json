@@ -34,6 +34,8 @@
     "@types/react-dom": "^19.3.0",
     "esbuild": "^0.28.0",
     "lighthouse": "13.9.1",
+    "postgres": "4.4.0",
+    "sharp": "0.35.6",
     "tsx": "^4.20.0"
   }
 }

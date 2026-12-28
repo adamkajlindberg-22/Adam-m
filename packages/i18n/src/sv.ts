@@ -42,6 +42,7 @@ export const sv = {
     all: "Alla",
     selling: "Till salu nu",
     coming: "Snart till salu",
+    sold: "Sålda",
     list: "Lista",
     map: "Karta",
     filter: "Visa",
@@ -227,7 +228,7 @@ export const sv = {
     full: "Tabellen rymmer fyra bostäder. Ta bort en för att se nästa.",
   },
 
-  agentPage: { areas: "Här arbetar Adam", areaNames: ["Täby", "Österåker och Åkersberga", "Vallentuna", "Vaxholm", "Upplands Väsby"], contact: "Kontakt", homes: "Adams bostäder", profile: "Profilen hos Mäklarringen", titleAt: (title: string, office: string) => `${title}, Mäklarringen ${office}`, office: "Mäklarringen Täby, Boulevarden 42A, 183 74 Täby" },
+  agentPage: { areas: "Här arbetar Adam", areaNames: { taby: "Täby", osteraker: "Österåker och Åkersberga", vallentuna: "Vallentuna", vaxholm: "Vaxholm", "upplands-vasby": "Upplands Väsby" }, areaMap: "Karta över områdena där Adam arbetar", allAreas: "Visa alla områden", homesHere: (n: number) => (n === 1 ? "1 bostad" : `${n} bostäder`), voices: "Kunderna berättar", contact: "Kontakt", homes: "Adams bostäder", profile: "Profilen hos Mäklarringen", titleAt: (title: string, office: string) => `${title}, Mäklarringen ${office}`, office: "Mäklarringen Täby, Boulevarden 42A, 183 74 Täby" },
 
   map: { windows: "Håll ned Ctrl och rulla för att zooma", mac: "Håll ned ⌘ och rulla för att zooma", touch: "Flytta kartan med två fingrar", zoomIn: "Zooma in", zoomOut: "Zooma ut" },
   gallery: { close: "Stäng bilden", next: "Nästa", previous: "Föregående", count: (n: number, of: number) => `${n} av ${of}` },

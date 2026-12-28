@@ -72,7 +72,7 @@
 .next { position: relative; display: block; height: 70svh; min-height: 24rem; color: #fff; overflow: clip; text-decoration: none; }
 .next img { width: 100%; height: 100%; object-fit: cover; }
 .next::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgb(8 18 16 / 0.75), rgb(8 18 16 / 0.1) 70%); }
-.next span { position: absolute; z-index: 1; inset: auto var(--gutter) clamp(1.75rem, 4vw, 3.5rem); display: grid; gap: 0.5rem; }
+.next > span:last-child { position: absolute; z-index: 1; inset: auto var(--gutter) clamp(1.75rem, 4vw, 3.5rem); display: grid; gap: 0.5rem; }
 .next strong { font: 400 clamp(3rem, 9vw, 8rem)/0.9 var(--serif); letter-spacing: -0.025em; overflow-wrap: break-word; }
 .next:focus-visible { outline-offset: -6px; outline-color: #fff; }
 

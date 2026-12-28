@@ -1,5 +1,6 @@
 "use client";
 import { Area } from "@/components/Area";
+import { Altered } from "@/components/Altered";
 import { Photo } from "@/components/Photo";
 import type { EntranceView, HomeSummary } from "@ljuset/domain";
 import { useWords } from "@/lib/words";
@@ -19,9 +20,11 @@ export function Rooms({ rooms, home: h }: { rooms: EntranceView["rooms"]; home: 
         <section key={r.back.id} className={css.room} aria-label={r.back.alt}>
           <figure className={css.back}>
             <Photo picture={r.back} sizes="(min-width: 64rem) 80vw, 100vw" />
+            <Altered picture={r.back} />
           </figure>
           <figure className={css.front}>
             <Photo picture={r.front} sizes="(min-width: 64rem) 30vw, 56vw" />
+            <Altered picture={r.front} />
           </figure>
           <dl className={css.facts}>
             {r.facts.map((f) => {

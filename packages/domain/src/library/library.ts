@@ -1,7 +1,7 @@
 import { factOf, FACT_KEYS, withFacts, type FactKey, type FactValue, type FactValues } from "../listings/facts";
 import { reconcile, type Store, type StoredListing, type SyncReport } from "../listings/reconcile";
 import type { SourceSnapshot } from "../listings/source";
-import type { Bilingual, Held, Listing, ListingOverride, PresentedListing } from "../listings/types";
+import type { Bilingual, Held, Listing, ListingOverride, PresentedListing, Question } from "../listings/types";
 import type { Picture } from "../portal/model";
 import { same } from "../same";
 
@@ -26,7 +26,7 @@ export interface SyncRun {
 
 /** Our own copy of a document. */
 export interface StoredDocument {
-  /** Below the documents folder. */
+  /** Below the documents folder, or complete when it starts with a slash. */
   path: string;
   size: number;
   /** Says which version of the source's file this is. */
@@ -111,11 +111,9 @@ export function stateOf(stored: StoredListing, edit: ListingOverride, own: boole
 
 /** Puts Adam's layer on top of the source's facts. */
 export function present(listing: Listing, edit: ListingOverride = { id: listing.id }, own = false): PresentedListing {
-  const merged = withFacts(listing, edit.set ?? {}) as Partial<Listing>;
-  for (const held of edit.hidden ?? []) {
-    if (edit.set?.[held.field] === undefined) delete merged[held.field as keyof Listing];
-    for (const field of held.also ?? []) delete merged[field];
-  }
+  const off = (edit.hidden ?? []).filter((h) => edit.set?.[h.field] === undefined);
+  const merged = withFacts(listing, { ...edit.set, ...Object.fromEntries(off.map((h) => [h.field, undefined])) }) as Partial<Listing>;
+  for (const field of (edit.hidden ?? []).flatMap((h) => h.also ?? [])) delete merged[field];
   const media = [...listing.media, ...(edit.pictures ?? [])];
   const known = new Set(media.map((m) => m.id));
   const here = (ids: string[]) => ids.filter((id) => known.has(id));
@@ -129,6 +127,7 @@ export function present(listing: Listing, edit: ListingOverride = { id: listing.
     position: edit.position ?? listing.position,
     viewings: [...listing.viewings, ...(edit.viewings ?? [])],
     media,
+    documents: [...listing.documents, ...(edit.documents ?? [])],
     walk,
     surroundings,
     hero: edit.hero && known.has(edit.hero) ? edit.hero : media.find((m) => m.kind === "photo")?.id,
@@ -174,7 +173,7 @@ export type Task =
   | { kind: "missing"; id: string; since: string }
   | { kind: "changed"; id: string; field: FactKey; own: FactValue; was: FactValue | undefined; now: FactValue | undefined }
   | { kind: "twin"; id: string; twin: string }
-  | { kind: "question"; id: string; question: Bilingual & { id: string } }
+  | { kind: "question"; id: string; question: Question }
   | { kind: "pictures"; id: string; count: number };
 
 const street = (l: Listing) => `${l.address} ${l.city ?? ""}`.toLocaleLowerCase("sv").replace(/[^\p{L}\d]+/gu, " ").trim();
