@@ -11,8 +11,9 @@
 .facts dd { font-size: clamp(1.25rem, 1.9vw, 1.625rem); line-height: 1.3; white-space: nowrap; }
 
 .tools { position: sticky; top: 0; z-index: 3; display: flex; justify-content: space-between; align-items: center; gap: 1.5rem; padding-inline: var(--gutter); background: var(--ground); border-bottom: 1px solid var(--line); transition: background-color var(--slow) linear; }
-.keep { display: flex; gap: 1.5rem; flex: none; }
+.keep { display: flex; flex-wrap: wrap; gap: 0 clamp(0.5rem, 3vw, 1.5rem); flex: none; }
 
+.translated { padding: 1.25rem var(--gutter) 0; color: var(--ink-soft); }
 .story { display: grid; gap: 2rem 4rem; padding: var(--band) var(--gutter) 0; }
 .story h2 { font-size: clamp(2.25rem, 5vw, 4.25rem); max-width: 16em; }
 .text { display: grid; gap: 1.25rem; max-width: 42rem; white-space: pre-line; }
@@ -20,6 +21,7 @@
 .highlights li { padding-block: 0.75rem; border-top: 1px solid var(--line); }
 .highlights li:last-child { border-bottom: 1px solid var(--line); }
 
+.section { scroll-margin-top: 1.5rem; }
 .section { padding: 0 var(--gutter) var(--band); display: grid; grid-template-columns: minmax(0, 1fr); gap: clamp(2rem, 4vw, 3.5rem); }
 .section:focus-visible, .viewing:focus-visible { outline: 0; }
 .rows > div { display: grid; gap: 0.25rem 2rem; padding-block: 1.125rem; border-top: 1px solid var(--line); }
@@ -81,7 +83,8 @@
 }
 @media (min-width: 48rem) {
   /* Room for the row of links that stays at the top. */
-  .section, .viewing { scroll-margin-top: 3.5rem; }
+  .section { scroll-margin-top: 6rem; }
+  .viewing { scroll-margin-top: 3.5rem; }
   .facts { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 clamp(1.5rem, 3vw, 3rem); padding-block: 1.5rem; }
   .facts > div { border: 0; padding-block: 0.75rem; }
   .rows > div { grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); }
@@ -95,4 +98,22 @@
 @media (prefers-reduced-motion: no-preference) {
   .picture { animation: arrive 14s cubic-bezier(0.2, 0.5, 0.3, 1) 500ms both; }
   @keyframes arrive { to { transform: scale(1.07); } }
+}
+@media print {
+  /* A fact sheet to hold at the viewing: a picture, the facts, the floor plan and how to reach Adam. The long texts stay online. */
+  .tools, .translated, .place, .folds, .documents, .next, .bidding { display: none; }
+  .hero { height: 8cm; min-height: 0; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .title h1 { font-size: 36pt; }
+  .facts { padding: 0.75rem 0 0; }
+  .story { grid-template-columns: 1.7fr 1fr; gap: 0.75rem 2rem; padding: 1.25rem 0 0; }
+  .story h2 { grid-column: 1 / -1; }
+  .story h2, .section h2, .viewing h2 { font-size: 18pt; }
+  .text { gap: 0.5rem; }
+  .text p { font-size: 9.5pt; line-height: 1.4; }
+  .section { padding: 0 0 1.25rem; gap: 0.75rem; }
+  .rows > div { padding-block: 0.25rem; break-inside: avoid; }
+  .scale span[data-on="true"] { border: 1.5pt solid var(--ink); color: var(--ink); }
+  .energy { break-inside: avoid; }
+  .viewing, .meet { display: block; padding: 0; min-height: 0; break-inside: avoid; }
+  .agent { margin-top: 0.75rem; }
 }

@@ -1,0 +1,31 @@
+import type { Portal } from "./model";
+
+/** Names, addresses and codes read the same in every language. */
+const KEEP = new Set(["id", "slug", "address", "name", "status", "kind", "path", "blur", "hash", "url", "sourceUrl", "website", "bookingUrl", "email", "phone", "orgNumber", "energyClass", "apartmentNumber", "access"]);
+
+/**
+ * Swaps each Swedish text for its translation. The Swedish text itself is the key, so when the source
+ * changes a text the old translation stops matching and the page shows the Swedish one instead of a wrong one.
+ */
+export function translatePortal(portal: Portal, words: Record<string, string>): Portal {
+  const swap = (value: unknown): unknown => {
+    if (typeof value === "string") return words[value] ?? value;
+    if (Array.isArray(value)) return value.map(swap);
+    if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, KEEP.has(k) && typeof v === "string" ? v : swap(v)]));
+    return value;
+  };
+  return swap(portal) as Portal;
+}
+
+/** Sentences on the pages that have no translation yet. */
+export function untranslated(portal: Portal, words: Record<string, string>): string[] {
+  const found = new Set<string>();
+  const look = (value: unknown, key = ""): void => {
+    if (typeof value === "string") {
+      if (!KEEP.has(key) && /\p{L}{2,}\s\p{L}/u.test(value) && !(value in words)) found.add(value);
+    } else if (Array.isArray(value)) value.forEach((v) => look(v, key));
+    else if (value && typeof value === "object") for (const [k, v] of Object.entries(value)) look(v, k);
+  };
+  look(portal);
+  return [...found];
+}

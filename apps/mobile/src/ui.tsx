@@ -2,9 +2,9 @@ import { Image } from "expo-image";
 import type { ReactNode } from "react";
 import { Pressable, Text, View, type StyleProp, type TextStyle, type ImageStyle } from "react-native";
 import type { Picture } from "@ljuset/domain";
-import { format } from "@ljuset/i18n";
 import { pictureSource } from "./portal";
-import { gutter, type, useTheme } from "./theme";
+import { useTheme, useWords } from "./settings";
+import { gutter, type } from "./theme";
 
 export function Display({ children, size = 40, style }: { children: ReactNode; size?: number; style?: StyleProp<TextStyle> }) {
   const t = useTheme();
@@ -22,6 +22,7 @@ export function Body({ children, soft, strong, style }: { children: ReactNode; s
 
 /** The fonts have no ², so the two is set small and raised, as on the web. */
 export function Area({ value }: { value: number }) {
+  const { format } = useWords();
   return (
     <Body>
       {format.decimal(value)}&nbsp;m<Text style={{ fontSize: 11, lineHeight: 12 }}>2</Text>

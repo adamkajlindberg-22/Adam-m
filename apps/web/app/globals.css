@@ -70,10 +70,26 @@ sup { font-size: 0.62em; line-height: 0; vertical-align: baseline; position: rel
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 260ms; }
 ::view-transition-old(*), ::view-transition-new(*) { height: 100%; object-fit: cover; overflow: clip; }
 
+/* On a page that is dark already, the darkened sections go one step deeper, so the rhythm of the page remains. */
+html[data-light="night"] [data-light="night"] { --ground: #0A1614; --raised: #142621; }
+
+/* The map's own buttons wear the page's colours. */
+html .maplibregl-ctrl-group:not(:empty) { border-radius: 0; background: var(--ground); box-shadow: 0 0 0 1px var(--line); }
+html .maplibregl-ctrl-group button { width: 2.75rem; height: 2.75rem; }
+html .maplibregl-ctrl-group button + button { border-top: 1px solid var(--line); }
+:root:is([data-light="dusk"], [data-light="night"]) .maplibregl-ctrl-icon { filter: invert(1); }
+
+/* Light and dark: the new light grows out of the button, over a page that stands still. */
+html[data-spreading] body, html[data-spreading] body * { transition: none !important; }
+html[data-spreading]::view-transition-old(root), html[data-spreading]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }
 @media print {
-  header, footer nav, dialog { display: none; }
+  @page { margin: 14mm; }
+  html { font-size: 10pt; }
+  header, nav, dialog, form, fieldset, button, .action, .quiet { display: none !important; }
+  h2, h3, dt, tr, figure { break-after: avoid; }
 }

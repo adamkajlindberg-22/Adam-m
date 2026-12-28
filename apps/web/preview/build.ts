@@ -5,10 +5,10 @@
 import { cp, mkdir, readFile, rm, stat, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { build } from "esbuild";
-import { ENTRANCE, LISTING_OVERRIDES } from "@ljuset/domain/overrides";
-import { sv } from "@ljuset/i18n";
+import { ENTRANCE, LISTING_OVERRIDES, OVERRIDES_IN_ENGLISH } from "@ljuset/domain/overrides";
+import { texts } from "@ljuset/i18n";
 import { lightScript } from "../lib/light-script";
-import { buildPortal, type Picture, type StoredPicture } from "@ljuset/domain";
+import { buildPortal, translatePortal, type Picture, type StoredPicture } from "@ljuset/domain";
 
 const root = resolve(import.meta.dirname, "..");
 const out = join(root, "preview/dist");
@@ -71,14 +71,16 @@ async function walk(value: unknown, done = new Set<unknown>()): Promise<void> {
 const shown = JSON.parse(JSON.stringify(portal)) as typeof portal;
 await walk(shown);
 for (const dir of ["fonts", "map", "vendor"]) await cp(join(root, "public", dir), join(out, dir), { recursive: true });
-await writeFile(join(out, "portal.js"), `window.PORTAL=${JSON.stringify(shown)}`);
+const { say } = texts("sv");
+const both = { sv: shown, en: translatePortal(shown, { ...OVERRIDES_IN_ENGLISH, ...(await json("en.json")) }) };
+await writeFile(join(out, "portal.js"), `window.PORTAL=${JSON.stringify(both)}`);
 await writeFile(
   join(out, "index.html"),
   `<!DOCTYPE html>
 <html lang="sv" data-light="day">
 <head>
 <meta charset="utf-8">
-<title>${sv.brand}, ${sv.agent}</title>
+<title>${say.brand}, ${say.agent}</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="claude:search" content="Testversion av bostadsportalen Ljuset hemma för fastighetsmäklaren Adam Lindberg. Visar ${portal.homes.length} bostäder med annonskort, objektssidor, planritningar, karta, månadskalkyl och jämförelse, i ett ljus som följer dagen i Stockholm.">
@@ -88,7 +90,7 @@ await writeFile(
 <script type="module" src="./app.js"></script>
 </head>
 <body>
-<a href="#innehall" class="skip" onclick="event.preventDefault();var m=document.getElementById('innehall');if(m){m.tabIndex=-1;m.focus()}">${sv.skip}</a>
+<a href="#innehall" class="skip" onclick="event.preventDefault();var m=document.getElementById('innehall');if(m){m.tabIndex=-1;m.focus()}">${say.skip}</a>
 <div id="app"></div>
 </body>
 </html>

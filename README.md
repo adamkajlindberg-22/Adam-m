@@ -8,7 +8,7 @@ A private home portal for one estate agent: website now, iOS and Android app on 
 | `apps/mobile` | The app's foundation (Expo) |
 | `packages/domain` | Listings, reconciliation, sun and light, lending rules, leads. No framework code |
 | `packages/design` | Colours for four lights, type and motion, shared by web and app |
-| `packages/i18n` | All Swedish texts and number formats. English gets a file of the same shape |
+| `packages/i18n` | All texts and number formats, Swedish and English |
 | `tools/import` | Fetches the agent's own listings and pictures |
 | `tools/map` | Builds the map layers from Overture Maps and ESA WorldCover |
 
@@ -34,6 +34,23 @@ pages and never made-up homes.
 4. `forPublicFeed` strips homes that are exclusive to the portal.
 
 A fact the source does not give is left out, and the page then has no field for it.
+
+## Languages
+
+Swedish pages live at `/…` and English ones at `/en/…`, from the two route folders `app/(sv)` and `app/en`. Both hold
+only calls to `lib/pages.tsx`, so a page is written once.
+
+- The portal's own words: `packages/i18n/src/{sv,en}.ts`. A missing English word is a type error.
+- Our own captions for listings: `packages/domain/src/listings/overrides/en.json`.
+- The listings' texts: `packages/domain/src/fixtures/private/en.json`, not in git for the same reason as the listings.
+
+Translations are keyed by the Swedish sentence. When the source changes a sentence, the English page shows the Swedish
+one until it is translated again, and the import prints which ones are missing.
+
+## Light and dark
+
+Four lights: dawn and day are light, dusk and night are dark. The portal follows the daylight in Stockholm until the
+visitor picks light or dark, which is kept in the browser. `lib/light-script.ts` sets it before the first paint.
 
 ## Check
 

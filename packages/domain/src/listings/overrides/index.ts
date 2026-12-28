@@ -4,6 +4,7 @@ import b from "./OBJ26656_2018908739.json";
 import c from "./OBJ5NKGDCR38222RB9WBP.json";
 import d from "./OBJ5PV6J7Z3822ZCVHRBF.json";
 import e from "./OBJ5QD2XC33822HQSCXB4.json";
+import english from "./en.json";
 import entrance from "./entrance.json";
 
 /** Adam's layer as files. In stage 2 it moves to the `listing_overrides` table and the Studio edits it. */
@@ -23,3 +24,6 @@ export interface Entrance {
   rooms: { front: string; back: string; facts: ("price" | "size" | "place")[] }[];
 }
 export const ENTRANCE = entrance as unknown as Entrance;
+
+/** Our own picture texts and room names in English. What the source writes is translated beside the import, out of git. */
+export const OVERRIDES_IN_ENGLISH: Record<string, string> = english;

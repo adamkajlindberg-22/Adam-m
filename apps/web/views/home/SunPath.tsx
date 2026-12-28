@@ -1,10 +1,9 @@
 "use client";
 import { useId, useMemo, useState } from "react";
 import { startOfDay, sunDay, sunPosition, zonedParts } from "@ljuset/domain";
-import { format, sv } from "@ljuset/i18n";
+import { useWords } from "@/lib/words";
 import css from "./SunPath.module.css";
 
-const t = sv.home.place.sun;
 const R = 100;
 /** Looking down at the house: the edge is the horizon, the middle is straight above. North is up. */
 const spot = (azimuth: number, altitude: number): [number, number] => {
@@ -14,6 +13,8 @@ const spot = (azimuth: number, altitude: number): [number, number] => {
 };
 
 export function SunPath({ position, now }: { position: { lat: number; lng: number }; now: string }) {
+  const { say, format } = useWords();
+  const t = say.home.place.sun;
   const id = useId();
   const start = useMemo(() => {
     const d = new Date(now);
@@ -46,7 +47,7 @@ export function SunPath({ position, now }: { position: { lat: number; lng: numbe
         <circle r={R} className={css.edge} />
         <circle r={R * (2 / 3)} className={css.ring} />
         <circle r={R / 3} className={css.ring} />
-        {["N", "Ö", "S", "V"].map((c, i) => (
+        {t.compass.map((c, i) => (
           <text key={c} x={[0, 114, 0, -114][i]} y={[-107, 5, 118, 5][i]} textAnchor="middle">
             {c}
           </text>
@@ -66,8 +67,8 @@ export function SunPath({ position, now }: { position: { lat: number; lng: numbe
         </div>
         <div>
           <label htmlFor={`${id}-day`}>{t.day}</label>
-          <output htmlFor={`${id}-day`}>{format.date(noon).replace(/ \d{4}$/, "")}</output>
-          <input id={`${id}-day`} type="range" min={0} max={364} value={day} onChange={(e) => setDay(Number(e.target.value))} aria-valuetext={format.date(noon).replace(/ \d{4}$/, "")} />
+          <output htmlFor={`${id}-day`}>{format.dayOfYear(noon)}</output>
+          <input id={`${id}-day`} type="range" min={0} max={364} value={day} onChange={(e) => setDay(Number(e.target.value))} aria-valuetext={format.dayOfYear(noon)} />
         </div>
         {sun.sunrise && sun.sunset && <p>{t.text(format.time(sun.sunrise), format.time(sun.sunset))}</p>}
         <p className="soft">{t.note}</p>

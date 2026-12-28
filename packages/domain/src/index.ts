@@ -9,3 +9,4 @@ export * from "./finance/monthly-cost";
 export * from "./leads/gateway";
 export * from "./portal/model";
 export * from "./portal/build";
+export * from "./portal/translate";

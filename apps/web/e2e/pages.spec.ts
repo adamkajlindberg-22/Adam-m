@@ -1,15 +1,18 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { listings, needsListings, paths } from "./homes";
+import { listings, needsListings, visits } from "./homes";
 
-for (const path of paths) {
-  test(`${path} is whole and accessible`, async ({ page }) => {
+for (const { path, look } of visits) {
+  test(`${path} is whole and accessible in ${look}`, async ({ page }) => {
     const problems: string[] = [];
     page.on("pageerror", (e) => problems.push(e.message));
     page.on("console", (m) => m.type() === "error" && !m.text().includes("404") && problems.push(m.text()));
-    page.on("response", (r) => r.status() >= 400 && !r.url().endsWith("/finns-inte") && problems.push(`${r.status()} ${r.url()}`));
+    page.on("response", (r) => r.status() >= 400 && !new URL(r.url()).pathname.endsWith("/finns-inte") && problems.push(`${r.status()} ${r.url()}`));
     await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.addInitScript((l) => localStorage.setItem("ljuset.appearance.v1", l), look);
     await page.goto(path);
+    await expect(page.locator("html")).toHaveAttribute("data-light", look === "dark" ? "night" : "day");
+    await expect(page.locator("html")).toHaveAttribute("lang", path.startsWith("/en") ? "en" : "sv");
     await expect(page.locator("h1")).toHaveCount(1);
     await page.waitForLoadState("networkidle");
 

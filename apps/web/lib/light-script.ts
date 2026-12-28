@@ -19,7 +19,11 @@ export function lightNow(ms: number): "dawn" | "day" | "dusk" | "night" {
   return Math.sin(h) < 0 ? "dawn" : "dusk";
 }
 
-export const lightScript = `(function(){try{document.documentElement.dataset.light=(${lightNow.toString()})(Date.now())}catch(e){}})()`;
+export type Appearance = "auto" | "light" | "dark";
+export const APPEARANCE_KEY = "ljuset.appearance.v1";
+
+/** A light or dark the visitor has asked for wins over the time of day. */
+export const lightScript = `(function(){var a;try{a=localStorage.getItem("${APPEARANCE_KEY}")}catch(e){}try{document.documentElement.dataset.light=a==="light"?"day":a==="dark"?"night":(${lightNow.toString()})(Date.now())}catch(e){}})()`;
 
 /** The opening picture depends on the light, so the script also asks for the right one at once. */
 export function heroPreloadScript(shots: Record<string, { srcSet: string; sizes: string }>): string {

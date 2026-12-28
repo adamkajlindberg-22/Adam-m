@@ -1,8 +1,8 @@
 "use client";
 import { useId, useRef, useState } from "react";
 import { testLeadGateway, validateLead, type LeadErrors, type LeadKind, type LeadResult } from "@ljuset/domain";
-import { sv } from "@ljuset/i18n";
 import { chooseKind, useChosenKind } from "@/lib/lead-kind";
+import { useWords } from "@/lib/words";
 import css from "./LeadForm.module.css";
 
 interface Props {
@@ -13,6 +13,7 @@ interface Props {
 }
 
 export function LeadForm({ kinds, listingId, calendarUrl }: Props) {
+  const { say } = useWords();
   const id = useId();
   const form = useRef<HTMLFormElement>(null);
   const done = useRef<HTMLHeadingElement>(null);
@@ -47,7 +48,7 @@ export function LeadForm({ kinds, listingId, calendarUrl }: Props) {
   }
 
   if (result) {
-    const words = result.status === "delivered" ? sv.form.delivered : sv.form.notSent;
+    const words = result.status === "delivered" ? say.form.delivered : say.form.notSent;
     return (
       <div className={css.done}>
         <h3 ref={done} tabIndex={-1}>
@@ -71,7 +72,7 @@ export function LeadForm({ kinds, listingId, calendarUrl }: Props) {
       />
       {errors[name] && (
         <p id={`${id}-${name}-error`} className={css.error}>
-          {sv.form.errors[name][errors[name]]}
+          {say.form.errors[name][errors[name]]}
         </p>
       )}
     </div>
@@ -81,11 +82,11 @@ export function LeadForm({ kinds, listingId, calendarUrl }: Props) {
     <form ref={form} className={css.form} onSubmit={send} noValidate>
       {kinds.length > 1 && (
         <fieldset className={css.kinds}>
-          <legend className="sr">{sv.form.choose}</legend>
+          <legend className="sr">{say.form.choose}</legend>
           {kinds.map((k) => (
             <label key={k}>
               <input type="radio" name="kind" value={k} checked={k === kind} onChange={() => chooseKind(k)} />
-              <span>{sv.form.kinds[k]}</span>
+              <span>{say.form.kinds[k]}</span>
             </label>
           ))}
         </fieldset>
@@ -93,26 +94,26 @@ export function LeadForm({ kinds, listingId, calendarUrl }: Props) {
       {kind === "valuation" && calendarUrl && (
         <p className={css.calendar}>
           <a className="action" href={calendarUrl} target="_blank" rel="noopener noreferrer">
-            {sv.form.calendar}
+            {say.form.calendar}
           </a>
-          <span className="soft">{sv.form.calendarNote}</span>
+          <span className="soft">{say.form.calendarNote}</span>
         </p>
       )}
-      {field("name", sv.form.name, "name")}
-      {field("contact", sv.form.contact, "email")}
+      {field("name", say.form.name, "name")}
+      {field("contact", say.form.contact, "email")}
       <div className={css.field}>
-        <label htmlFor={`${id}-message`}>{sv.form.message}</label>
+        <label htmlFor={`${id}-message`}>{say.form.message}</label>
         <textarea id={`${id}-message`} name="message" rows={3} />
       </div>
       <label className={css.check}>
         <input type="checkbox" name="marketing" />
         <span>
-          {sv.form.marketing}
-          <small>{sv.form.marketingNote}</small>
+          {say.form.marketing}
+          <small>{say.form.marketingNote}</small>
         </span>
       </label>
       <button type="submit" className={kind === "valuation" && calendarUrl ? css.second : "action"} disabled={sending}>
-        {sv.form.submit[kind]}
+        {say.form.submit[kind]}
       </button>
     </form>
   );

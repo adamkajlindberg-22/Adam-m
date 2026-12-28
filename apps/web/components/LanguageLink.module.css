@@ -1,0 +1,5 @@
+.language { display: grid; place-items: center; min-width: 2.75rem; min-height: 2.75rem; text-decoration: underline; text-decoration-color: transparent; text-decoration-thickness: 1px; text-underline-offset: 0.4em; transition: text-decoration-color var(--quick) ease; }
+.language:hover { text-decoration-color: currentColor; }
+.long { display: none; }
+.short { font-weight: 550; }
+@media (min-width: 60rem) { .long { display: inline; } .short { display: none; } }

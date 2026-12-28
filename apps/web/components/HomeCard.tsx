@@ -1,14 +1,13 @@
 "use client";
 import Link from "next/link";
 import { useRef, useState } from "react";
-import { format, sv } from "@ljuset/i18n";
 import type { HomeSummary } from "@ljuset/domain";
-import { routes } from "@/lib/routes";
 import { Area } from "./Area";
 import { Icon } from "./Icon";
 import { Morph } from "./Morph";
 import { Photo } from "./Photo";
 import { SaveButton } from "./SaveButton";
+import { useWords } from "@/lib/words";
 import css from "./HomeCard.module.css";
 
 interface Props {
@@ -19,6 +18,7 @@ interface Props {
 }
 
 export function HomeCard({ home: h, lead, priority }: Props) {
+  const { say, format, routes } = useWords();
   const strip = useRef<HTMLUListElement>(null);
   const link = useRef<HTMLAnchorElement>(null);
   const [at, setAt] = useState(0);
@@ -36,7 +36,7 @@ export function HomeCard({ home: h, lead, priority }: Props) {
           ref={strip}
           className={css.strip}
           tabIndex={0}
-          aria-label={sv.homes.pictures(h.address)}
+          aria-label={say.homes.pictures(h.address)}
           // On touch screens the pictures lie above the link so they can be swiped. A tap still opens the home.
           onClick={() => link.current?.click()}
           onScroll={(e) => setAt(Math.round(e.currentTarget.scrollLeft / e.currentTarget.clientWidth))}
@@ -51,16 +51,16 @@ export function HomeCard({ home: h, lead, priority }: Props) {
           })}
         </ul>
         <span className={css.status} data-status={h.status}>
-          {sv.status[h.status]}
+          {say.status[h.status]}
         </span>
         <span className={css.count} aria-hidden="true">
-          {sv.gallery.count(at + 1, h.gallery.length)}
+          {say.gallery.count(at + 1, h.gallery.length)}
         </span>
         <div className={css.steps}>
-          <button type="button" onClick={() => go(-1)} disabled={at === 0} aria-label={`${sv.homes.previous}, ${h.address}`}>
+          <button type="button" onClick={() => go(-1)} disabled={at === 0} aria-label={`${say.homes.previous}, ${h.address}`}>
             <Icon name="left" />
           </button>
-          <button type="button" onClick={() => go(1)} disabled={at === h.gallery.length - 1} aria-label={`${sv.homes.next}, ${h.address}`}>
+          <button type="button" onClick={() => go(1)} disabled={at === h.gallery.length - 1} aria-label={`${say.homes.next}, ${h.address}`}>
             <Icon name="right" />
           </button>
         </div>
@@ -70,19 +70,19 @@ export function HomeCard({ home: h, lead, priority }: Props) {
       </div>
       <div className={css.text}>
         <h2 className={css.address}>
-          <Link ref={link} href={routes.home(h.slug)}>{h.address}</Link>
+          <Link ref={link} href={routes.home(h.slug)} lang="sv">{h.address}</Link>
         </h2>
         <p className="soft">{place}</p>
         {h.headline && <p className={css.headline}>{h.headline}</p>}
         {h.price && <p className={css.price}>{format.money(h.price)}</p>}
         <ul className={css.facts}>
-          {h.roomCount && <li>{sv.facts.roomCount(format.decimal(h.roomCount))}</li>}
+          {h.roomCount && <li>{say.facts.roomCount(format.decimal(h.roomCount))}</li>}
           {h.livingArea && (
             <li>
               <Area value={h.livingArea} />
             </li>
           )}
-          {h.floor && <li>{sv.facts.floorShort(h.floor, h.floors)}</li>}
+          {h.floor && <li>{say.facts.floorShort(h.floor, h.floors)}</li>}
           {h.monthlyFee && <li>{format.perMonth(h.monthlyFee)}</li>}
         </ul>
       </div>

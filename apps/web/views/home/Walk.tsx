@@ -1,17 +1,18 @@
 "use client";
 import { useRef, useState } from "react";
-import { sv } from "@ljuset/i18n";
 import { Zoomable } from "@/components/Gallery";
 import { Icon } from "@/components/Icon";
 import { Photo } from "@/components/Photo";
 import { useMiddle } from "@/lib/hooks";
 import type { Picture, Room } from "@ljuset/domain";
+import { useWords } from "@/lib/words";
 import css from "./Walk.module.css";
 
 const FIRST = 3;
 
 /** Room by room, in the order one walks. The floor plan follows along and takes the visitor to any room. */
 export function Walk({ rooms, plan }: { rooms: Room[]; plan?: Picture }) {
+  const { say } = useWords();
   const refs = useRef<(HTMLElement | null)[]>([]);
   const at = useMiddle(refs, rooms.length);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -27,28 +28,28 @@ export function Walk({ rooms, plan }: { rooms: Room[]; plan?: Picture }) {
   return (
     <section id="rummen" className={css.walk} aria-labelledby="rummen-rubrik">
       <div className={css.guide}>
-        <h2 id="rummen-rubrik">{sv.home.walk.title}</h2>
+        <h2 id="rummen-rubrik">{say.home.walk.title}</h2>
         {plan ? (
           <>
             <div className={css.beside}>
               <Plan plan={plan} rooms={rooms} at={at} onPick={goTo} />
-              <p className="soft">{sv.home.walk.planHint}</p>
+              <p className="soft">{say.home.walk.planHint}</p>
             </div>
             <button type="button" className={css.openPlan} onClick={() => dialog.current?.showModal()}>
               <Icon name="plan" />
-              {sv.home.walk.openPlan}
+              {say.home.walk.openPlan}
             </button>
-            <dialog ref={dialog} className={css.sheet} data-light="day" aria-label={sv.home.walk.plan}>
-              <button type="button" className={css.close} onClick={() => dialog.current?.close()} aria-label={sv.nav.close}>
+            <dialog ref={dialog} className={css.sheet} data-light="day" aria-label={say.home.walk.plan}>
+              <button type="button" className={css.close} onClick={() => dialog.current?.close()} aria-label={say.nav.close}>
                 <Icon name="close" />
               </button>
               <Plan plan={plan} rooms={rooms} at={at} onPick={goTo} />
-              <p>{sv.home.walk.planHint}</p>
+              <p>{say.home.walk.planHint}</p>
             </dialog>
           </>
         ) : (
           <>
-            <p className="soft">{sv.home.walk.noPlan}</p>
+            <p className="soft">{say.home.walk.noPlan}</p>
             <ol className={css.list}>
               {rooms.map((r, i) => (
                 <li key={r.id}>
@@ -86,6 +87,7 @@ function rowsOf(pictures: Picture[]): Picture[][] {
 }
 
 function RoomPictures({ room, register }: { room: Room; register: (el: HTMLElement | null) => void }) {
+  const { say } = useWords();
   const [all, setAll] = useState(false);
   const rest = room.pictures.length - FIRST;
   const shown = all || rest <= 1 ? room.pictures : room.pictures.slice(0, FIRST);
@@ -111,7 +113,7 @@ function RoomPictures({ room, register }: { room: Room; register: (el: HTMLEleme
       </div>
       {shown.length < room.pictures.length && (
         <button type="button" className="quiet" onClick={() => setAll(true)}>
-          {sv.home.walk.more(rest)}
+          {say.home.walk.more(rest)}
         </button>
       )}
     </section>
@@ -119,6 +121,7 @@ function RoomPictures({ room, register }: { room: Room; register: (el: HTMLEleme
 }
 
 function Plan({ plan, rooms, at, onPick }: { plan: Picture; rooms: Room[]; at: number; onPick: (i: number) => void }) {
+  const { say } = useWords();
   return (
     <div className={css.plan}>
       <Photo picture={plan} sizes="(min-width: 64rem) 34vw, 100vw" />
@@ -128,7 +131,7 @@ function Plan({ plan, rooms, at, onPick }: { plan: Picture; rooms: Room[]; at: n
             key={`${r.id}-${n}`}
             type="button"
             style={{ left: `${x}%`, top: `${y}%`, width: `${w}%`, height: `${h}%` }}
-            aria-label={sv.home.walk.goTo(r.label)}
+            aria-label={say.home.walk.goTo(r.label)}
             aria-current={i === at}
             // A room drawn as two areas is still one stop on the keyboard.
             tabIndex={n ? -1 : undefined}

@@ -1,8 +1,8 @@
 "use client";
 import { useMemo } from "react";
 import { sunDay, sunPosition } from "@ljuset/domain";
-import { format, sv } from "@ljuset/i18n";
-import { holdSun, releaseSun, useLight } from "@/lib/light-store";
+import { holdSun, releaseSun, spreadAppearance, useLight } from "@/lib/light-store";
+import { useWords } from "@/lib/words";
 import css from "./DayArc.module.css";
 
 const W = 1440;
@@ -14,6 +14,7 @@ const y = (altitude: number) => HORIZON - altitude * K;
 
 /** Today's sun over Stockholm, drawn to scale. Drag it to see the portal in another light. */
 export function DayArc({ onTouch }: { onTouch?: () => void }) {
+  const { say, format } = useWords();
   const light = useLight();
   const day = light?.day;
   const curve = useMemo(() => {
@@ -30,10 +31,10 @@ export function DayArc({ onTouch }: { onTouch?: () => void }) {
   const { sunrise, sunset } = curve.sun;
   const next =
     sunrise && now < sunrise.getTime()
-      ? sv.light.rises(format.time(sunrise))
+      ? say.light.rises(format.time(sunrise))
       : sunset && now < sunset.getTime()
-        ? sv.light.sets(format.time(sunset))
-        : sunset && sv.light.setAt(format.time(sunset));
+        ? say.light.sets(format.time(sunset))
+        : sunset && say.light.setAt(format.time(sunset));
   const altitude = curve.at(light.minutes);
 
   return (
@@ -50,8 +51,8 @@ export function DayArc({ onTouch }: { onTouch?: () => void }) {
           max={1435}
           step={5}
           value={Math.min(1435, light.minutes)}
-          aria-label={sv.light.control}
-          aria-valuetext={`${time}, ${sv.light.names[light.phase]}`}
+          aria-label={say.light.control}
+          aria-valuetext={`${time}, ${say.light.names[light.sun]}`}
           onPointerDown={onTouch}
           onFocus={onTouch}
           onChange={(e) => holdSun(Number(e.target.value))}
@@ -59,10 +60,14 @@ export function DayArc({ onTouch }: { onTouch?: () => void }) {
         <span className={css.sun} data-up={altitude > -0.8} style={{ left: `${(light.minutes / 1440) * 100}%`, top: `${(y(altitude) / H) * 100}%` }} />
       </div>
       <p className={css.words}>
-        <span>{sv.light.now(time, sv.light.names[light.phase])}</span>
+        <span>{say.light.now(time, say.light.names[light.sun])}</span>
         {light.chosen ? (
           <button type="button" className="quiet" onClick={releaseSun}>
-            {sv.light.back}
+            {say.light.back}
+          </button>
+        ) : light.appearance !== "auto" ? (
+          <button type="button" className="quiet" onClick={(e) => spreadAppearance("auto", e.currentTarget)}>
+            {say.light.follow}
           </button>
         ) : (
           <span>{next}</span>

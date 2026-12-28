@@ -1,15 +1,17 @@
-import { format, sv } from "@ljuset/i18n";
+"use client";
 import { Area } from "@/components/Area";
 import { Photo } from "@/components/Photo";
 import type { EntranceView, HomeSummary } from "@ljuset/domain";
+import { useWords } from "@/lib/words";
 import css from "./Rooms.module.css";
 
 /** Three rooms of one home. The near picture moves faster than the far one, and the words come last. */
 export function Rooms({ rooms, home: h }: { rooms: EntranceView["rooms"]; home: HomeSummary }) {
+  const { say, format } = useWords();
   const facts = {
-    price: h.price && [sv.facts.price, format.money(h.price), h.monthlyFee && `${sv.facts.fee} ${format.perMonth(h.monthlyFee)}`],
-    size: h.livingArea && [sv.facts.area, <Area key="a" value={h.livingArea} />, h.roomCount && sv.facts.roomCount(format.decimal(h.roomCount))],
-    place: [sv.home.sections.place, h.area ?? h.city, h.floor && `${sv.facts.floor} ${sv.facts.floorOf(h.floor, h.floors)}`],
+    price: h.price && [say.facts.price, format.money(h.price), h.monthlyFee && `${say.facts.fee} ${format.perMonth(h.monthlyFee)}`],
+    size: h.livingArea && [say.facts.area, <Area key="a" value={h.livingArea} />, h.roomCount && say.facts.roomCount(format.decimal(h.roomCount))],
+    place: [say.home.sections.place, h.area ?? h.city, h.floor && `${say.facts.floor} ${say.facts.floorOf(h.floor, h.floors)}`],
   } as const;
   return (
     <div className={css.rooms}>

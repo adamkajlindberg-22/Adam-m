@@ -13,3 +13,5 @@
 .controls label { color: var(--ink-soft); }
 .controls input { grid-column: 1 / -1; width: 100%; height: 2.25rem; margin: 0; accent-color: var(--accent); cursor: pointer; }
 @media (min-width: 48rem) { .sun { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(2.5rem, 7vw, 7rem); } }
+
+@media print { .sun { display: none; } }

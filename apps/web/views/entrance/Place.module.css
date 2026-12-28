@@ -4,13 +4,13 @@
 .steps { position: relative; margin-top: -100svh; padding: 0 var(--gutter) 20svh; display: grid; pointer-events: none; }
 .steps > * { pointer-events: auto; }
 .intro { align-self: end; margin-block: 14svh 46svh; padding: 1.75rem; background: var(--ground); max-width: 32rem; display: grid; gap: 1rem; }
-.step { position: relative; display: grid; grid-template-columns: 38% 1fr; background: var(--ground); max-width: 32rem; margin-bottom: 62svh; }
+.step { position: relative; display: grid; grid-template-columns: 38% minmax(0, 1fr); background: var(--ground); max-width: 32rem; margin-bottom: 62svh; }
 .step:last-child { margin-bottom: 0; }
 .picture { position: relative; min-height: 11rem; overflow: clip; }
 .picture img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .words { padding: 1.25rem; display: grid; align-content: center; gap: 0.25rem; }
 .status { font-weight: 550; font-size: 0.9375rem; }
-.step h3 { font-size: clamp(1.875rem, 3vw, 2.5rem); overflow-wrap: break-word; hyphens: auto; }
+.step h3 { font-size: clamp(1.875rem, 3vw, 2.5rem); overflow-wrap: anywhere; hyphens: auto; }
 .step a { text-decoration: none; }
 .step a::after { content: ""; position: absolute; inset: 0; }
 .step:has(a:focus-visible) { outline: 2px solid var(--ink); outline-offset: 4px; }

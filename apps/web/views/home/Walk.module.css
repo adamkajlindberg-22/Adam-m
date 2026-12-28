@@ -1,8 +1,9 @@
 .walk { padding: var(--band) var(--gutter); display: grid; grid-template-columns: minmax(0, 1fr); gap: 2.5rem; }
 .guide { display: grid; gap: 1.5rem; align-content: start; }
 .beside { display: none; }
-.plan { position: relative; background: #fff; }
-.plan img { width: 100%; background-image: none !important; }
+/* The drawing is ink on white paper. Multiplied, the white takes the tone of the sheet, so it glares in neither mode. */
+.plan { position: relative; background: #E6ECEE; isolation: isolate; }
+.plan img { width: 100%; background-image: none !important; mix-blend-mode: multiply; }
 .plan button { position: absolute; border: 1.5px solid transparent; transition: background-color var(--quick) ease, border-color var(--quick) ease; }
 .plan button:hover { background: rgb(199 154 107 / 0.28); }
 .plan button[aria-current="true"] { background: rgb(199 154 107 / 0.34); border-color: #8A5E33; }
@@ -38,3 +39,10 @@
 }
 /* On low screens the plan keeps its shape and gives way in width. */
 @media (min-width: 64rem) and (max-height: 50rem) { .beside .plan { width: min(100%, 52svh); } }
+
+@media print {
+  .walk { display: block; padding: 1.5rem 0; }
+  .guide { position: static; }
+  .rooms, .guide > p, .beside > p { display: none; }
+  .beside { display: block !important; max-width: 7.5cm; margin-top: 0.25rem; break-inside: avoid; }
+}

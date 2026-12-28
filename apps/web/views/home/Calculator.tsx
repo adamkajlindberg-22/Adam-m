@@ -1,14 +1,15 @@
 "use client";
 import { useId, useState } from "react";
 import { type Home, type LendingRules, monthlyCost } from "@ljuset/domain";
-import { format, sv } from "@ljuset/i18n";
+import { useWords } from "@/lib/words";
 import css from "./Calculator.module.css";
 
-const t = sv.home.calculator;
 const digits = (s: string) => Number(s.replace(/\D/g, "")) || 0;
-const grouped = (n: number) => (n ? format.number(n) : "");
 
 export function Calculator({ home, rules }: { home: Home; rules: LendingRules }) {
+  const { say, format, locale } = useWords();
+  const t = say.home.calculator;
+  const grouped = (n: number) => (n ? format.number(n) : "");
   const id = useId();
   const [price, setPrice] = useState(home.price ?? 0);
   // Until the visitor sets it, the down payment follows the smallest the rules allow.
@@ -32,7 +33,7 @@ export function Calculator({ home, rules }: { home: Home; rules: LendingRules })
       <label htmlFor={`${id}-${key}`}>{label}</label>
       <div className={css.amount}>
         <input id={`${id}-${key}`} inputMode="numeric" value={grouped(value)} onChange={(e) => set(Math.min(99_999_999, digits(e.target.value)))} aria-describedby={note ? `${id}-${key}-note` : undefined} />
-        <span aria-hidden="true">kr</span>
+        <span aria-hidden="true">{locale === "sv" ? "kr" : "SEK"}</span>
       </div>
       {max > 0 && <input type="range" min={0} max={max} step={step} value={Math.min(value, max)} onChange={(e) => set(Number(e.target.value))} aria-label={label} aria-valuetext={format.money(value)} />}
       {note && (

@@ -5,5 +5,7 @@
 .footer nav { display: grid; justify-items: start; }
 .footer nav a, .footer address a { text-decoration: none; padding-block: 0.1875rem; }
 .footer nav a:hover, .footer address a:hover { text-decoration: underline; text-underline-offset: 0.3em; text-decoration-thickness: 1px; }
+.footer fieldset { margin-top: 2.5rem; }
 .fine { margin-top: clamp(3rem, 6vw, 5rem); padding-top: 1.25rem; border-top: 1px solid var(--line); color: var(--ink-soft); font-size: 0.875rem; max-width: 78ch; }
 @media (min-width: 48rem) { .top { grid-template-columns: 1.6fr 1fr auto; align-items: start; } }
+@media print { .footer { display: none; } }

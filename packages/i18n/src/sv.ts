@@ -1,9 +1,12 @@
-/** All words in the product. English will be a second file with the same shape. */
+/** All words in the product. `en.ts` has the same shape, so a missing translation stops the build. */
 export const sv = {
   brand: "Ljuset hemma",
   agent: "Adam Lindberg",
   skip: "Hoppa till innehållet",
-  nav: { homes: "Bostäder", agent: "Adam", saved: "Sparade", valuation: "Boka värdering", menu: "Meny", close: "Stäng", start: "Till startsidan" },
+  nav: { homes: "Bostäder", agent: "Adam", saved: "Sparade", valuation: "Boka värdering", menu: "Meny", close: "Stäng", start: "Till startsidan", footer: "Sidfot", onPage: "På sidan" },
+
+  language: { switch: "English", short: "EN", label: "Read this page in English" },
+  appearance: { hold: "Håll in för att följa dagsljuset", title: "Ljus och mörker", light: "Ljust", dark: "Mörkt", auto: "Som dagsljuset", toLight: "Byt till ljust läge", toDark: "Byt till mörkt läge" },
 
   light: {
     names: { dawn: "gryning", day: "dag", dusk: "skymning", night: "natt" },
@@ -13,6 +16,7 @@ export const sv = {
     setAt: (time: string) => `Solen gick ned ${time}`,
     control: "Dra solen genom dygnet",
     back: "Tillbaka till nu",
+    follow: "Följ dagsljuset",
   },
 
   entrance: {
@@ -58,6 +62,7 @@ export const sv = {
     built: "Byggår",
     energy: "Energiklass",
     roomCount: (n: string) => `${n} rum`,
+    perArea: "Pris per kvadratmeter",
     floorOf: (n: number, of?: number) => (of ? `${n} av ${of}` : `${n}`),
     floorShort: (n: number, of?: number) => (of ? `vån ${n} av ${of}` : `vån ${n}`),
   },
@@ -68,8 +73,20 @@ export const sv = {
     share: "Kopiera länk",
     copied: "Länken är kopierad",
     sections: { rooms: "Rummen", money: "Ekonomi", house: "Huset", association: "Föreningen", place: "Läget", viewing: "Visning" },
-    readMore: "Läs hela texten",
-    readLess: "Visa mindre",
+    translated: { note: "", link: "" },
+    film: {
+      play: "Se bostaden som film",
+      label: (a: string) => `Film genom ${a}`,
+      pause: "Pausa",
+      resume: "Fortsätt",
+      close: "Stäng filmen",
+      again: "Se igen",
+      next: "Nästa rum",
+      previous: "Föregående rum",
+      end: "Kom och se det på plats",
+      book: "Till visningen",
+    },
+    print: "Faktablad",
     walk: {
       title: "Gå igenom hemmet",
       plan: "Planritning",
@@ -162,6 +179,7 @@ export const sv = {
         above: (alt: string, from: string) => `Solen står ${alt} grader över horisonten, i ${from}.`,
         below: "Solen är under horisonten.",
         note: "Beräknat för adressens läge. Träd, berg och hus omkring räknas inte in.",
+        compass: ["N", "Ö", "S", "V"],
         directions: ["norr", "nordost", "öster", "sydost", "söder", "sydväst", "väster", "nordväst"],
       },
       surroundings: "Omgivningen",
@@ -198,16 +216,20 @@ export const sv = {
   },
 
   saved: {
+    rows: { status: "Läge i försäljningen", outside: "Ute", balcony: "Balkong", patio: "Uteplats", debt: "Föreningens lån per kvadratmeter", note: "Dina anteckningar" },
+    take: "Ta bort",
+    note: { label: (a: string) => `Dina anteckningar om ${a}`, hint: "Vad vill du minnas eller fråga om?" },
     title: "Sparade bostäder",
-    text: "Jämför upp till fyra bostäder. Listan finns bara i den här webbläsaren.",
+    text: "Jämför upp till fyra bostäder. Listan och anteckningarna finns bara i den här webbläsaren.",
     empty: { title: "Inget sparat ännu", text: "Tryck på Spara vid en bostad, så samlas den här och går att jämföra.", action: "Se bostäderna" },
     remove: (a: string) => `Ta bort ${a}`,
     missing: "Uppgift saknas",
     full: "Tabellen rymmer fyra bostäder. Ta bort en för att se nästa.",
   },
 
-  agentPage: { areas: "Här arbetar Adam", areaNames: ["Täby", "Österåker och Åkersberga", "Vallentuna", "Vaxholm", "Upplands Väsby"], contact: "Kontakt", homes: "Adams bostäder", profile: "Profilen hos Mäklarringen", office: "Mäklarringen Täby, Boulevarden 42A, 183 74 Täby" },
+  agentPage: { areas: "Här arbetar Adam", areaNames: ["Täby", "Österåker och Åkersberga", "Vallentuna", "Vaxholm", "Upplands Väsby"], contact: "Kontakt", homes: "Adams bostäder", profile: "Profilen hos Mäklarringen", titleAt: (title: string, office: string) => `${title}, Mäklarringen ${office}`, office: "Mäklarringen Täby, Boulevarden 42A, 183 74 Täby" },
 
+  map: { windows: "Håll ned Ctrl och rulla för att zooma", mac: "Håll ned ⌘ och rulla för att zooma", touch: "Flytta kartan med två fingrar", zoomIn: "Zooma in", zoomOut: "Zooma ut" },
   gallery: { close: "Stäng bilden", next: "Nästa", previous: "Föregående", count: (n: number, of: number) => `${n} av ${of}` },
   notFound: { title: "Den dörren finns inte", text: "Länken kan vara gammal, eller så är bostaden inte längre till salu.", action: "Se bostäderna" },
   error: { title: "Något gick fel", text: "Sidan kunde inte visas. Försök igen, eller ring Adam om det är bråttom.", action: "Försök igen" },

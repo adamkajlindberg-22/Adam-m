@@ -1,7 +1,7 @@
+"use client";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { type AgentView, type Home, lendingRulesOn, upcomingViewings } from "@ljuset/domain";
-import { format, sv } from "@ljuset/i18n";
 import { Area } from "@/components/Area";
 import { Footer } from "@/components/Footer";
 import { Gallery, Zoomable } from "@/components/Gallery";
@@ -11,16 +11,18 @@ import { Morph } from "@/components/Morph";
 import { Photo } from "@/components/Photo";
 import { PortalMap } from "@/components/PortalMap";
 import { SaveButton } from "@/components/SaveButton";
-import { routes } from "@/lib/routes";
 import { fullScreen } from "@/lib/src";
+import { routes as base } from "@/lib/routes";
 import { Calculator } from "./home/Calculator";
 import { CopyLink } from "./home/CopyLink";
+import { Film } from "./home/Film";
+import { PrintButton } from "./home/PrintButton";
 import { SectionLinks } from "./home/SectionLinks";
 import { SunPath } from "./home/SunPath";
 import { Walk } from "./home/Walk";
+import { useWords } from "@/lib/words";
 import css from "./HomeView.module.css";
 
-const t = sv.home;
 const capital = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 interface Props {
@@ -33,6 +35,8 @@ interface Props {
 }
 
 export function HomeView({ home: h, next, agent, syncedAt, now }: Props) {
+  const { say, routes } = useWords();
+  const t = say.home;
   const place = [...new Set([h.area, h.city, h.municipality])].filter(Boolean).join(", ");
   const pictures = [...h.walk.flatMap((r) => r.pictures), ...h.surroundings];
   const sections = [
@@ -48,16 +52,17 @@ export function HomeView({ home: h, next, agent, syncedAt, now }: Props) {
     <Gallery pictures={pictures}>
       <main id="innehall">
         <div className={css.hero}>
-          <Header over />
+          <Header here={base.home(h.slug)} over />
           <div className={css.picture}>
             <Morph slug={h.slug}>
               <Photo picture={h.hero} sizes={fullScreen()} priority focus={h.heroFocus} />
             </Morph>
           </div>
           <div className={css.title}>
-            <p>{sv.status[h.status]}</p>
-            <h1>{h.address}</h1>
+            <p>{say.status[h.status]}</p>
+            <h1 lang="sv">{h.address}</h1>
             <p>{place}</p>
+            <Film home={h} />
           </div>
         </div>
 
@@ -66,10 +71,23 @@ export function HomeView({ home: h, next, agent, syncedAt, now }: Props) {
           <SectionLinks sections={sections} />
           <div className={css.keep}>
             <SaveButton id={h.id} address={h.address} />
-            {!process.env.NEXT_PUBLIC_PREVIEW && <CopyLink />}
+            {!process.env.NEXT_PUBLIC_PREVIEW && (
+              <>
+                <CopyLink />
+                <PrintButton />
+              </>
+            )}
           </div>
         </div>
 
+        {t.translated.note && (
+          <p className={css.translated}>
+            {t.translated.note}{" "}
+            <Link href={base.home(h.slug)} hrefLang="sv" prefetch={false} scroll={false}>
+              {t.translated.link}
+            </Link>
+          </p>
+        )}
         <section className={css.story}>
           {h.headline && <h2>{h.headline}</h2>}
           <div className={css.text}>
@@ -101,7 +119,7 @@ export function HomeView({ home: h, next, agent, syncedAt, now }: Props) {
             </Morph>
             <span>
               {t.next}
-              <strong>{next.address}</strong>
+              <strong lang="sv">{next.address}</strong>
             </span>
           </Link>
         )}
@@ -121,27 +139,31 @@ const Row = ({ label, children }: { label: string; children?: ReactNode }) =>
   ) : null;
 
 function Facts({ home: h }: { home: Home }) {
+  const { say, format } = useWords();
   return (
     <dl className={css.facts}>
-      <Row label={sv.facts.price}>{h.price && format.money(h.price)}</Row>
-      <Row label={sv.facts.fee}>{h.monthlyFee && format.perMonth(h.monthlyFee)}</Row>
-      <Row label={sv.facts.area}>{h.livingArea && <Area value={h.livingArea} />}</Row>
-      <Row label={sv.facts.rooms}>{h.roomCount && format.decimal(h.roomCount)}</Row>
-      <Row label={sv.facts.floor}>{h.floor && sv.facts.floorOf(h.floor, h.floors)}</Row>
-      <Row label={sv.facts.built}>{h.builtYear}</Row>
-      <Row label={sv.facts.energy}>{h.energyClass}</Row>
+      <Row label={say.facts.price}>{h.price && format.money(h.price)}</Row>
+      <Row label={say.facts.fee}>{h.monthlyFee && format.perMonth(h.monthlyFee)}</Row>
+      <Row label={say.facts.area}>{h.livingArea && <Area value={h.livingArea} />}</Row>
+      <Row label={say.facts.rooms}>{h.roomCount && format.decimal(h.roomCount)}</Row>
+      <Row label={say.facts.floor}>{h.floor && say.facts.floorOf(h.floor, h.floors)}</Row>
+      <Row label={say.facts.built}>{h.builtYear}</Row>
+      <Row label={say.facts.energy}>{h.energyClass}</Row>
     </dl>
   );
 }
 
 function Money({ home: h, now }: { home: Home; now: string }) {
+  const { say, format } = useWords();
+  const t = say.home;
   const extras = h.mandatoryExtras.reduce((sum, e) => sum + e.monthly, 0);
   return (
     <section id="ekonomi" className={css.section}>
       <h2>{t.money.title}</h2>
       <dl className={css.rows}>
-        <Row label={sv.facts.price}>{h.price && format.money(h.price)}</Row>
-        <Row label={sv.facts.fee}>
+        <Row label={say.facts.price}>{h.price && format.money(h.price)}</Row>
+        <Row label={say.facts.perArea}>{h.price && h.livingArea && format.money(h.price / h.livingArea)}</Row>
+        <Row label={say.facts.fee}>
           {h.monthlyFee && (
             <>
               <strong>{format.perMonth(h.monthlyFee)}</strong>
@@ -192,6 +214,8 @@ function Money({ home: h, now }: { home: Home; now: string }) {
 }
 
 function House({ home: h }: { home: Home }) {
+  const { say, format } = useWords();
+  const t = say.home;
   const r = t.house.rows;
   return (
     <section id="huset" className={css.section}>
@@ -236,6 +260,8 @@ function House({ home: h }: { home: Home }) {
 }
 
 function Association({ home: h }: { home: Home }) {
+  const { say, format } = useWords();
+  const t = say.home;
   const a = h.association!;
   const w = t.association;
   const texts = (["about", "renovations", "sharedSpaces", "parking", "feeInformation", "insurance", "broadband", "other"] as const).filter((k) => a[k]);
@@ -292,6 +318,8 @@ function Association({ home: h }: { home: Home }) {
 }
 
 function Place({ home: h, now }: { home: Home; now: string }) {
+  const { say } = useWords();
+  const t = say.home;
   return (
     <section id="laget" className={`${css.section} ${css.place}`}>
       <h2>{t.place.title}</h2>
@@ -319,6 +347,8 @@ function Place({ home: h, now }: { home: Home; now: string }) {
 }
 
 function Viewing({ home: h, agent, now }: { home: Home; agent?: AgentView; now: string }) {
+  const { say, format } = useWords();
+  const t = say.home;
   const ahead = upcomingViewings(h, new Date(now));
   const byAppointment = h.viewings.some((v) => !v.start);
   const v = t.viewing;

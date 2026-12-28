@@ -18,6 +18,55 @@ test("the light follows the clock in Stockholm and the visitor's hand", async ({
   await expect(root).toHaveAttribute("data-light", "night");
 });
 
+test("light and dark stay as the visitor left them, until the sun is asked back", async ({ page }) => {
+  await page.clock.setSystemTime(new Date("2026-12-27T20:00:00Z"));
+  await page.goto("/bostader");
+  const root = page.locator("html");
+  await page.getByRole("button", { name: "Byt till ljust läge" }).click();
+  await expect(root).toHaveAttribute("data-light", "day");
+  await page.reload();
+  await expect(root).toHaveAttribute("data-light", "day");
+  await page.goto("/");
+  await page.getByRole("contentinfo").getByRole("radio", { name: "Som dagsljuset" }).check();
+  await expect(root).toHaveAttribute("data-light", "night");
+});
+
+test("the language button opens the same page in the other language, in the same light and place", async ({ page }) => {
+  const home = listings[0]!;
+  await page.addInitScript(() => localStorage.setItem("ljuset.appearance.v1", "dark"));
+  await page.goto(`/bostader/${home.slug}`);
+  await page.getByRole("link", { name: /in English$/ }).click();
+  await expect(page).toHaveURL(new RegExp(`/en/bostader/${home.slug}$`));
+  await expect(page.locator("html")).toHaveAttribute("lang", "en");
+  await expect(page.locator("html")).toHaveAttribute("data-light", "night");
+  await expect(page.locator("h1")).toHaveText(home.address);
+  await expect(page.getByText("translated from Swedish")).toBeVisible();
+  await page.getByRole("link", { name: /på svenska$/ }).click();
+  await expect(page).toHaveURL(new RegExp(`[^n]/bostader/${home.slug}$`));
+  await expect(page.locator("html")).toHaveAttribute("lang", "sv");
+});
+
+test("the film walks through the rooms, obeys the visitor, and ends at the viewing", async ({ page }) => {
+  await page.goto(`/bostader/${listings[0]!.slug}`);
+  const play = page.getByRole("button", { name: "Se bostaden som film" });
+  await play.click();
+  const film = page.getByRole("dialog", { name: /film/i });
+  await expect(film.getByRole("paragraph").first()).toHaveText(listings[0]!.address);
+  await film.getByRole("button", { name: "Pausa" }).click();
+  await expect(film.getByRole("button", { name: "Fortsätt" })).toBeVisible();
+  await page.keyboard.press("ArrowRight");
+  await expect(film.getByRole("paragraph").first()).not.toHaveText(listings[0]!.address);
+  await page.keyboard.press("Escape");
+  await expect(film).toBeHidden();
+  await expect(play).toBeFocused();
+  await play.click();
+  const end = film.getByRole("link", { name: "Till visningen" });
+  for (let i = 0; i < 40 && !(await end.isVisible()); i++) await page.keyboard.press("ArrowRight");
+  await end.click();
+  await expect(film).toBeHidden();
+  await expect(page.locator("#visning")).toBeInViewport();
+});
+
 test("the calculator follows the rules in force", async ({ page }) => {
   test.skip(!priced);
   await page.goto(`/bostader/${priced!.slug}`);
@@ -62,9 +111,12 @@ test("saved homes can be compared, also after a reload", async ({ page }) => {
   for (const l of listings.slice(0, 2)) await page.getByRole("button", { name: `Spara ${l.address}` }).click();
   await page.goto("/sparade");
   await expect(page.locator("thead a")).toHaveCount(2);
+  const note = page.getByRole("textbox", { name: new RegExp(listings[1]!.address) });
+  await note.fill("Mät väggen i vardagsrummet");
   await page.getByRole("button", { name: `Ta bort ${listings[0]!.address}` }).click();
   await page.reload();
   await expect(page.locator("thead a")).toHaveCount(1);
+  await expect(note).toHaveValue("Mät väggen i vardagsrummet");
 });
 
 test("a form explains what is wrong and never claims to have sent anything", async ({ page }) => {

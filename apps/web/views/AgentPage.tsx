@@ -1,4 +1,4 @@
-import { sv } from "@ljuset/i18n";
+"use client";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { HomeCard } from "@/components/HomeCard";
@@ -7,21 +7,24 @@ import { Photo } from "@/components/Photo";
 import { type Portal, summarize } from "@ljuset/domain";
 import { BOOLI_PROFILE } from "./entrance/AgentScene";
 import { BOOKING_URL } from "./entrance/KeyScene";
+import { useWords } from "@/lib/words";
+import { routes } from "@/lib/routes";
 import css from "./AgentPage.module.css";
 
 const PROFILE = "https://www.maklarringen.se/maklare/taby/maklare/adam-lindberg?status=0";
 
 export function AgentPage({ portal }: { portal: Portal }) {
+  const { say } = useWords();
   const { agent, homes } = portal;
-  const t = sv.agentPage;
+  const t = say.agentPage;
   return (
     <>
-      <Header />
+      <Header here={routes.agent} />
       <main id="innehall">
         <section className={css.intro}>
           {agent?.portrait && <Photo picture={agent.portrait} sizes="(min-width: 48rem) 38vw, 100vw" priority className={css.portrait} />}
           <div className={css.text}>
-            <h1>{agent?.name ?? sv.agent}</h1>
+            <h1>{agent?.name ?? say.agent}</h1>
             <p className="soft">{agent?.title}</p>
             {agent?.about.map((p, i) => (
               <p key={i} className={i === 0 ? "lead" : undefined}>
@@ -35,7 +38,7 @@ export function AgentPage({ portal }: { portal: Portal }) {
             </address>
             <p className={css.links}>
               <a href={BOOLI_PROFILE} className="quiet" target="_blank" rel="noopener noreferrer">
-                {sv.entrance.agent.reviews}
+                {say.entrance.agent.reviews}
               </a>
               <a href={PROFILE} className="quiet" target="_blank" rel="noopener noreferrer">
                 {t.profile}

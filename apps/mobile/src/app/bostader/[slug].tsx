@@ -3,19 +3,20 @@ import { Link, useLocalSearchParams } from "expo-router";
 import type { ReactNode } from "react";
 import { Linking, ScrollView, useWindowDimensions, View } from "react-native";
 import { upcomingViewings } from "@ljuset/domain";
-import { format, sv } from "@ljuset/i18n";
 import { usePortal } from "@/portal";
-import { gutter, useTheme } from "@/theme";
+import { useTheme, useWords } from "@/settings";
+import { gutter } from "@/theme";
 import { Action, Area, Body, Display, Notice, Photo } from "@/ui";
 
 export default function Home() {
   const t = useTheme();
+  const { say, format } = useWords();
   const { slug } = useLocalSearchParams<{ slug: string }>();
   const { state } = usePortal();
   const { height } = useWindowDimensions();
   const portal = state.status === "ready" ? state.portal : undefined;
   const h = portal?.homes.find((x) => x.slug === slug);
-  if (!h) return <Notice title={sv.notFound.title} text={sv.notFound.text} />;
+  if (!h) return <Notice title={say.notFound.title} text={say.notFound.text} />;
 
   const viewing = upcomingViewings(h, new Date())[0];
   const phone = portal?.agent?.phone;
@@ -35,20 +36,21 @@ export default function Home() {
         </View>
       </Link.AppleZoomTarget>
       <View style={{ paddingHorizontal: gutter, gap: 8, marginTop: -16 }}>
-        <Body strong>{sv.status[h.status]}</Body>
+        <Body strong>{say.status[h.status]}</Body>
         <Display size={56}>{h.address}</Display>
         <Body soft>{[...new Set([h.area, h.city])].filter(Boolean).join(", ")}</Body>
       </View>
       <View style={{ paddingHorizontal: gutter }}>
-        {row(sv.facts.price, h.price && format.money(h.price))}
-        {row(sv.facts.fee, h.monthlyFee && format.perMonth(h.monthlyFee))}
-        {row(sv.facts.area, h.livingArea && <Area value={h.livingArea} />)}
-        {row(sv.facts.rooms, h.roomCount && format.decimal(h.roomCount))}
-        {row(sv.facts.floor, h.floor && sv.facts.floorOf(h.floor, h.floors))}
-        {row(sv.facts.built, h.builtYear && String(h.builtYear))}
-        {row(sv.facts.energy, h.energyClass)}
+        {row(say.facts.price, h.price && format.money(h.price))}
+        {row(say.facts.fee, h.monthlyFee && format.perMonth(h.monthlyFee))}
+        {row(say.facts.area, h.livingArea && <Area value={h.livingArea} />)}
+        {row(say.facts.rooms, h.roomCount && format.decimal(h.roomCount))}
+        {row(say.facts.floor, h.floor && say.facts.floorOf(h.floor, h.floors))}
+        {row(say.facts.built, h.builtYear && String(h.builtYear))}
+        {row(say.facts.energy, h.energyClass)}
       </View>
       <View style={{ paddingHorizontal: gutter, gap: 16 }}>
+        {say.home.translated.note && <Body soft>{say.home.translated.note}</Body>}
         {h.headline && <Display size={32}>{h.headline}</Display>}
         {h.description.map((p, i) => (
           <Body key={i}>{p}</Body>
@@ -65,11 +67,11 @@ export default function Home() {
         </View>
       ))}
       <View style={{ paddingHorizontal: gutter, gap: 16 }}>
-        <Display size={40}>{sv.home.viewing.title}</Display>
-        <Body>{viewing ? sv.home.viewing.time(format.day(new Date(viewing.start)), format.time(new Date(viewing.start)), viewing.end && format.time(new Date(viewing.end))) : sv.home.viewing.none}</Body>
+        <Display size={40}>{say.home.viewing.title}</Display>
+        <Body>{viewing ? say.home.viewing.time(format.day(new Date(viewing.start)), format.time(new Date(viewing.start)), viewing.end && format.time(new Date(viewing.end))) : say.home.viewing.none}</Body>
         {phone && (
           <Action
-            label={`${sv.home.viewing.call} ${phone}`}
+            label={`${say.home.viewing.call} ${phone}`}
             onPress={() => {
               void Haptics.selectionAsync();
               void Linking.openURL(`tel:${phone.replace(/[^\d+]/g, "")}`);

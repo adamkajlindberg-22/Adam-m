@@ -1,51 +1,62 @@
 "use client";
 import Link from "next/link";
 import { useRef } from "react";
-import { sv } from "@ljuset/i18n";
 import { chooseKind } from "@/lib/lead-kind";
-import { routes } from "@/lib/routes";
 import { useSaved } from "@/lib/saved-store";
+import { AppearanceButton, AppearanceChoice } from "./Appearance";
 import { Icon } from "./Icon";
+import { LanguageLink } from "./LanguageLink";
+import { useWords } from "@/lib/words";
 import css from "./Header.module.css";
 
-const links = [
-  [routes.homes, sv.nav.homes],
-  [routes.agent, sv.nav.agent],
-  [routes.saved, sv.nav.saved],
-] as const;
+interface Props {
+  /** The address of this page without a language, so the other language opens the same page. */
+  here: string;
+  /** Lays the header on the opening picture. */
+  over?: boolean;
+}
 
-/** `over` lays the header on the opening picture. */
-export function Header({ over }: { over?: boolean }) {
+export function Header({ here, over }: Props) {
+  const { say, routes } = useWords();
   const dialog = useRef<HTMLDialogElement>(null);
   const saved = useSaved().length;
   const close = () => dialog.current?.close();
+  const links = [
+    [routes.homes, say.nav.homes],
+    [routes.agent, say.nav.agent],
+    [routes.saved, say.nav.saved],
+  ] as const;
   const label = (href: string, text: string) => (href === routes.saved && saved ? `${text} (${saved})` : text);
 
   return (
     <header className={over ? `${css.header} ${css.over}` : css.header}>
-      <Link href={routes.start} className={css.brand} aria-label={`${sv.brand}, ${sv.nav.start.toLowerCase()}`}>
-        {sv.brand}
+      <Link href={routes.start} className={css.brand} aria-label={`${say.brand}, ${say.nav.start.toLowerCase()}`}>
+        {say.brand}
       </Link>
-      <nav className={css.nav} aria-label={sv.nav.menu}>
+      <nav className={css.nav} aria-label={say.nav.menu}>
         {links.map(([href, text]) => (
           <Link key={href} href={href}>
             {label(href, text)}
           </Link>
         ))}
-        <Link href={routes.key} className={css.key} onClick={() => chooseKind("valuation")}>
-          {sv.nav.valuation}
-        </Link>
       </nav>
+      <div className={css.switches}>
+        <LanguageLink here={here} />
+        <AppearanceButton />
+      </div>
+      <Link href={routes.key} className={css.key} onClick={() => chooseKind("valuation")}>
+        {say.nav.valuation}
+      </Link>
       <button type="button" className={css.menu} aria-haspopup="dialog" onClick={() => dialog.current?.showModal()}>
-        <span className="sr">{sv.nav.menu}</span>
+        <span className="sr">{say.nav.menu}</span>
         <Icon name="menu" />
       </button>
-      <dialog ref={dialog} className={css.sheet} data-light="night" aria-label={sv.nav.menu}>
+      <dialog ref={dialog} className={css.sheet} aria-label={say.nav.menu}>
         <button type="button" className={css.close} onClick={close}>
-          <span className="sr">{sv.nav.close}</span>
+          <span className="sr">{say.nav.close}</span>
           <Icon name="close" />
         </button>
-        <nav aria-label={sv.nav.menu}>
+        <nav aria-label={say.nav.menu}>
           <ul>
             {links.map(([href, text]) => (
               <li key={href}>
@@ -64,8 +75,9 @@ export function Header({ over }: { over?: boolean }) {
             close();
           }}
         >
-          {sv.nav.valuation}
+          {say.nav.valuation}
         </Link>
+        <AppearanceChoice />
       </dialog>
     </header>
   );

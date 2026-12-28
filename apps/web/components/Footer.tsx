@@ -1,15 +1,17 @@
+"use client";
 import Link from "next/link";
-import { format, sv } from "@ljuset/i18n";
 import type { AgentView } from "@ljuset/domain";
-import { routes } from "@/lib/routes";
+import { useWords } from "@/lib/words";
+import { AppearanceChoice } from "./Appearance";
 import css from "./Footer.module.css";
 
 export function Footer({ agent, syncedAt }: { agent?: AgentView; syncedAt?: string }) {
+  const { say, format, routes } = useWords();
   return (
     <footer className={css.footer} data-light="night">
       <div className={css.top}>
         <Link href={routes.start} className={css.brand}>
-          {sv.brand}
+          {say.brand}
         </Link>
         <address>
           {agent && (
@@ -18,22 +20,23 @@ export function Footer({ agent, syncedAt }: { agent?: AgentView; syncedAt?: stri
               <br />
             </>
           )}
-          {sv.agentPage.office}
+          {say.agentPage.office}
           <br />
           {agent?.phone && <a href={`tel:${agent.phone.replace(/[^\d+]/g, "")}`}>{agent.phone}</a>}
           <br />
           {agent?.email && <a href={`mailto:${agent.email}`}>{agent.email}</a>}
         </address>
-        <nav aria-label="Sidfot">
-          <Link href={routes.homes}>{sv.nav.homes}</Link>
-          <Link href={routes.agent}>{sv.nav.agent}</Link>
-          <Link href={routes.saved}>{sv.nav.saved}</Link>
-          <Link href={routes.key}>{sv.nav.valuation}</Link>
+        <nav aria-label={say.nav.footer}>
+          <Link href={routes.homes}>{say.nav.homes}</Link>
+          <Link href={routes.agent}>{say.nav.agent}</Link>
+          <Link href={routes.saved}>{say.nav.saved}</Link>
+          <Link href={routes.key}>{say.nav.valuation}</Link>
         </nav>
       </div>
+      <AppearanceChoice />
       <p className={css.fine}>
-        {sv.footer.test} {syncedAt && `${sv.footer.synced(format.date(new Date(syncedAt)))}. `}
-        {sv.footer.map}
+        {say.footer.test} {syncedAt && `${say.footer.synced(format.date(new Date(syncedAt)))}. `}
+        {say.footer.map}
       </p>
     </footer>
   );

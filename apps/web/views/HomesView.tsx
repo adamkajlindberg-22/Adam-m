@@ -1,52 +1,54 @@
 "use client";
 import Link from "next/link";
 import { useMemo, useState } from "react";
-import { sv } from "@ljuset/i18n";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
 import { HomeCard } from "@/components/HomeCard";
 import { PortalMap } from "@/components/PortalMap";
 import { type Portal, summarize } from "@ljuset/domain";
-import { routes } from "@/lib/routes";
+import { routes as base } from "@/lib/routes";
+import { useWords } from "@/lib/words";
 import css from "./HomesView.module.css";
 
 const filters = {
-  all: { label: sv.homes.all, test: () => true },
-  selling: { label: sv.homes.selling, test: (s: string) => s === "for-sale" || s === "bidding" },
-  coming: { label: sv.homes.coming, test: (s: string) => s === "coming" },
+  all: () => true,
+  selling: (s: string) => s === "for-sale" || s === "bidding",
+  coming: (s: string) => s === "coming",
 };
 type Filter = keyof typeof filters;
 
-export function HomesView({ portal }: { portal: Portal }) {
+/** Also stands in for the entrance when its homes are gone, so it is told which page it is. */
+export function HomesView({ portal, here = base.homes }: { portal: Portal; here?: string }) {
+  const { say, routes } = useWords();
   const homes = useMemo(() => portal.homes.map(summarize), [portal.homes]);
   const [filter, setFilter] = useState<Filter>("all");
   const [view, setView] = useState<"list" | "map">("list");
   const [picked, setPicked] = useState<string>();
-  const shown = useMemo(() => homes.filter((h) => filters[filter].test(h.status)), [homes, filter]);
+  const shown = useMemo(() => homes.filter((h) => filters[filter](h.status)), [homes, filter]);
   const points = useMemo(() => shown.flatMap((h) => (h.position ? [{ id: h.id, label: h.address, ...h.position }] : [])), [shown]);
   const card = shown.find((h) => h.id === picked);
 
   return (
     <>
-      <Header />
+      <Header here={here} />
       <main id="innehall" className={css.page}>
         <div className={css.head}>
-          <h1>{homes.length ? sv.homes.title : sv.homes.empty.title}</h1>
+          <h1>{homes.length ? say.homes.title : say.homes.empty.title}</h1>
           {homes.length > 0 && (
             <div className={css.tools}>
-              <div role="group" aria-label={sv.homes.filter}>
+              <div role="group" aria-label={say.homes.filter}>
                 {(Object.keys(filters) as Filter[]).map((f) => (
                   <button key={f} type="button" aria-pressed={f === filter} onClick={() => setFilter(f)}>
-                    {filters[f].label} <span>{homes.filter((h) => filters[f].test(h.status)).length}</span>
+                    {say.homes[f]} <span>{homes.filter((h) => filters[f](h.status)).length}</span>
                   </button>
                 ))}
               </div>
-              <div role="group" aria-label={sv.homes.view}>
+              <div role="group" aria-label={say.homes.view}>
                 <button type="button" aria-pressed={view === "list"} onClick={() => setView("list")}>
-                  {sv.homes.list}
+                  {say.homes.list}
                 </button>
                 <button type="button" aria-pressed={view === "map"} onClick={() => setView("map")}>
-                  {sv.homes.map}
+                  {say.homes.map}
                 </button>
               </div>
             </div>
@@ -54,9 +56,9 @@ export function HomesView({ portal }: { portal: Portal }) {
         </div>
 
         {homes.length === 0 ? (
-          <Empty title="" text={sv.homes.empty.text} action={sv.homes.empty.action} href={routes.start} />
+          <Empty title="" text={say.homes.empty.text} action={say.homes.empty.action} href={routes.start} />
         ) : shown.length === 0 ? (
-          <Empty title={sv.homes.none.title} text={sv.homes.none.text} action={sv.homes.none.action} href={routes.key} />
+          <Empty title={say.homes.none.title} text={say.homes.none.text} action={say.homes.none.action} href={routes.key} />
         ) : view === "map" ? (
           <div className={css.map}>
             <PortalMap points={points} active={card?.id} onSelect={setPicked} interactive className={css.canvas} />

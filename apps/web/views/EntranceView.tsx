@@ -6,11 +6,12 @@ import { Opening } from "./entrance/Opening";
 import { Place } from "./entrance/Place";
 import { Rooms } from "./entrance/Rooms";
 import { Threshold } from "./entrance/Threshold";
+import { routes } from "@/lib/routes";
 import { HomesView } from "./HomesView";
 
 export function EntranceView({ portal }: { portal: Portal }) {
   const { entrance, agent, syncedAt } = portal;
-  if (!entrance) return <HomesView portal={portal} />;
+  if (!entrance) return <HomesView portal={portal} here={routes.start} />;
   return (
     <>
       <main id="innehall">

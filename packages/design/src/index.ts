@@ -117,6 +117,8 @@ export function themeCss(): string {
   return (
     `:root{${cssVars(themes.day)};--furu:${palette.furu};--djupgran:${palette.djupgran};--vinterdis:${palette.vinterdis};--skargard:${palette.skargard};` +
     `--quick:${motion.quick}ms;--tool:${motion.tool}ms;--scene:${motion.scene}ms;--slow:${motion.slow}ms;--ease:cubic-bezier(${motion.ease.join(",")})}` +
-    lights
+    lights +
+    // Paper is always white with dark ink, whatever the screen wears.
+    `@media print{:root,[data-light]{${cssVars(themes.day)};--ground:#fff;--raised:#fff}}`
   );
 }

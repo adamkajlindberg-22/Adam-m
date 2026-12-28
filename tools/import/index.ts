@@ -5,8 +5,8 @@
 import { existsSync } from "node:fs";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
-import { reconcile, type Store } from "@ljuset/domain";
-import { ENTRANCE, LISTING_OVERRIDES } from "@ljuset/domain/overrides";
+import { buildPortal, reconcile, untranslated, type Store } from "@ljuset/domain";
+import { ENTRANCE, LISTING_OVERRIDES, OVERRIDES_IN_ENGLISH } from "@ljuset/domain/overrides";
 import { maklarringenSource } from "./maklarringen-source";
 import { storeMedia, type Manifest, type MediaJob } from "./media";
 
@@ -65,6 +65,8 @@ for (const c of report.changed) console.log(`changed   ${name(c.id)}: ${c.fields
 for (const id of report.returned) console.log(`returned  ${name(id)}`);
 for (const id of report.missing) console.log(`MISSING   ${name(id)} is hidden until Adam has looked at it`);
 for (const o of LISTING_OVERRIDES) for (const h of o.hidden ?? []) console.log(`on hold   ${name(o.id)}: ${h.field}. ${h.reason}`);
+const english = { ...OVERRIDES_IN_ENGLISH, ...(await read<Record<string, string>>(join(priv, "en.json"))) };
+for (const text of untranslated(buildPortal(store, manifest, LISTING_OVERRIDES, ENTRANCE), english)) console.log(`no English yet: ${text.slice(0, 90)}`);
 if (failed.length) {
   console.error(`${failed.length} pictures failed:\n${failed.join("\n")}`);
   process.exitCode = 1;

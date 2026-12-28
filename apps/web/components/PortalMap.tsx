@@ -2,10 +2,10 @@
 import { useEffect, useRef, useState } from "react";
 import type { Map as MapLibre, Marker, StyleSpecification } from "maplibre-gl";
 import { themes, type Light } from "@ljuset/design";
-import { sv } from "@ljuset/i18n";
 import { asset } from "@/lib/asset";
 import { useNear, useReducedMotion } from "@/lib/hooks";
 import { useLight } from "@/lib/light-store";
+import { useWords } from "@/lib/words";
 import css from "./PortalMap.module.css";
 
 export interface MapPoint {
@@ -88,6 +88,9 @@ const recolour = (map: MapLibre, light: Light) => {
 };
 
 export function PortalMap({ points, active, onSelect, interactive, besideCard, className }: Props) {
+  const { say } = useWords();
+  // The map is built once, in the language the page had then.
+  const words = useRef(say.map);
   const box = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibre>(null);
   const markers = useRef(new Map<string, Marker>());
@@ -128,7 +131,7 @@ export function PortalMap({ points, active, onSelect, interactive, besideCard, c
           zoom: at ? 14.4 : undefined,
           bounds: at ? undefined : bounds(s.points),
           fitBoundsOptions: { padding: 70 },
-          locale: { "CooperativeGesturesHandler.WindowsHelpText": "Håll ned Ctrl och rulla för att zooma", "CooperativeGesturesHandler.MacHelpText": "Håll ned ⌘ och rulla för att zooma", "CooperativeGesturesHandler.MobileHelpText": "Flytta kartan med två fingrar", "NavigationControl.ZoomIn": "Zooma in", "NavigationControl.ZoomOut": "Zooma ut" },
+          locale: { "CooperativeGesturesHandler.WindowsHelpText": words.current.windows, "CooperativeGesturesHandler.MacHelpText": words.current.mac, "CooperativeGesturesHandler.MobileHelpText": words.current.touch, "NavigationControl.ZoomIn": words.current.zoomIn, "NavigationControl.ZoomOut": words.current.zoomOut },
         });
         map.current = made;
         if (s.interactive) made.addControl(new gl.NavigationControl({ showCompass: false }), "bottom-right");
@@ -179,8 +182,8 @@ export function PortalMap({ points, active, onSelect, interactive, besideCard, c
 
   return (
     <div className={`${css.map} ${className ?? ""}`} data-state={state}>
-      <div ref={box} className={css.canvas} role="region" aria-label={sv.homes.map} />
-      {state === "failed" && <p className={css.failed}>{sv.entrance.place.unavailable}</p>}
+      <div ref={box} className={css.canvas} role="region" aria-label={say.homes.map} />
+      {state === "failed" && <p className={css.failed}>{say.entrance.place.unavailable}</p>}
     </div>
   );
 }

@@ -1,19 +1,20 @@
 "use client";
 import Link from "next/link";
 import { useState } from "react";
-import { sv } from "@ljuset/i18n";
 import { DayArc } from "@/components/DayArc";
 import { Header } from "@/components/Header";
 import { Photo } from "@/components/Photo";
 import { heroPreloadScript } from "@/lib/light-script";
 import type { EntranceView } from "@ljuset/domain";
-import { routes } from "@/lib/routes";
 import { fullScreen, srcOf, srcSetOf } from "@/lib/src";
+import { routes as base } from "@/lib/routes";
+import { useWords } from "@/lib/words";
 import css from "./Opening.module.css";
 
 const LIGHTS = ["dawn", "day", "dusk", "night"] as const;
 
 export function Opening({ lights }: { lights: EntranceView["lights"] }) {
+  const { say, routes } = useWords();
   const [live, setLive] = useState(false);
   const wake = () => {
     if (live) return;
@@ -40,11 +41,11 @@ export function Opening({ lights }: { lights: EntranceView["lights"] }) {
           );
         })}
       </div>
-      <Header over />
+      <Header here={base.start} over />
       <div className={css.words}>
-        <h1>{sv.entrance.line}</h1>
+        <h1>{say.entrance.line}</h1>
         <Link href={routes.homes} className="quiet">
-          {sv.entrance.toHomes}
+          {say.entrance.toHomes}
         </Link>
       </div>
       <DayArc onTouch={wake} />

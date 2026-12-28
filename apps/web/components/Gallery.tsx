@@ -1,9 +1,9 @@
 "use client";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { sv } from "@ljuset/i18n";
 import type { Picture } from "@ljuset/domain";
 import { Icon } from "./Icon";
 import { Photo } from "./Photo";
+import { useWords } from "@/lib/words";
 import css from "./Gallery.module.css";
 
 const Open = createContext<(id: string) => void>(() => {});
@@ -11,6 +11,7 @@ export const useGallery = () => useContext(Open);
 
 /** One viewer for all pictures of a home, in the order one walks through it. */
 export function Gallery({ pictures, children }: { pictures: Picture[]; children: ReactNode }) {
+  const { say } = useWords();
   const dialog = useRef<HTMLDialogElement>(null);
   const [at, setAt] = useState<number>();
   const [original, setOriginal] = useState(false);
@@ -64,28 +65,28 @@ export function Gallery({ pictures, children }: { pictures: Picture[]; children:
             </div>
             <div className={css.bar}>
               <p aria-live="polite">
-                <span className={css.count}>{sv.gallery.count(at! + 1, pictures.length)}</span> {shown.alt}
+                <span className={css.count}>{say.gallery.count(at! + 1, pictures.length)}</span> {shown.alt}
               </p>
               {picture.altered && (
                 <p className={css.altered}>
-                  {sv.home.walk.altered}: {picture.altered.what}
+                  {say.home.walk.altered}: {picture.altered.what}
                   {picture.altered.original && (
                     <button type="button" className="quiet" aria-pressed={original} onClick={() => setOriginal(!original)}>
-                      {sv.home.walk.original}
+                      {say.home.walk.original}
                     </button>
                   )}
                 </p>
               )}
               <div className={css.buttons}>
-                <button type="button" onClick={() => go(-1)} aria-label={sv.gallery.previous}>
+                <button type="button" onClick={() => go(-1)} aria-label={say.gallery.previous}>
                   <Icon name="left" />
                 </button>
-                <button type="button" onClick={() => go(1)} aria-label={sv.gallery.next}>
+                <button type="button" onClick={() => go(1)} aria-label={say.gallery.next}>
                   <Icon name="right" />
                 </button>
               </div>
             </div>
-            <button type="button" className={css.close} onClick={() => dialog.current?.close()} aria-label={sv.gallery.close}>
+            <button type="button" className={css.close} onClick={() => dialog.current?.close()} aria-label={say.gallery.close}>
               <Icon name="close" />
             </button>
           </>
@@ -97,11 +98,12 @@ export function Gallery({ pictures, children }: { pictures: Picture[]; children:
 
 /** A picture that can be enlarged. An altered picture always carries its label. */
 export function Zoomable({ picture, sizes, className }: { picture: Picture; sizes: string; className?: string }) {
+  const { say } = useWords();
   const open = useGallery();
   return (
-    <button type="button" className={`${css.zoomable} ${className ?? ""}`} onClick={() => open(picture.id)} aria-label={sv.home.walk.open(picture.alt)}>
+    <button type="button" className={`${css.zoomable} ${className ?? ""}`} onClick={() => open(picture.id)} aria-label={say.home.walk.open(picture.alt)}>
       <Photo picture={picture} sizes={sizes} alt="" />
-      {picture.altered && <span className={css.label}>{sv.home.walk.altered}</span>}
+      {picture.altered && <span className={css.label}>{say.home.walk.altered}</span>}
     </button>
   );
 }

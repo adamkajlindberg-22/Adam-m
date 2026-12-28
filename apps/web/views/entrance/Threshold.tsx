@@ -1,13 +1,12 @@
 "use client";
 import Link from "next/link";
 import { useRef } from "react";
-import { format, sv } from "@ljuset/i18n";
 import { Area } from "@/components/Area";
 import { Photo } from "@/components/Photo";
 import { useReducedMotion, useSectionProgress } from "@/lib/hooks";
 import type { EntranceView } from "@ljuset/domain";
-import { routes } from "@/lib/routes";
 import { fullScreen } from "@/lib/src";
+import { useWords } from "@/lib/words";
 import css from "./Threshold.module.css";
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -16,6 +15,7 @@ const ease = (t: number) => t * t * (3 - 2 * t);
 
 /** The visitor walks through a real doorway in the home. The scroll is the pace of the steps. */
 export function Threshold({ threshold: t }: { threshold: EntranceView["threshold"] }) {
+  const { say, format, routes } = useWords();
   const section = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const hall = useRef<HTMLDivElement>(null);
@@ -71,16 +71,16 @@ export function Threshold({ threshold: t }: { threshold: EntranceView["threshold
           <Photo picture={t.to} sizes={fullScreen()} focus={t.toFocus} />
         </div>
         <div ref={words} className={css.words}>
-          <p>{sv.status[h.status]}</p>
-          <h2>{h.address}</h2>
+          <p>{say.status[h.status]}</p>
+          <h2 lang="sv">{h.address}</h2>
           <p className={css.line}>
-            {[h.area, h.price && format.money(h.price), h.roomCount && sv.facts.roomCount(format.decimal(h.roomCount))].filter(Boolean).map((v) => (
+            {[h.area, h.price && format.money(h.price), h.roomCount && say.facts.roomCount(format.decimal(h.roomCount))].filter(Boolean).map((v) => (
               <span key={String(v)}>{v}</span>
             ))}
             {h.livingArea && <Area value={h.livingArea} />}
           </p>
           <Link href={routes.home(h.slug)} className="quiet">
-            {sv.entrance.threshold.enter(h.address)}
+            {say.entrance.threshold.enter(h.address)}
           </Link>
         </div>
       </div>

@@ -1,10 +1,11 @@
 "use client";
 import { useState } from "react";
-import { sv } from "@ljuset/i18n";
 import { Icon } from "@/components/Icon";
+import { useWords } from "@/lib/words";
 import css from "@/components/SaveButton.module.css";
 
 export function CopyLink() {
+  const { say } = useWords();
   const [copied, setCopied] = useState(false);
   return (
     <button
@@ -21,7 +22,7 @@ export function CopyLink() {
       }
     >
       <Icon name="link" />
-      <span aria-live="polite">{copied ? sv.home.copied : sv.home.share}</span>
+      <span aria-live="polite">{copied ? say.home.copied : say.home.share}</span>
     </button>
   );
 }
