@@ -81,5 +81,5 @@
   .stage { --tall: calc(100svh - 13rem); top: 5rem; align-self: start; margin: 0; padding: 0; border: 0; }
   .picture { width: min(100%, calc(var(--tall) * var(--ratio))); }
   .tools { flex-wrap: wrap; margin: 0; padding: 0; overflow: visible; }
-  .foot.foot { grid-template-columns: auto auto auto; justify-content: end; width: 100%; padding-inline: 0; background: none; border-bottom: 0; }
+  .foot.foot { grid-template-columns: auto auto auto; justify-content: end; width: 100%; padding-inline: 0; background: var(--ground); border-bottom: 0; }
 }
