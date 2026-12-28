@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { createCanvas, GlobalFonts } from "@napi-rs/canvas";
 import sharp, { type Sharp } from "sharp";
-import { InputError, joinLabels, labelOf, labelsOfFilm, records, refusalOf, RefusedError, type FilmAsked, type FilmFile, type Hidden, type Library, type ModelResult, type PictureVersion, type Recipe, type StoredPicture } from "@ljuset/domain";
+import { InputError, joinLabels, labelOf, labelsOfFilm, mayFilm, records, refusalOf, RefusedError, type FilmAsked, type FilmFile, type Hidden, type Library, type ModelResult, type PictureVersion, type Recipe, type StoredPicture } from "@ljuset/domain";
 import { develop, drawLabel, drawTexts, drift, labelText, leaving, MOST_DRIFT, standIn, xmpOf, zip, type Pen, type Pixels } from "@ljuset/darkroom";
 import type { Db } from "./db";
 import type { Files } from "./files";
@@ -175,13 +175,7 @@ export async function keepFilm(o: { db: Db; files: Files; bytes: Uint8Array; ask
   const library = await openLibrary(db, person);
   const home = records(library).find((r) => r.stored.listing.id === asked.listingId);
   if (!home) throw new InputError("listingId");
-  // Only the home's own pictures, and never one that waits for the seller's yes or that no real model has made.
-  const own = new Set([...home.stored.listing.media, ...(home.edit?.pictures ?? [])].map((m) => m.id));
-  const waiting = new Set(Object.values(home.edit?.waiting ?? {}));
-  for (const id of asked.pictures) {
-    const version = library.versions[id];
-    if (!own.has(version?.of ?? id) || version?.test || waiting.has(id)) throw new InputError("pictures");
-  }
+  if (!mayFilm(library, home, asked.pictures)) throw new InputError("pictures");
   const id = `F-${randomUUID()}`;
   const path = `${id.toLowerCase()}.${type === "video/mp4" ? "mp4" : "webm"}`;
   await files.write(`films/${path}`, bytes);

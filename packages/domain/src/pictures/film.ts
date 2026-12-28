@@ -1,5 +1,5 @@
 import { flag, InputError, isRecord, list, number, object, oneOf, text, type Reader } from "../library/read";
-import type { Library } from "../library/library";
+import type { HomeRecord, Library } from "../library/library";
 import type { ListingOverride } from "../listings/types";
 import { PACE } from "./direction";
 import type { PictureLabel } from "./recipe";
@@ -166,3 +166,10 @@ export function labelsOfFilm(library: Shelf, edit: Pick<ListingOverride, "altere
 export const saysTooLittle = (library: Shelf, edit: Pick<ListingOverride, "altered"> | undefined, film: FilmFile): boolean => labelsOfFilm(library, edit, film).some((l) => !film.said.includes(l.what));
 /** The words that a film may need in English, besides those of the pictures. */
 export const englishOfClips = (film: Pick<FilmFile, "clips">): [string, string][] => film.clips.flatMap((c) => (c.altered ? [[c.altered.sv, c.altered.en] as [string, string]] : []));
+
+/** Only the home's own pictures may be filmed, and never one that waits for the seller's yes or that no real model has made. */
+export function mayFilm(library: Pick<Library, "versions">, record: Pick<HomeRecord, "stored" | "edit">, pictures: string[]): boolean {
+  const own = new Set([...record.stored.listing.media, ...(record.edit?.pictures ?? [])].map((m) => m.id));
+  const waiting = new Set(Object.values(record.edit?.waiting ?? {}));
+  return pictures.every((id) => own.has(library.versions[id]?.of ?? id) && !library.versions[id]?.test && !waiting.has(id));
+}

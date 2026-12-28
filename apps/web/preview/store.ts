@@ -1,4 +1,4 @@
-import { applyCommand, buildPortal, englishOf, labelsOfFilm, readFilmAsked, records, same, shortPortal, translatePortal, type Library, type StoredPicture, type StudioCommand } from "@ljuset/domain";
+import { applyCommand, buildPortal, englishOf, labelsOfFilm, mayFilm, readFilmAsked, records, same, shortPortal, translatePortal, type Library, type StoredPicture, type StudioCommand } from "@ljuset/domain";
 import { ENTRANCE, OVERRIDES_IN_ENGLISH } from "@ljuset/domain/overrides";
 import { StudioError, type StudioGateway } from "@/studio/gateway";
 import { exportHere, makeHere, standInHere } from "./darkroom";
@@ -80,7 +80,7 @@ export function storeGateway(db: Db): Pick<StudioGateway, "load" | "send" | "upl
       const { spoken: _s, ...about } = readFilmAsked(asked);
       const library = await change((l) => l);
       const home = records(library).find((r) => r.stored.listing.id === about.listingId);
-      if (!home) throw new StudioError("input");
+      if (!home || !mayFilm(library, home, about.pictures)) throw new StudioError("input");
       const id = `F-${crypto.randomUUID()}`;
       const path = await store(await assets(), film);
       return { id, library: await keep({ do: "film", film: { ...about, id, path, type: film.type === "video/webm" ? "video/webm" : "video/mp4", size: film.size, said: labelsOfFilm(library, home.edit, about).map((l) => l.what), at: new Date().toISOString(), by: "adam" } }) };

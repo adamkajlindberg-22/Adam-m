@@ -8,6 +8,7 @@ A private home portal for one estate agent: website now, iOS and Android app on 
 | `apps/mobile` | The app's foundation (Expo) |
 | `packages/domain` | Listings, the library in layers, sun and light, lending and tax rules, knowledge, areas, leads. No framework code |
 | `packages/concierge` | Finds the sources for a question and keeps an answer to them, with or without an AI |
+| `packages/darkroom` | Develops pictures in the browser and on the server with the same code: light, lines, hiding, labels, export |
 | `packages/server` | The database, the reading of the agent's profile, files and the `portal` command |
 | `packages/design` | Colours for four lights, type and motion, shared by web and app |
 | `packages/i18n` | All texts and number formats, Swedish and English. The Studio's words are a part of their own |
@@ -85,6 +86,35 @@ authenticator app or a passkey the second. A session ends after 30 minutes witho
 viewings and documents, enters homes by hand or from a file, edits the profile and sees every reading.
 
 `studio/gateway.ts` is the Studio's only way to its data: the portal's server, or the test link's data store.
+
+## The workshops
+
+Each home in the Studio has a checklist from raw pictures to a finished page, and four workshops.
+
+**Pictures.** An original is stored once and never written over; the database refuses it. A version is a recipe
+(`domain/src/pictures/recipe.ts`) that the server develops itself, so the label is worked out from what was done and never
+taken from the browser. `limits.ts` refuses recipes that would hide too much. A labelled version carries its label in the
+pixels, the caption and the metadata, and the page always links to the original. Every step is written to a log that
+cannot be changed.
+
+**Furnishing, changes and evening light** go through `PictureModel` in `server/src/darkroom.ts`. No service is chosen yet,
+so a stand-in draws in lines where things would be. Its pictures are marked as tests and never reach a visitor.
+
+**The direction** (`direction.ts`) is order, light and movement. The preview beside it is the real page in a frame.
+
+**Texts.** `domain/src/texts` writes a draft from the home's facts and checks every sentence against facts, documents and
+registers. With `CONCIERGE_API_KEY` an AI may write the draft instead, from the facts alone, and a sentence with something
+the facts do not say is struck out before the agent sees it.
+
+**Film** is made in the agent's browser, upright or lying, with or without the agent's voice, and kept as an MP4.
+`mayFilm` lets only pictures into a film that may be on the page, with their labels.
+
+**The seller** can say yes to the pictures from the portal. The agent can choose to hold a picture back until then.
+
+`e2e/workshop.spec.ts` takes a made-up home from raw pictures to a finished page and tries to get round the labels.
+
+> A host with a limit on the size of a request (Vercel: about 4.5 MB) needs pictures and films to go straight to the
+> storage service. That belongs with the second implementation of `Files`.
 
 ## People and keys
 

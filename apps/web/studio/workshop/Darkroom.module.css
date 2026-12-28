@@ -65,7 +65,7 @@
 
 /* The whole series */
 .series { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr)); gap: 1.5rem 1rem; width: 100%; }
-.series > li { display: grid; gap: 0.375rem; }
+.series > li { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 0.375rem; min-width: 0; }
 .series canvas, .series .pair { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; background: var(--raised); }
 .series .pair { position: relative; }
 .series .pair canvas { position: absolute; inset: 0; height: 100%; }

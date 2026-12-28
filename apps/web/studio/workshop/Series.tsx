@@ -110,7 +110,7 @@ export function Series({ homeId }: { homeId: string }) {
         })}
       </ul>
       {(picked.length > 0 || said) && (
-        <div className={studio.bar}>
+        <div className={`${studio.bar} ${studio.wide}`}>
           <p role="status">{progress ? w.seriesPage.saving(...progress) : said}</p>
           <button type="button" className="action" disabled={busy || !!progress || !picked.length} onClick={() => void save()}>
             {w.seriesPage.save(picked.length)}

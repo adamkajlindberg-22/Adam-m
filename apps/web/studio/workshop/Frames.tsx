@@ -7,6 +7,9 @@ import css from "./Frames.module.css";
 export const SCREENS = { phone: { width: 390, height: 780 }, desktop: { width: 1440, height: 900 } } as const;
 export type Screen = keyof typeof SCREENS;
 
+/** Without a doctype the browser falls back to its oldest rules, where `.a` and `.A` are the same class. */
+const EMPTY = "<!DOCTYPE html><html><head></head><body></body></html>";
+
 /**
  * A real page of its own size, so everything that depends on the width of the screen is what it will be on a phone and on a
  * computer. It lives inside the Studio, and links in it lead nowhere.
@@ -27,8 +30,11 @@ export function Frame({ screen, name, light, children }: { screen: Screen; name:
   useEffect(() => {
     const at = frame.current!;
     let watch: MutationObserver | undefined;
+    let filled: HTMLElement | undefined;
     const fill = () => {
-      const page = at.contentDocument!;
+      const page = at.contentDocument;
+      if (page?.compatMode !== "CSS1Compat" || !page.body || page.body === filled) return;
+      filled = page.body;
       page.documentElement.lang = document.documentElement.lang;
       const styles = () => {
         // A style that comes with a part of the portal that is fetched later has to reach the frame as well.
@@ -47,8 +53,8 @@ export function Frame({ screen, name, light, children }: { screen: Screen; name:
       watch.observe(document.head, { childList: true });
       setBody(page.body);
     };
+    // The page may be there already, or come a moment later.
     fill();
-    // Some browsers put in a new empty page a moment later.
     at.addEventListener("load", fill);
     return () => {
       at.removeEventListener("load", fill);
@@ -61,7 +67,7 @@ export function Frame({ screen, name, light, children }: { screen: Screen; name:
 
   return (
     <div ref={box} className={css.screen} data-screen={screen} style={{ aspectRatio: `${width} / ${height}` }}>
-      <iframe ref={frame} title={name} style={{ width, height, transform: `scale(${scale})` }} />
+      <iframe ref={frame} title={name} srcDoc={EMPTY} style={{ width, height, transform: `scale(${scale})` }} />
       {body &&
         createPortal(
           <div

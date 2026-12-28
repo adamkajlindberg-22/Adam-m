@@ -188,6 +188,9 @@ test("a painted wall is labelled before it is saved, and the visitor is told", a
 
 test("Adam directs the light and the order, with the keyboard too", async ({ page }) => {
   await studio(page, `regi-${home}`);
+  const inside = page.frameLocator("main iframe").first();
+  await expect(inside.locator("h1")).toContainText("Provgatan 9");
+  expect(await inside.locator("html").evaluate((h) => h.ownerDocument.compatMode)).toBe("CSS1Compat");
   await page.getByRole("button", { name: "Skymning" }).click();
   await page.getByRole("group", { name: "Kamerans rörelse" }).or(page.locator("main")).getByRole("button", { name: "In", exact: true }).first().click();
   await page.getByRole("group", { name: "Regi" }).getByRole("button", { name: "Rummen" }).click();

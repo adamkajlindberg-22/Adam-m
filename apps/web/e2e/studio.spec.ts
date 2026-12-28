@@ -165,7 +165,11 @@ test("Adam adds a home of his own, and it waits for the seller's yes", async ({ 
   await expect(page.locator("main")).toContainText("Väggarna är målade i datorn");
   await expect(page.locator("main a[href*='maklarringen.se/']")).toHaveCount(0);
   await page.getByRole("button", { name: /Kök med blå väggar/ }).click();
-  await page.getByRole("button", { name: "Visa originalet" }).click();
+  await page.getByRole("button", { name: "Jämför med originalet" }).click();
+  const slider = page.getByRole("dialog").getByRole("slider");
+  await slider.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(slider).toHaveValue("51");
   await visit(page, "/bostader");
   await expect(page.locator("article", { hasText: "Egen väg 3" })).toContainText("Digitalt ändrad bild: Väggarna är målade i datorn");
 });

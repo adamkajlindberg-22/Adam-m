@@ -64,7 +64,7 @@ async function shorten<P extends Pick<Picture, "path" | "widths">>(p: P): Promis
   return { ...p, ...next };
 }
 const media: Library["media"] = {};
-for (const [id, { path, widths, width, height, blur }] of Object.entries(stored.media)) media[id] = await shorten({ path, widths, width, height, blur });
+for (const [id, { path, widths, width, height, blur, mark, declared }] of Object.entries(stored.media)) media[id] = await shorten({ path, widths, width, height, blur, ...(mark ? { mark } : {}), ...(declared ? { declared } : {}) });
 // The documents stay at Mäklarringen: the link has room for the pictures only.
 const library: Library = { ...stored, media, documents: {} };
 const shown = buildPortal(library, ENTRANCE);
@@ -82,7 +82,7 @@ await writeFile(
 <title>${say.brand}, ${say.agent}</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
-<meta name="claude:search" content="Testversion av bostadsportalen Ljuset hemma för fastighetsmäklaren Adam Lindberg. Visar ${portal.homes.length} bostäder med objektssidor, film, planritningar och karta, kalkyler för köp och försäljning, Föreningskollen, jämförelse, fem områden med statistik och en AI-concierge som svarar med källa. Ägaren öppnar Studion i samma länk: bostäder, bilder, kunder, visningsläge, kunskap och regler, och kan se portalen med en påhittad kunds ögon. Finns på svenska och engelska, i ljust och mörkt läge.">
+<meta name="claude:search" content="Testversion av bostadsportalen Ljuset hemma för fastighetsmäklaren Adam Lindberg. Visar ${portal.homes.length} bostäder med objektssidor, film, planritningar och karta, kalkyler för köp och försäljning, Föreningskollen, jämförelse, fem områden med statistik och en AI-concierge som svarar med källa. Ägaren öppnar Studion i samma länk: bostäder, bildredigerare, regi, texter, film, säljarens godkännande, kunder, visningsläge, kunskap och regler, och kan se portalen med en påhittad kunds ögon. Finns på svenska och engelska, i ljust och mörkt läge.">
 <script>${lightScript}</script>
 <link rel="stylesheet" href="./app.css">
 <script src="./portal.js"></script>
