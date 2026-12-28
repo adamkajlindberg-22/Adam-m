@@ -1,4 +1,5 @@
-import { converse, NoModel, shelfFor, type Event, type Model } from "@ljuset/concierge";
+import { converse, NoModel, shelfFor, writeText, type Event, type Model } from "@ljuset/concierge";
+import type { WriteAsked } from "@/studio/gateway";
 import { newId, type DocumentPage, type Portal, type Talk, type TalkTurn } from "@ljuset/domain";
 import type { Asked } from "@/client/gateway";
 import type { Db } from "./store";
@@ -59,4 +60,10 @@ export async function answer(o: { db: Db; portal: Portal; talk?: Talk; asked: As
     tell: o.tell,
   });
   return { id: newId(), question: asked.question, answer: given, at: new Date().toISOString() };
+}
+
+/** A draft for the text workshop. The browser takes out what does not hold, as it does with one from the server. */
+export async function draftText(sample: Sample, asked: WriteAsked, onRefused: () => void): Promise<{ sv: string; en: string } | { why: "off" }> {
+  const text = await writeText({ model: modelOf(sample, onRefused), ...asked }).catch(() => undefined);
+  return text ?? { why: "off" };
 }

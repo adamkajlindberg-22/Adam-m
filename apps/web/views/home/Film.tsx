@@ -7,6 +7,7 @@ import { useReducedMotion } from "@/lib/hooks";
 import { srcOf, srcSetOf } from "@/lib/src";
 import { jump } from "@/lib/jump";
 import { useWords } from "@/lib/words";
+import { MadeFilm } from "./MadeFilm";
 import css from "./Film.module.css";
 
 const PER_ROOM = 2;
@@ -21,8 +22,13 @@ interface Shot {
 const style = (at: Placed, start: number) => `translate(${at.x}px, ${at.y}px) scale(${at.width / start})`;
 const wide = (p: Picture) => p.width > p.height;
 
-/** The home as a film: the camera moves through the rooms in the order one walks, and the visitor holds the pause. */
+/** The film Adam has made, or else a film through the rooms that the page itself puts together. */
 export function Film({ home }: { home: Home }) {
+  return home.films ? <MadeFilm home={home} films={home.films} /> : <WalkFilm home={home} />;
+}
+
+/** The home as a film: the camera moves through the rooms in the order one walks, and the visitor holds the pause. */
+function WalkFilm({ home }: { home: Home }) {
   const { say } = useWords();
   const t = say.home.film;
   const dialog = useRef<HTMLDialogElement>(null);

@@ -331,6 +331,11 @@ export class LinkPeople {
       voice: (_client, sound) => this.keepSound(sound),
       file: (id) => this.client.file(id),
       keyUrl: (code, locale) => `${LINK_ADDRESS}${hashOf(routesFor(locale).open(code))}`,
+      canWrite: async () => !!(await soon(this.#sample)) && !this.#refused,
+      write: async (asked) => {
+        const sample = await soon(this.#sample);
+        return sample ? (await import("./concierge")).draftText(sample, asked, () => (this.#refused = true)) : { why: "off" };
+      },
       tryKey: (code, locale) => {
         this.look(VISITOR);
         this.client.go(routesFor(locale).open(code));

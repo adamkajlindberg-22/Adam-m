@@ -2,8 +2,8 @@ import type { KnowledgeLayer } from "../knowledge/types";
 import type { Agent } from "../listings/source";
 import type { Locked } from "../people/rights";
 import type { ListingDocument, PresentedListing, RoomScene } from "../listings/types";
-import type { Cue, Direction, Move } from "../pictures/direction";
-import type { PictureLabel } from "../pictures/recipe";
+import type { Direction, Move } from "../pictures/direction";
+import type { Cue } from "../pictures/film";
 
 export interface Picture {
   id: string;
@@ -27,7 +27,10 @@ export interface FilmView {
   type: "video/mp4" | "video/webm";
   seconds: number;
   cues: Cue[];
-  label?: PictureLabel;
+  /** The words lie in the picture, so they need not be shown over it as well. */
+  drawn?: boolean;
+  /** What stands on its pictures. Drawn into the film, and said beside it. */
+  altered?: { what: string; ai: boolean }[];
 }
 
 export interface Room extends Omit<RoomScene, "media"> {

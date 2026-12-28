@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import sharp from "sharp";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { askedViews, buildPortal, picturesToAsk, readCommand, records, readRecipe, RefusedError, versionInUse, type Recipe, type StudioCommand } from "@ljuset/domain";
+import { askedViews, buildPortal, picturesToAsk, readCommand, records, readRecipe, RefusedError, versionInUse, type FilmAsked, type FilmFile, type Recipe, type StudioCommand } from "@ljuset/domain";
 import { ENTRANCE } from "@ljuset/domain/overrides";
 import { declaredIn } from "@ljuset/darkroom";
 import { addPicture, askModel, exportPictures, keepFilm, makeVersion, ModelError, openCircle, openLibrary, openOwn, runClient, runCommand, runStaff, safePath, useFonts, type Files, type PictureModel } from "../src/index";
@@ -204,17 +204,32 @@ describe("a version of a picture", () => {
 
 describe("a film", () => {
   const mp4 = new Uint8Array([0, 0, 0, 24, 0x66, 0x74, 0x79, 0x70, 0x69, 0x73, 0x6f, 0x6d, 1, 2, 3]);
-  const film = { listingId: HOME, format: "tall" as const, seconds: 20, cues: [{ from: 0, to: 2, text: "Välkommen" }], spoken: true, pictures: [] as string[] };
+  const film: FilmAsked = { listingId: HOME, format: "tall", seconds: 20, cues: [{ from: 0, to: 2, text: "Välkommen" }], spoken: true, pictures: [], clips: [] };
   it("carries the label of every picture in it", async () => {
     const used = (await editOf()).versions![room]!;
-    const { id, library } = await keepFilm({ db, files, bytes: mp4, ...film, pictures: [used, other] });
-    expect(library.films[id]).toMatchObject({ type: "video/mp4", label: { ai: false } });
+    const { id, library } = await keepFilm({ db, files, bytes: mp4, asked: { ...film, pictures: [used, other], clips: [{ altered: { sv: "Ny himmel", en: "New sky", ai: true } }] } });
+    const said = library.versions[used]!.label!.sv;
+    expect(library.films[id]).toMatchObject({ type: "video/mp4", said: [said, "Ny himmel"] });
     await say({ do: "edit", edit: { ...(await editOf()), films: { tall: id } } });
-    expect((await page()).films!.tall).toMatchObject({ id, cues: film.cues, label: { ai: false } });
+    expect((await page()).films!.tall).toMatchObject({ id, cues: film.cues, altered: [{ what: said, ai: false }, { what: "Ny himmel", ai: true }] });
     await expect(editOf().then((edit) => say({ do: "edit", edit: { ...edit, films: { wide: id } } }))).rejects.toThrow("edit.films");
   });
-  it("must have its words written out when someone speaks", () => expect(keepFilm({ db, files, bytes: mp4, ...film, cues: [] })).rejects.toThrow("cues"));
-  it("must be a film", () => expect(keepFilm({ db, files, bytes: new Uint8Array(20), ...film })).rejects.toThrow("file"));
+  it("cannot show another home's picture, a test, or one the seller has not said yes to", async () => {
+    const made = (await makeVersion({ db, files, of: room, recipe: evening })).id;
+    const before = await editOf();
+    await say({ do: "edit", edit: { ...before, waiting: { [room]: made } } });
+    await expect(keepFilm({ db, files, bytes: mp4, asked: { ...film, pictures: [made] } })).rejects.toThrow("pictures");
+    await say({ do: "edit", edit: before });
+    await expect(keepFilm({ db, files, bytes: mp4, asked: { ...film, pictures: ["ADAM-another"] } })).rejects.toThrow("pictures");
+  });
+  it("must be a film", () => expect(keepFilm({ db, files, bytes: new Uint8Array(20), asked: film })).rejects.toThrow("file"));
+  it("is read a piece at a time", async () => {
+    const [{ path }] = Object.values((await openLibrary(db)).films) as [FilmFile];
+    const kept = (await files.open(`films/${path}`))!;
+    expect(kept.size).toBe(mp4.length);
+    expect(new Uint8Array(await new Response(kept.part(4, 7)).arrayBuffer())).toEqual(mp4.slice(4, 8));
+    expect(await files.open("films/none.mp4")).toBeUndefined();
+  });
 });
 
 describe("the folders", () => {

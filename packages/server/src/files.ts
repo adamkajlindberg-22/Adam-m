@@ -1,11 +1,15 @@
+import { createReadStream } from "node:fs";
+import { Readable } from "node:stream";
 import { mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { dirname, join, resolve } from "node:path";
 import { randomUUID } from "node:crypto";
 
-/** Where pictures and documents are kept. The disk now; a storage service in the EU behind the same three calls later. */
+/** Where pictures and documents are kept. The disk now; a storage service in the EU behind the same calls later. */
 export interface Files {
   has(path: string): Promise<boolean>;
   read(path: string): Promise<Buffer | undefined>;
+  /** A large file a piece at a time, as a player asks for it. `to` is the last byte of the piece. */
+  open(path: string): Promise<{ size: number; part(from: number, to: number): ReadableStream<Uint8Array> } | undefined>;
   write(path: string, bytes: Uint8Array): Promise<void>;
   /** Only for what belongs to a person who is to be forgotten. */
   remove(path: string): Promise<void>;
@@ -25,6 +29,12 @@ export function diskFiles(root: string): Files {
   return {
     has: (path) => stat(at(path)).then((s) => s.isFile(), () => false),
     read: (path) => readFile(at(path)).catch((e: NodeJS.ErrnoException) => { if (e.code === "ENOENT") return undefined; throw e; }),
+    async open(path) {
+      const file = at(path);
+      const about = await stat(file).catch(() => undefined);
+      if (!about?.isFile()) return undefined;
+      return { size: about.size, part: (from, to) => Readable.toWeb(createReadStream(file, { start: from, end: to })) as ReadableStream<Uint8Array> };
+    },
     async write(path, bytes) {
       const file = at(path);
       // An original is written once. Whatever else goes wrong, there is always something to go back to.

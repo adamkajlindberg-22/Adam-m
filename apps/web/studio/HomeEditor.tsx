@@ -12,6 +12,7 @@ import { Pictures } from "./Pictures";
 import { TaskItem } from "./Tasks";
 import { useDraft } from "./useDraft";
 import { Approval } from "./workshop/Approval";
+import { Steps } from "./Steps";
 import { Viewings } from "./Viewings";
 import css from "./Studio.module.css";
 
@@ -83,6 +84,8 @@ export function HomeEditor({ id: known, part }: { id?: string; part?: string }) 
         </p>
       )}
 
+      {record && known && !dirty && <Steps record={record} />}
+
       {tasks.length > 0 && !dirty && (
         <ul className={css.here}>
           {tasks.map((task, i) => (
@@ -151,7 +154,7 @@ function VisibilityChoice({ own, edit, missing, onEdit }: SectionProps & { own: 
   const words = t.home.visible;
   const now: Visibility = edit.visibility ?? (own ? "draft" : "open");
   return (
-    <fieldset className={css.visibility}>
+    <fieldset id="visible" className={css.visibility}>
       <legend>{t.home.sections.visible}</legend>
       {(own ? (["draft", "open", "hidden"] as const) : (["open", "hidden"] as const)).map((v) => (
         <label key={v}>

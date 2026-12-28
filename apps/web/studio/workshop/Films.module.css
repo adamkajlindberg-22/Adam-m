@@ -1,0 +1,58 @@
+.room { display: grid; gap: 1.25rem; width: 100%; }
+.stage { position: sticky; top: 0; z-index: 5; display: grid; justify-items: center; margin-inline: calc(var(--side) * -1); padding: 0.75rem var(--side) 0.25rem; background: var(--ground); border-bottom: 1px solid var(--line); }
+.player { display: grid; justify-items: center; gap: 0.25rem; width: 100%; }
+/* The film leaves half of a phone's screen for the work. */
+.player canvas { width: auto; height: auto; max-width: 100%; max-height: 40svh; background: #0a1614; cursor: pointer; }
+.controls { display: grid; grid-template-columns: 2.75rem minmax(0, 1fr) auto; align-items: center; gap: 0.5rem; width: 100%; }
+.controls button { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; }
+.controls input { appearance: none; width: 100%; height: 2.75rem; margin: 0; background: linear-gradient(to right, var(--ink) calc(var(--part) * 100%), var(--line) 0) center / 100% 2px no-repeat; cursor: pointer; }
+.controls input::-webkit-slider-thumb { appearance: none; width: 1rem; height: 1rem; border: 0; border-radius: 50%; background: var(--ink); }
+.controls input::-moz-range-thumb { width: 1rem; height: 1rem; border: 0; border-radius: 50%; background: var(--ink); }
+.time { font-size: 0.9375rem; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.thumb { display: block; width: 100%; }
+.clip { display: grid; gap: 0.5rem; }
+.clipName { min-height: 2.75rem; text-align: start; overflow-wrap: anywhere; }
+.clipName strong { font-weight: 550; }
+.script { line-height: 1.6; }
+.script[data-reading] { font-size: 1.375rem; line-height: 1.5; }
+.doubt { width: 100%; }
+.doubt summary { min-height: 2.75rem; align-content: center; cursor: pointer; text-decoration: underline 1px; text-underline-offset: 0.25em; }
+.doubt ul { display: grid; gap: 0.75rem; padding-block: 0.5rem 1rem; }
+.record { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; min-height: 3.25rem; }
+.record button { display: inline-flex; align-items: center; gap: 0.5rem; }
+.record p { display: flex; align-items: center; gap: 0.625rem; font-variant-numeric: tabular-nums; }
+.record i { width: 0.75rem; height: 0.75rem; border-radius: 50%; background: var(--accent); }
+.cues { display: grid; width: 100%; border-top: 1px solid var(--line); }
+.cues li { display: grid; grid-template-columns: 5.5rem minmax(0, 1fr); align-items: start; gap: 0.25rem 0.875rem; padding-block: 0.75rem; border-bottom: 1px solid var(--line); }
+.cues p { align-self: center; line-height: 1.4; }
+.cues input { min-height: 2.75rem; width: 100%; padding: 0 0.5rem; border: 1px solid var(--ink-soft); font-variant-numeric: tabular-nums; }
+.cues input:disabled { border-color: var(--line); color: var(--ink-soft); }
+.cues li > :nth-child(n + 3) { grid-column: 2; justify-self: start; }
+.cues li > input:last-child { justify-self: stretch; }
+.under { display: block; font-size: 0.9375rem; }
+.making { display: grid; gap: 0.5rem; width: 100%; font-variant-numeric: tabular-nums; }
+.making progress { appearance: none; width: 100%; height: 3px; border: 0; background: var(--line); }
+.making progress::-webkit-progress-bar { background: var(--line); }
+.making progress::-webkit-progress-value { background: var(--accent); }
+.making progress::-moz-progress-bar { background: var(--accent); }
+
+.finished { display: grid; gap: 1rem; width: 100%; padding-top: 2.5rem; }
+.finished ul { display: grid; gap: 2rem; }
+.finished li { display: grid; gap: 0.75rem; align-items: start; }
+.finished li > div { display: grid; gap: 0.5rem; min-width: 0; }
+.finished video { width: 100%; max-height: 60svh; background: #0a1614; }
+.finished li[data-format="tall"] video { width: min(100%, 14rem); aspect-ratio: 9 / 16; }
+.finished li[data-format="wide"] video { aspect-ratio: 16 / 9; }
+.acts { display: flex; flex-wrap: wrap; gap: 0 1.25rem; }
+.acts a { display: inline-flex; align-items: center; }
+
+@media (min-width: 48rem) {
+  .finished li { grid-template-columns: auto minmax(0, 1fr); gap: 1.5rem; }
+  .finished li[data-format="wide"] video { width: 24rem; }
+}
+@media (min-width: 64rem) {
+  .room { grid-template-columns: minmax(0, 1.5fr) minmax(22rem, 1fr); gap: 3rem; }
+  .stage { top: 5.25rem; align-self: start; margin: 0; padding: 0; border: 0; }
+  .player canvas { max-height: calc(100svh - 13rem); }
+}

@@ -1,9 +1,10 @@
 import type { Library } from "../library/library";
 import { alteredWords } from "./build";
 import type { PictureLabel } from "../pictures/recipe";
+import { englishOfClips } from "../pictures/film";
 import type { Portal } from "./model";
 
-/** Names, addresses and codes read the same in every language. */
+/** Names, addresses and codes read the same in every language. What is said in a film has its own English. */
 const KEEP = new Set(["id", "slug", "address", "name", "status", "kind", "path", "blur", "hash", "url", "sourceUrl", "website", "bookingUrl", "email", "phone", "orgNumber", "energyClass", "apartmentNumber", "access", "author", "type", "light", "opening", "move"]);
 
 /**
@@ -14,7 +15,7 @@ export function translatePortal(portal: Portal, words: Record<string, string>): 
   const swap = (value: unknown): unknown => {
     if (typeof value === "string") return words[value] ?? value;
     if (Array.isArray(value)) return value.map(swap);
-    if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, KEEP.has(k) && typeof v === "string" ? v : swap(v)]));
+    if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, k === "cues" || (KEEP.has(k) && typeof v === "string") ? v : swap(v)]));
     return value;
   };
   return swap(portal) as Portal;
@@ -48,5 +49,6 @@ export function englishOf(library: Library, ours: Record<string, string>): Recor
   for (const edit of library.edits)
     for (const id of new Set([...Object.keys(edit.versions ?? {}), ...Object.keys(edit.altered ?? {})]))
       for (const label of [library.versions[edit.versions?.[id] ?? ""]?.label, library.media[id]?.declared]) said(label, edit.altered?.[id]?.what);
+  for (const [sv, en] of Object.values(library.films).flatMap(englishOfClips)) words[sv] = en;
   return words;
 }

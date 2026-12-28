@@ -1,7 +1,7 @@
 import { FACT_KEYS, FACTS, factSpec, withFacts, type FactKey, type FactValues } from "../listings/facts";
 import { TOPICS, type KnowledgeLayer } from "../knowledge/types";
 import type { Listing, ListingOverride, MediaItem } from "../listings/types";
-import type { FilmFile } from "../pictures/direction";
+import type { FilmFile } from "../pictures/film";
 import { readDirection } from "../pictures/read";
 import { needsLabel, type ModelResult, type PictureVersion } from "../pictures/recipe";
 import { fail, flag, id, InputError, isRecord, list, map, number, object, oneOf, text, when, type Reader } from "./read";

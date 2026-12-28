@@ -26,3 +26,6 @@
 .moves button { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; }
 .moves button:hover:not(:disabled) { background: var(--raised); }
 .moves button:disabled { opacity: 0.3; cursor: default; }
+/* What needs the whole width stands under the handle and the buttons. */
+.order > li:has([data-wide]) .item { grid-area: 2 / 1 / auto / -1; }
+.order > li:has([data-wide]) .moves { grid-column: 3; }

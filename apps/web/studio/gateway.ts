@@ -1,4 +1,4 @@
-import type { Circle, Hidden, Library, Made, Recipe, StaffCommand, StoredDocument, StoredPicture, StudioCommand } from "@ljuset/domain";
+import type { Circle, FilmAsked, Hidden, Library, Made, Recipe, StaffCommand, StoredDocument, StoredPicture, StudioCommand } from "@ljuset/domain";
 import type { PasskeyGateway } from "@/client/gateway";
 import { passkeys } from "@/client/server";
 import type { StudioWords } from "@ljuset/i18n/studio";
@@ -40,6 +40,10 @@ export interface StudioGateway {
   canWrite?(): Promise<boolean>;
   /** Asks a model for a draft, from the facts on the sheet and nothing else. */
   write?(asked: WriteAsked): Promise<{ sv: string; en: string } | { why: "off" | "spent" }>;
+  /** Keeps a film that this browser has made. */
+  keepFilm(asked: FilmAsked, film: Blob): Promise<Developed>;
+  /** The largest film that can be kept, in bytes. */
+  mostFilm: number;
   /** The name of the picture model. Missing while the stand-in is used. */
   model?: string;
   /** Every picture of a home in one file. */
@@ -125,6 +129,9 @@ export const serverGateway = (me: string): StudioGateway => ({
     if (!res?.ok) throw new StudioError(codes[res?.status ?? 0] ?? "network");
     return res.json() as Promise<{ sv: string; en: string }>;
   },
+  // The line about the film comes first. A line break inside it is written as two letters, so the first real one ends it.
+  keepFilm: (asked, film) => ask("/api/studio/film", { method: "POST", headers: { "content-type": "application/octet-stream" }, body: new Blob([JSON.stringify(asked), "\n", film]) }),
+  mostFilm: 100e6,
   result: (id) => `/api/studio/result/${id}`,
   exportUrl: (id) => `/api/studio/export/${id}`,
   fetchNow: () => ask("/api/studio/sync", { method: "POST" }),

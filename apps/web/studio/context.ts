@@ -1,7 +1,7 @@
 "use client";
 import { createContext, useContext, useMemo } from "react";
 import { studioTexts } from "@ljuset/i18n/studio";
-import type { Circle, Draft, FactKey, FactValue, Library, Person, StaffCommand, StaffPart, StudioCommand } from "@ljuset/domain";
+import type { Circle, Draft, FactKey, FactValue, FilmAsked, Library, Person, StaffCommand, StaffPart, StudioCommand } from "@ljuset/domain";
 import { peopleTexts } from "@ljuset/i18n/people";
 import { factSpec } from "@ljuset/domain";
 import { useWords } from "@/lib/words";
@@ -26,6 +26,8 @@ export interface StudioState {
   /** Makes a version and gives back its name, or nothing when it could not be made. */
   develop(asked: Develop): Promise<string | undefined>;
   askModel(asked: AskModel): Promise<{ id: string; test: boolean } | { why: "spent" | "moved" } | undefined>;
+  /** Keeps a film and gives back its name. */
+  keepFilm(asked: FilmAsked, film: Blob): Promise<string | undefined>;
   /** Resolves to true when it is saved. The reason it was not is shown at the foot of the page. */
   send(...commands: StudioCommand[]): Promise<boolean>;
   upload(files: File[], kind: UploadKind, onEach?: (done: number) => void): Promise<Uploaded[]>;

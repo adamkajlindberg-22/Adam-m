@@ -4,6 +4,8 @@ import type { Picture } from "@ljuset/domain";
 type Sizes = Pick<Picture, "path" | "widths">;
 /** A path that starts with a slash is complete and has one size. */
 const file = (p: Sizes, width: number) => (p.path.startsWith("/") ? p.path : asset(`media/${p.path}-${width}.webp`));
+/** The address of one of our own films. */
+export const filmSrc = (path: string) => (path.startsWith("/") ? path : asset(`film/${path}`));
 export const srcOf = (p: Sizes, width: number) => file(p, p.widths.find((w) => w >= width) ?? p.widths.at(-1)!);
 export const srcSetOf = (p: Sizes) => p.widths.map((w) => `${file(p, w)} ${w}w`).join(", ");
 

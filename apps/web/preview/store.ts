@@ -1,4 +1,4 @@
-import { applyCommand, buildPortal, englishOf, same, shortPortal, translatePortal, type Library, type StoredPicture, type StudioCommand } from "@ljuset/domain";
+import { applyCommand, buildPortal, englishOf, labelsOfFilm, readFilmAsked, records, same, shortPortal, translatePortal, type Library, type StoredPicture, type StudioCommand } from "@ljuset/domain";
 import { ENTRANCE, OVERRIDES_IN_ENGLISH } from "@ljuset/domain/overrides";
 import { StudioError, type StudioGateway } from "@/studio/gateway";
 import { exportHere, makeHere, standInHere } from "./darkroom";
@@ -44,7 +44,7 @@ async function readAll(db: Db): Promise<Parts> {
 /** Someone else's rows look as if they were not there, so this is also the question of whose Studio it is. */
 export const isOwner = async (db: Db) => !!(await read(db, "source"));
 
-export function storeGateway(db: Db): Pick<StudioGateway, "load" | "send" | "upload" | "develop" | "askModel" | "result" | "exportPictures"> {
+export function storeGateway(db: Db): Pick<StudioGateway, "load" | "send" | "upload" | "develop" | "keepFilm" | "mostFilm" | "askModel" | "result" | "exportPictures"> {
   /** Where the pictures from the stand-in lie, as they were last read. */
   let results: Library["results"] = {};
   const change = async (work: (library: Library) => Library): Promise<Library> => {
@@ -74,6 +74,16 @@ export function storeGateway(db: Db): Pick<StudioGateway, "load" | "send" | "upl
     async develop(asked) {
       const { version, picture, blob } = await makeHere(await change((l) => l), asked);
       return { id: version.id, library: await keep({ do: "version", version, picture: { ...picture, path: await store(await assets(), blob) } }) };
+    },
+    mostFilm: 30e6,
+    async keepFilm(asked, film) {
+      const { spoken: _s, ...about } = readFilmAsked(asked);
+      const library = await change((l) => l);
+      const home = records(library).find((r) => r.stored.listing.id === about.listingId);
+      if (!home) throw new StudioError("input");
+      const id = `F-${crypto.randomUUID()}`;
+      const path = await store(await assets(), film);
+      return { id, library: await keep({ do: "film", film: { ...about, id, path, type: film.type === "video/webm" ? "video/webm" : "video/mp4", size: film.size, said: labelsOfFilm(library, home.edit, about).map((l) => l.what), at: new Date().toISOString(), by: "adam" } }) };
     },
     async askModel(asked) {
       const { result, blob } = await standInHere(await change((l) => l), asked);

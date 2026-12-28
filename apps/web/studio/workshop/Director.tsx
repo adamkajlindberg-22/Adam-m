@@ -88,7 +88,7 @@ export function Director({ id }: { id: string }) {
               {(wide ? (["desktop", "phone"] as const) : [screen]).map((s) => (
                 <Frame key={s} screen={s} name={w.screens[s]} light={direction.light ?? sun}>
                   {/* The Studio keeps its own light, so the page's is set on the frame and not in the page. */}
-                  <HomeView key={again} home={{ ...home, position: undefined, direction: { ...home.direction, light: undefined } }} agent={portal.agent} syncedAt={portal.syncedAt} now={now.current} />
+                  <HomeView key={again} home={{ ...home, position: undefined, films: undefined, direction: { ...home.direction, light: undefined } }} agent={portal.agent} syncedAt={portal.syncedAt} now={now.current} />
                 </Frame>
               ))}
             </div>

@@ -1,6 +1,7 @@
 import type { Entrance } from "../listings/overrides/index";
 import { openHomes, OWN, type Library } from "../library/library";
 import type { PresentedListing } from "../listings/types";
+import { labelsOfFilm } from "../pictures/film";
 import { versionInUse } from "../pictures/versions";
 import type { AgentView, Cards, EntranceView, FilmView, Home, HomeSummary, Picture, Portal } from "./model";
 
@@ -42,7 +43,9 @@ export function buildPortal(library: Library, entrance: Entrance, shown: Present
       const { shots, ...directed } = direction;
       const film = (id?: string): FilmView | undefined => {
         const f = id ? library.films[id] : undefined;
-        return f && f.listingId === l.id ? { id: f.id, path: f.path, type: f.type, seconds: f.seconds, cues: f.cues, ...(f.label ? { label: f.label } : {}) } : undefined;
+        if (!f || f.listingId !== l.id) return undefined;
+        const altered = labelsOfFilm(library, l, f);
+        return { id: f.id, path: f.path, type: f.type, seconds: f.seconds, cues: f.cues, ...(f.drawn ? { drawn: true } : {}), ...(altered.length ? { altered } : {}) };
       };
       const [tall, wide] = [film(films.tall), film(films.wide)];
       const chosen = (shots ?? []).flatMap(({ media: m, move }) => {

@@ -29,8 +29,3 @@ export const outdated = (library: Shelf, used: Record<string, string> | undefine
 
 /** Every version of one picture, the latest first. */
 export const versionsOf = (library: Shelf, id: string): PictureVersion[] => Object.values(library.versions).filter((v) => v.of === id).sort((a, b) => b.at.localeCompare(a.at));
-
-/** What stands on a film: everything that stands on its pictures. */
-export function labelOfFilm(library: Shelf, pictures: string[]): PictureLabel | undefined {
-  return joinLabels(...pictures.map((id) => library.versions[id]?.label ?? library.media[id]?.declared));
-}

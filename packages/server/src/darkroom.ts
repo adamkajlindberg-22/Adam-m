@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { createCanvas, GlobalFonts } from "@napi-rs/canvas";
 import sharp, { type Sharp } from "sharp";
-import { InputError, joinLabels, labelOf, labelOfFilm, records, refusalOf, RefusedError, type Cue, type FilmFile, type Hidden, type Library, type ModelResult, type PictureVersion, type Recipe, type StoredPicture } from "@ljuset/domain";
+import { InputError, joinLabels, labelOf, labelsOfFilm, records, refusalOf, RefusedError, type FilmAsked, type FilmFile, type Hidden, type Library, type ModelResult, type PictureVersion, type Recipe, type StoredPicture } from "@ljuset/domain";
 import { develop, drawLabel, drawTexts, drift, labelText, leaving, MOST_DRIFT, standIn, xmpOf, zip, type Pen, type Pixels } from "@ljuset/darkroom";
 import type { Db } from "./db";
 import type { Files } from "./files";
@@ -165,21 +165,27 @@ export async function askModel(o: { db: Db; files: Files; of: string; made: Mode
 
 const MOVIE = { mp4: [0x66, 0x74, 0x79, 0x70], webm: [0x1a, 0x45, 0xdf, 0xa3] };
 /** Keeps a film that Adam's browser has put together. Which pictures are in it decides what must stand on it. */
-export async function keepFilm(o: { db: Db; files: Files; bytes: Uint8Array; listingId: string; format: FilmFile["format"]; seconds: number; cues: Cue[]; spoken: boolean; pictures: string[]; person?: string }): Promise<{ id: string; library: Library }> {
-  const { db, files, bytes, listingId, format, seconds, cues } = o;
+export async function keepFilm(o: { db: Db; files: Files; bytes: Uint8Array; asked: FilmAsked; person?: string }): Promise<{ id: string; library: Library }> {
+  const { db, files, bytes } = o;
+  const { spoken: _s, ...asked } = o.asked;
   const person = o.person ?? ADAM_ID;
   const at = (from: number, signature: number[]) => signature.every((b, i) => bytes[from + i] === b);
   const type = at(4, MOVIE.mp4) ? "video/mp4" : at(0, MOVIE.webm) ? "video/webm" : undefined;
   if (!type) throw new InputError("file");
-  // Whoever cannot hear it must still know what is said.
-  if (o.spoken && !cues.length) throw new InputError("cues");
   const library = await openLibrary(db, person);
-  if (!records(library).some((r) => r.stored.listing.id === listingId)) throw new InputError("listingId");
-  const label = labelOfFilm(library, o.pictures);
+  const home = records(library).find((r) => r.stored.listing.id === asked.listingId);
+  if (!home) throw new InputError("listingId");
+  // Only the home's own pictures, and never one that waits for the seller's yes or that no real model has made.
+  const own = new Set([...home.stored.listing.media, ...(home.edit?.pictures ?? [])].map((m) => m.id));
+  const waiting = new Set(Object.values(home.edit?.waiting ?? {}));
+  for (const id of asked.pictures) {
+    const version = library.versions[id];
+    if (!own.has(version?.of ?? id) || version?.test || waiting.has(id)) throw new InputError("pictures");
+  }
   const id = `F-${randomUUID()}`;
   const path = `${id.toLowerCase()}.${type === "video/mp4" ? "mp4" : "webm"}`;
   await files.write(`films/${path}`, bytes);
-  const film: FilmFile = { id, listingId, format, path, type, size: bytes.length, seconds, cues, at: new Date().toISOString(), by: person, ...(label ? { label } : {}) };
+  const film: FilmFile = { ...asked, id, path, type, size: bytes.length, said: labelsOfFilm(library, home.edit, asked).map((l) => l.what), at: new Date().toISOString(), by: person };
   return { id, library: await runCommand(db, { do: "film", film }, person) };
 }
 

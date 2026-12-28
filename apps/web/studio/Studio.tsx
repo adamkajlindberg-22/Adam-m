@@ -32,6 +32,7 @@ const Preview = lazy(() => import("./Preview"));
 const Darkroom = lazy(() => import("./workshop/Darkroom").then((m) => ({ default: m.Darkroom })));
 const Director = lazy(() => import("./workshop/Director").then((m) => ({ default: m.Director })));
 const Texts = lazy(() => import("./workshop/Texts").then((m) => ({ default: m.Texts })));
+const Films = lazy(() => import("./workshop/Films").then((m) => ({ default: m.Films })));
 const Series = lazy(() => import("./workshop/Series").then((m) => ({ default: m.Series })));
 
 /** Every view and the tab it lies under. */
@@ -116,6 +117,11 @@ export function Studio({ gateway, view, href, here }: Props) {
           const made = await run(() => gateway.develop(asked));
           if (made) setLibrary(made.library);
           return made?.id;
+        },
+        keepFilm: async (asked, film) => {
+          const kept = await run(() => gateway.keepFilm(asked, film));
+          if (kept) setLibrary(kept.library);
+          return kept?.id;
         },
         askModel: async (asked) => {
           const got = await run(() => gateway.askModel(asked));
@@ -248,6 +254,7 @@ export function Studio({ gateway, view, href, here }: Props) {
                   <Suspense fallback={<Waiting />}>
                     {kind === "bild" && part && <Darkroom key={view} homeId={id} id={part} />}
                     {kind === "regi" && <Director key={view} id={id} />}
+                    {kind === "film" && <Films key={view} id={id} />}
                     {kind === "text" && <Texts key={view} id={id} />}
                     {kind === "serie" && <Series key={view} homeId={id} />}
                   </Suspense>

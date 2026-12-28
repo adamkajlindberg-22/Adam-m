@@ -5,7 +5,7 @@ import { reconcile, type Store, type StoredListing, type SyncReport } from "../l
 import type { SourceSnapshot } from "../listings/source";
 import type { Bilingual, Held, Listing, ListingDocument, ListingOverride, PresentedListing, Question } from "../listings/types";
 import type { Picture } from "../portal/model";
-import type { FilmFile } from "../pictures/direction";
+import type { FilmFile } from "../pictures/film";
 import type { ModelResult, PictureLabel, PictureVersion } from "../pictures/recipe";
 import { outdated } from "../pictures/versions";
 import { same } from "../same";
