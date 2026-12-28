@@ -5,6 +5,7 @@ import { View } from "react-native";
 import { EMAIL } from "@ljuset/domain";
 import { Sheet } from "@/client/sheet";
 import { gateway, isDemo } from "@/gateway";
+import { DEMO_CODES } from "@/gateway/demo-codes";
 import { codeIn } from "@/phone/links";
 import { useWords } from "@/settings";
 import { pocket, useTry } from "@/state";
@@ -82,6 +83,7 @@ export default function SignIn() {
         <Quiet icon="scan" label={a.key.scan} onPress={() => router.replace("/skanna")} />
         <Quiet icon="key" label={a.key.paste} onPress={() => void paste()} />
         {pasted && <Body alert>{pasted}</Body>}
+        {isDemo && <Quiet label={DEMO_CODES.enter} onPress={() => router.replace({ pathname: "/nyckel/[code]", params: { code: DEMO_CODES.key } })} />}
       </View>
       <View style={{ gap: 4 }}>
         <Body strong>{s.noKey}</Body>

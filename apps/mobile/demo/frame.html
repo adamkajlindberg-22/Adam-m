@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<title>Ljuset hemma, appen på prov</title>
+<meta name="claude:search" content="Provversion av appen Ljuset hemma i en telefonram. Välj att vara besökare, en påhittad kund eller gäst på en visning och tryck dig genom bostäder, visningspass, frågor, försäljning och Värdebok. Ljust eller mörkt läge, svenska och engelska.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&family=Instrument+Serif&display=swap">
+<style>
+:root { color-scheme: light dark; --ground: light-dark(#E6ECEE, #10201C); --ink: light-dark(#10201C, #E6ECEE); --soft: light-dark(#4B5B58, #A9BAB6); --line: light-dark(#B9C5C7, #35504A); }
+:root[data-theme=light] { color-scheme: light; }
+:root[data-theme=dark] { color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--ground); color: var(--ink); font: 17px/1.55 "Instrument Sans", system-ui, sans-serif; overflow: hidden; }
+main { height: 100%; }
+#phone { height: 100%; }
+aside { display: none; }
+iframe { display: block; width: 100%; height: 100%; border: 0; background: #10201C; }
+@media (min-width: 800px) {
+  body { overflow: auto; }
+  main { min-height: 100%; height: auto; display: grid; grid-template-columns: auto minmax(0, 460px); justify-content: center; align-items: center; gap: clamp(40px, 8vw, 120px); padding: 24px 40px; }
+  aside { display: block; }
+  #phone { width: 390px; height: min(844px, 100vh - 48px); outline: 10px solid #0A1512; }
+}
+h1 { font: 400 52px/1.05 "Instrument Serif", Georgia, serif; margin: 0 0 16px; }
+p { margin: 0 0 24px; max-width: 52ch; }
+fieldset { border: 0; padding: 0; margin: 0 0 32px; }
+legend { font-weight: 600; padding: 0 0 4px; }
+label { display: flex; gap: 14px; align-items: baseline; padding: 14px 0; border-bottom: 1px solid var(--line); cursor: pointer; }
+label small { display: block; color: var(--soft); font-size: 15px; }
+input { accent-color: #9E4430; width: 18px; height: 18px; flex: none; transform: translateY(3px); }
+input:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.soft { color: var(--soft); font-size: 15px; }
+</style>
+</head>
+<body>
+<main>
+<div id="phone"><iframe id="app" title="Appen" src="./app.html"></iframe></div>
+<aside>
+<h1>Appen på prov</h1>
+<p>Bostäderna är Adams egna. Kunden Kim är påhittad, och inget du gör här skickas någonstans.</p>
+<fieldset>
+<legend>Se appen som</legend>
+<label><input type="radio" name="who" value="" checked><span>Besökare<small>Bostäderna i kortversion</small></span></label>
+<label><input type="radio" name="who" value="KEY"><span>Kim, kund och säljare<small>Öppna dörren med en nyckel: rum, visningspass, försäljning och Värdebok</small></span></label>
+<label><input type="radio" name="who" value="VIEWING"><span>Gäst på en visning<small>Så här möts den som skannar koden i hallen</small></span></label>
+</fieldset>
+<p class="soft">Kameran, notiserna, kalendern, widgeten och vibrationen finns bara i en riktig telefon.</p>
+</aside>
+</main>
+<script>
+{
+  // A phone that has just been picked up remembers nobody. How it looks and speaks is kept.
+  const forget = () => { try { for (const k of Object.keys(localStorage)) if (/^app\.(?!settings)/.test(k)) localStorage.removeItem(k); } catch {} };
+  document.querySelector("fieldset").addEventListener("change", (e) => {
+    forget();
+    const next = document.createElement("iframe");
+    next.title = "Appen";
+    next.id = "app";
+    next.src = "./app.html" + (e.target.value ? "#/nyckel/" + e.target.value : "");
+    document.getElementById("app").replaceWith(next);
+  });
+}
+</script>
+</body>
+</html>
