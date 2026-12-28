@@ -185,8 +185,8 @@ export function Studio({ gateway, view, href, here }: Props) {
     }, 1200);
     return () => clearTimeout(timer);
   }, [ready]);
-  /** A new view starts from its heading, for the eye and for a screen reader. */
-  const shown = useRef(view);
+  /** A new view starts from its heading, for the eye and for a screen reader. The first one stays where it is, unless its address names a part. */
+  const shown = useRef(kind === "hem" && part ? undefined : view);
   const begin = useCallback(() => {
     if (shown.current === view) return;
     shown.current = view;

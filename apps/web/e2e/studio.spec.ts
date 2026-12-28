@@ -84,6 +84,14 @@ test("a part that cannot be fetched says so, and comes when the connection is ba
   await expect(page.locator("main h1")).toHaveText("Kunder");
 });
 
+test("an address that names a part of a home opens at that part", async ({ page }) => {
+  await studio(page, "hem-OBJ1.pictures");
+  const pictures = page.locator("#pictures");
+  await expect(pictures).toHaveAttribute("open", "");
+  await expect.poll(() => pictures.evaluate((e) => Math.round(e.getBoundingClientRect().top))).toBeLessThan(200);
+  await expect(pictures.locator("summary")).toBeFocused();
+});
+
 test("Adam's own words are shown in both languages", async ({ page }) => {
   await studio(page, "hem-OBJ1");
   await expect(page.locator("h1")).toHaveText("Alvägen 1");
