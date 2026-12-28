@@ -259,7 +259,7 @@ export const sv = {
     offline: { title: "Ingen kontakt", text: "Bostäderna kunde inte hämtas. Kontrollera uppkopplingen och försök igen." },
     stale: "Visar det som senast hämtades.",
   },
-  footer: { studio: "Öppna Studion", test: "Testversion. Bostäder och bilder är hämtade från Adams sida hos Mäklarringen.", synced: (d: string) => `Senast hämtat ${d}`, map: "Kartdata © OpenStreetMaps bidragsgivare och Overture Maps Foundation (ODbL). Skog: ESA WorldCover." },
+  footer: { privacy: "Dina uppgifter", studio: "Öppna Studion", test: "Testversion. Bostäder och bilder är hämtade från Adams sida hos Mäklarringen.", synced: (d: string) => `Senast hämtat ${d}`, map: "Kartdata © OpenStreetMaps bidragsgivare och Overture Maps Foundation (ODbL). Skog: ESA WorldCover." },
 };
 
 export type Dictionary = typeof sv;

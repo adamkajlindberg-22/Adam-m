@@ -1,7 +1,7 @@
 import { isCode } from "@ljuset/domain";
 import type { Href } from "expo-router";
 
-const PAGES = new Set(["/", "/fraga", "/konto", "/mitt-rum", "/visning", "/forsaljning", "/vardeboken", "/presentation", "/logga-in", "/begar-tilltrade", "/skanna"]);
+const PAGES = new Set(["/", "/fraga", "/konto", "/mitt-rum", "/visning", "/forsaljning", "/vardeboken", "/presentation", "/logga-in", "/begar-tilltrade", "/skanna", "/integritet"]);
 /** The app has the same addresses as the web, so a link opens the same page in either. What only the web has leads to the first page. */
 export function hrefOf(address: string): Href {
   const [, path = "/", hash] = /^(?:https?:\/\/[^/]+)?(?:\/en(?=\/|$|#|\?))?([^?#]*)(?:\?[^#]*)?(#.*)?$/.exec(address) ?? [];

@@ -8,6 +8,7 @@ import { AccountView } from "@/client/AccountView";
 import { ClientError, type ClientGateway } from "@/client/gateway";
 import { KeyView, type KeyPage } from "@/client/KeyView";
 import { Me, useMe } from "@/client/me";
+import { PrivacyView } from "@/views/PrivacyView";
 import { RoomView } from "@/client/RoomView";
 import { BookView } from "@/client/selling/BookView";
 import { SaleView } from "@/client/selling/SaleView";
@@ -197,6 +198,7 @@ function Pages({ portal, db, people, asking, page, section, onHash }: { portal: 
     );
   }
   if (page === "adam") return <AgentPage portal={cards} />;
+  if (page === "integritet") return <PrivacyView agent={portal.agent} syncedAt={portal.syncedAt} />;
   if (asking && !people && (page.startsWith("nyckel-") || MINE.has(page))) return <main id="innehall" className={css.asking} aria-busy="true" data-light="night" />;
   if (page.startsWith("nyckel-")) return people ? <LinkKey key={page} people={people} code={page.slice(7)} /> : <KeyView page={{ code: "", door: "unknown" }} />;
   if (page === "logga-in" || (MINE.has(page) && who !== "client")) return <SignInView />;

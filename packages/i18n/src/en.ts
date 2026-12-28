@@ -273,6 +273,7 @@ export const en: Dictionary = {
     stale: "Showing what was last fetched.",
   },
   footer: {
+    privacy: "Your details",
     studio: "Open the Studio",
     test: "Test version. Homes and pictures are fetched from Adam's page at Mäklarringen.",
     synced: (d) => `Last fetched ${d}`,

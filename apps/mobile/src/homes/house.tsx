@@ -129,7 +129,7 @@ export function Association({ home: h, today, rates }: { home: Home; today: stri
 }
 
 /** Opens the phone's own map with the way there. */
-export const routeTo = ({ lat, lng }: { lat: number; lng: number }) => void Linking.openURL(process.env.EXPO_OS === "ios" ? `http://maps.apple.com/?daddr=${lat},${lng}` : `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`);
+export const routeTo = ({ lat, lng }: { lat: number; lng: number }) => void Linking.openURL(process.env.EXPO_OS === "ios" ? `https://maps.apple.com/?daddr=${lat},${lng}` : `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`);
 
 export function Place({ home: h, now, near, onOpen }: { home: Home; now: Date; near: boolean; onOpen: (p: Home["hero"]) => void }) {
   const t = useTheme();

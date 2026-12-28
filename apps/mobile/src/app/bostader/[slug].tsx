@@ -84,9 +84,11 @@ function Whole({ home: h }: { home: Home }) {
   };
   // The first rooms have to be measured before anyone knows how near they are.
   const [, measured] = useState(false);
+  const { del } = useLocalSearchParams<{ del?: string }>();
   useEffect(() => {
-    const timer = setTimeout(() => measured(true), 80);
-    return () => clearTimeout(timer);
+    const timers = [setTimeout(() => measured(true), 80), del ? setTimeout(() => goTo(del), 420) : undefined];
+    return () => timers.forEach(clearTimeout);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, for the part that was asked for
   }, []);
 
   const s = say.home.sections;

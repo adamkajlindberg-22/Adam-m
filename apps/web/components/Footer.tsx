@@ -37,6 +37,7 @@ export function Footer({ agent, syncedAt }: { agent?: AgentView; syncedAt?: stri
           <Link href={routes.key} onClick={() => chooseKind("valuation")}>
             {say.nav.valuation}
           </Link>
+          <Link href={routes.privacy}>{say.footer.privacy}</Link>
         </nav>
       </div>
       <AppearanceChoice />

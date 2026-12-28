@@ -27,6 +27,8 @@ export function routesFor(locale: Locale) {
     account: to("/konto"),
     /** The link a client passes on to a friend. */
     tip: (code: string) => `${to("/")}?tips=${code}#nyckeln`,
+    /** What the portal does with what it is told. Apple and Google ask for its address. */
+    privacy: to("/integritet"),
     studio: to("/studio"),
   };
 }

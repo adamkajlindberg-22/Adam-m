@@ -159,6 +159,11 @@ export class Pocket {
     if (!isLocal(file)) return this.#own[file];
     return this.#queue.flatMap((i) => i.files).find((f) => f.name === file);
   }
+  /** Whether the portal knows what the client last said about AI. No question goes out before it does. */
+  async agreed(): Promise<boolean> {
+    if (this.#queue.some((i) => i.doing.do === "ai")) await this.#flush();
+    return !this.#queue.some((i) => i.doing.do === "ai");
+  }
   /** An answer from the concierge has already been kept by the portal. */
   async answered(change: (circle: Circle) => Circle): Promise<void> {
     await this.#took(change(this.#answer));
