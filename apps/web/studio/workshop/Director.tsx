@@ -12,6 +12,7 @@ import { useDraft } from "../useDraft";
 import studio from "../Studio.module.css";
 import { Choice, Order, Slider } from "./controls";
 import { Frame, type Screen } from "./Frames";
+import { Head } from "./Head";
 import { SaveBar } from "./SaveBar";
 import css from "./Director.module.css";
 
@@ -72,13 +73,7 @@ export function Director({ id }: { id: string }) {
 
   return (
     <>
-      <p className={studio.up}>
-        <a href={href(`hem-${id}`)} className="quiet">
-          {w.back}
-        </a>
-      </p>
-      <h1 tabIndex={-1}>{w.title}</h1>
-      <p className="soft">{record?.stored.listing.address}</p>
+      <Head homeId={id} here="regi" title={w.title} />
       {!home ? (
         <p>{t.homes.noPicture}</p>
       ) : (

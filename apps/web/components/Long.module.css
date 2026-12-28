@@ -1,0 +1,13 @@
+.long { display: grid; justify-self: stretch; grid-template-columns: minmax(0, 1fr); gap: 0.5rem; justify-items: start; align-content: start; }
+.text { width: 100%; }
+.more { display: none; }
+@media screen and (max-width: 47.99rem) {
+  .long[data-phone]:not([data-open]) .text { max-height: 17.5rem; overflow: clip; mask-image: linear-gradient(to bottom, #000 62%, transparent); }
+  .long[data-phone][data-kind="area"]:not([data-open]) .text { max-height: 9.5rem; }
+  .long[data-phone][data-kind="list"]:not([data-open]) .text { max-height: 22rem; }
+  .long[data-phone] .more { display: inline-flex; }
+}
+@media screen and (min-width: 48rem) {
+  .long[data-wide]:not([data-open]) .text { max-height: 27rem; overflow: clip; mask-image: linear-gradient(to bottom, #000 70%, transparent); }
+  .long[data-wide] .more { display: inline-flex; }
+}

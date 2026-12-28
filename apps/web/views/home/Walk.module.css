@@ -8,7 +8,9 @@
 .plan button:hover { background: rgb(199 154 107 / 0.28); }
 .plan button[aria-current="true"] { background: rgb(199 154 107 / 0.34); border-color: #8A5E33; }
 .plan button:focus-visible { outline: 2px solid #10201C; outline-offset: 1px; }
-.openPlan { position: sticky; top: 0.75rem; z-index: 4; justify-self: start; display: inline-flex; align-items: center; gap: 0.625rem; min-height: 3rem; padding: 0.5rem 1.25rem; background: var(--ink); color: var(--ground); }
+.count { display: none; }
+.rest { display: none; }
+.openPlan { position: sticky; top: 4.25rem; z-index: 4; justify-self: start; display: inline-flex; align-items: center; gap: 0.625rem; min-height: 3rem; padding: 0.5rem 1.25rem; background: var(--ink); color: var(--ground); }
 .sheet { width: min(40rem, 100%); max-height: 100%; margin: auto; padding: 1rem 1.25rem 1.5rem; border: 0; background: #fff; color: var(--ink); }
 .sheet[open] { display: grid; gap: 0.75rem; }
 .sheet::backdrop { background: rgb(16 32 28 / 0.82); }
@@ -28,6 +30,20 @@
 .row[data-tall="true"] { width: min(100%, 60svh); }
 
 @media (max-width: 63.99rem) { .guide { display: contents; } }
+@media screen and (max-width: 47.99rem) {
+  .rooms { gap: 2.5rem; }
+  .room { gap: 0.75rem; scroll-margin-top: 8.5rem; }
+  .room h3 { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; justify-self: stretch; }
+  .count { display: block; font: 400 0.9375rem/1.4 var(--sans); letter-spacing: 0; color: var(--ink-soft); white-space: nowrap; }
+  /* One height, every picture in its own shape, and the edge of the next one showing. */
+  .pictures { display: flex; overflow-x: auto; scroll-snap-type: x proximity; padding-inline: var(--gutter); scroll-padding-inline: var(--gutter); scrollbar-width: none; }
+  .pictures::-webkit-scrollbar { display: none; }
+  .row, .rest { display: contents; }
+  .row > *, .rest > * { flex: none; height: min(56vw, 21rem); scroll-snap-align: start; }
+  /* A room with one picture shows it as wide as the screen allows. */
+  .row:only-child > :only-child { height: auto; width: 100%; }
+  .more { display: none; }
+}
 @media (min-width: 48rem) { .walk { scroll-margin-top: 0; } }
 @media (min-width: 64rem) {
   .walk { grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: clamp(2.5rem, 5vw, 5rem); }

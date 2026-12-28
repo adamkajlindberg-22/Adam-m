@@ -2,6 +2,7 @@
 import { goalsOf, isOwner, letterHomes, morningLetter } from "@ljuset/domain";
 import { isQuietDay, whyWords } from "@/lib/letter";
 import { useStudio, useStudioWords } from "../context";
+import { useAhead } from "../Start";
 import { Tick, useHomes } from "../people/common";
 import css from "../Studio.module.css";
 import own from "./Mandates.module.css";
@@ -12,17 +13,19 @@ export function useLetter() {
   return morningLetter(circle, letterHomes(library), new Date().toISOString());
 }
 
-/** The day at the top of what there is to do: only what has a time, and the way to the whole letter. */
+/** The day at the top of what there is to do: only what has a time, what comes next, and the way to the whole letter. */
 export function TodayBand() {
   const { href } = useStudio();
-  const { m, format } = useStudioWords();
+  const { t, m, format } = useStudioWords();
   const { address } = useHomes();
   const w = m.letter;
   const l = useLetter();
+  const ahead = useAhead(3);
   const at = (iso: string) => format.time(new Date(iso));
   return (
     <section className={own.band}>
       <h2>{w.band}</h2>
+      {l.viewings.length + l.meetings.length === 0 && <p>{t.start.today}</p>}
       {l.viewings.length + l.meetings.length > 0 && (
         <ul>
           {l.viewings.map((v) => (
@@ -36,6 +39,18 @@ export function TodayBand() {
             </li>
           ))}
         </ul>
+      )}
+      {ahead.length > 0 && (
+        <>
+          <h3>{t.start.ahead}</h3>
+          <ul>
+            {ahead.map((v) => (
+              <li key={v.start + v.id}>
+                <a href={href(`visning-${v.id}.${v.day}`)}>{t.start.at(format.day(new Date(v.start)), at(v.start), v.address)}</a>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
       <p>
         <a href={href("morgon")} className="quiet">

@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import { reviewAssociation, rateOn, type Home, type Rate } from "@ljuset/domain";
 import { boardQuestions, speech } from "@ljuset/concierge/words";
 import { knowledgeTexts } from "@ljuset/i18n/knowledge";
+import { Long } from "@/components/Long";
 import { useWords } from "@/lib/words";
 import css from "../know/Know.module.css";
 
@@ -27,6 +28,7 @@ export function AssociationCheck({ home, today, rates }: { home: Home; today: st
   const shown = (["feePerArea", "debtPerOwnedArea", "debtPerArea", "savingPerArea", "interestSensitivity", "energyPerArea"] as const).filter((k) => report.years.some((y) => y[k] !== undefined));
   const names = { feePerArea: t.fee, debtPerOwnedArea: t.debtOwned, debtPerArea: t.debt, savingPerArea: t.saving, interestSensitivity: t.sensitivity, energyPerArea: t.energy };
   const link = `${document.url}#page=${report.page}`;
+  const questions = boardQuestions(review, words);
   return (
     <div className={css.check} id="foreningskollen" aria-labelledby="foreningskollen-rubrik" role="group">
       <header>
@@ -77,14 +79,16 @@ export function AssociationCheck({ home, today, rates }: { home: Home; today: st
       </dl>
       <div className={css.board}>
         <h3>{t.ask}</h3>
-        <ol>
-          {boardQuestions(review, words).map((q) => (
-            <li key={q.ask}>
-              <p>{q.ask}</p>
-              <p>{q.why}</p>
-            </li>
-          ))}
-        </ol>
+        <Long kind="list" chars={questions.map((q) => q.ask + q.why).join("").length} rest={t.allQuestions(questions.length)}>
+          <ol>
+            {questions.map((q) => (
+              <li key={q.ask}>
+                <p>{q.ask}</p>
+                <p>{q.why}</p>
+              </li>
+            ))}
+          </ol>
+        </Long>
       </div>
       {report.years.length > 1 && (
         <div className={css.years}>

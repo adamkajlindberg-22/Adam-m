@@ -60,7 +60,7 @@ export function DayArc({ onTouch }: { onTouch?: () => void }) {
         <span className={css.sun} data-up={altitude > -0.8} style={{ left: `${(light.minutes / 1440) * 100}%`, top: `${(y(altitude) / H) * 100}%` }} />
       </div>
       <p className={css.words}>
-        <span>{say.light.now(time, say.light.names[light.sun])}</span>
+        <span>{light.chosen || light.appearance === "auto" ? say.light.now(time, say.light.names[light.sun]) : say.light.fixed(time, say.light.names[light.sun], light.appearance)}</span>
         {light.chosen ? (
           <button type="button" className="quiet" onClick={releaseSun}>
             {say.light.back}

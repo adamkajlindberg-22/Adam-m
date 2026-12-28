@@ -11,6 +11,13 @@
 .pin i { width: 1px; height: 2.25rem; background: var(--ink); }
 .pin:has(span[hidden]) i { position: relative; height: 1.5rem; }
 .pin:has(span[hidden]) i::after { content: ""; position: absolute; left: 50%; top: -0.5rem; width: 0.625rem; height: 0.625rem; translate: -50% 0; border-radius: 50%; background: var(--ink); }
+.pin[data-crowded] span { display: none; }
+.pin[data-crowded] i { width: 0.625rem; height: 0.625rem; border-radius: 50%; }
+/* Five addresses do not fit side by side on a phone. The one the card is about says its name, the others are dots. */
+@media (max-width: 47.99rem) {
+  .map[data-beside] .pin:not([data-active="true"]) span { display: none; }
+  .map[data-beside] .pin:not([data-active="true"]) i { width: 0.625rem; height: 0.625rem; border-radius: 50%; }
+}
 .pin[data-active="true"] { z-index: 3; }
 .pin[data-active="true"] span { background: var(--action); color: var(--on-action); }
 .pin:is(button):hover span { background: var(--ink); color: var(--ground); }

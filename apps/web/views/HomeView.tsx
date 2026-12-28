@@ -9,6 +9,7 @@ import { Footer } from "@/components/Footer";
 import { Gallery, Zoomable } from "@/components/Gallery";
 import { Header } from "@/components/Header";
 import { LeadForm } from "@/components/LeadForm";
+import { Long } from "@/components/Long";
 import { Morph } from "@/components/Morph";
 import { OpeningLight } from "@/components/OpeningLight";
 import { Photo } from "@/components/Photo";
@@ -25,6 +26,7 @@ import { AskBox } from "./home/AskBox";
 import { AssociationCheck, reportOf } from "./home/AssociationCheck";
 import { CopyLink } from "./home/CopyLink";
 import { Film } from "./home/Film";
+import { NextStep, ToViewing } from "./home/NextStep";
 import { PrintButton } from "./home/PrintButton";
 import { SectionLinks } from "./home/SectionLinks";
 import { SunPath } from "./home/SunPath";
@@ -116,6 +118,7 @@ export function HomeView({ home: h, next, agent, syncedAt, now, rates }: Props) 
                 <PrintButton />
               </>
             )}
+            <ToViewing home={h} now={now} className={css.go} />
           </div>
         </div>
 
@@ -129,13 +132,15 @@ export function HomeView({ home: h, next, agent, syncedAt, now, rates }: Props) 
         )}
         <section className={css.story}>
           {h.headline && <h2>{h.headline}</h2>}
-          <div className={css.text}>
-            {h.description.map((p, i) => (
-              <p key={i} className={i === 0 ? "lead" : undefined}>
-                {p}
-              </p>
-            ))}
-          </div>
+          {h.description.length > 0 && (
+            <Long kind="story" chars={h.description.join("").length} className={css.text}>
+              {h.description.map((p, i) => (
+                <p key={i} className={i === 0 ? "lead" : undefined}>
+                  {p}
+                </p>
+              ))}
+            </Long>
+          )}
           {h.highlights.length > 0 && (
             <ul className={css.highlights}>
               {h.highlights.map((x) => (
@@ -168,6 +173,7 @@ export function HomeView({ home: h, next, agent, syncedAt, now, rates }: Props) 
         )}
       </main>
       <Footer agent={agent} syncedAt={syncedAt} />
+      <NextStep home={h} agent={agent} now={now} />
     </Gallery>
   );
 }
@@ -184,7 +190,7 @@ const Row = ({ label, children }: { label: string; children?: ReactNode }) =>
 function Facts({ home: h }: { home: Home }) {
   const { say, format } = useWords();
   return (
-    <dl className={css.facts}>
+    <dl id="fakta" className={css.facts}>
       <Row label={say.facts.price}>{h.price && format.money(h.price)}</Row>
       <Row label={say.facts.fee}>{h.monthlyFee && format.perMonth(h.monthlyFee)}</Row>
       <Row label={say.facts.area}>{h.livingArea && <Area value={h.livingArea} />}</Row>
@@ -281,23 +287,25 @@ function House({ home: h }: { home: Home }) {
           </p>
         </div>
       )}
-      <dl className={css.rows}>
-        <Row label={r.tenure}>{h.tenure}</Row>
-        <Row label={r.buildingType}>{h.buildingType}</Row>
-        <Row label={r.builtYear}>{h.builtYear}</Row>
-        <Row label={r.bedrooms}>{h.bedrooms}</Row>
-        <Row label={r.elevator}>{h.elevator === undefined ? undefined : h.elevator ? t.house.yes : t.house.no}</Row>
-        <Row label={r.outdoorNote}>{h.outdoorNote}</Row>
-        <Row label={r.parkingNote}>{h.parkingNote}</Row>
-        <Row label={r.otherBuildings}>{h.otherBuildings}</Row>
-        <Row label={r.heating}>{h.heating}</Row>
-        <Row label={r.ventilation}>{h.ventilation}</Row>
-        <Row label={r.windows}>{h.windows}</Row>
-        <Row label={r.broadband}>{h.broadband}</Row>
-        <Row label={r.renovations}>{h.renovations}</Row>
-        <Row label={r.areaSource}>{h.areaSource && capital(h.areaSource)}</Row>
-        <Row label={r.apartmentNumber}>{h.apartmentNumber}</Row>
-      </dl>
+      <Long kind="list" chars={HOUSE.filter((k) => h[k] !== undefined).length > 7 ? Infinity : 0} rest={t.house.all}>
+        <dl className={css.rows}>
+          <Row label={r.tenure}>{h.tenure}</Row>
+          <Row label={r.buildingType}>{h.buildingType}</Row>
+          <Row label={r.builtYear}>{h.builtYear}</Row>
+          <Row label={r.bedrooms}>{h.bedrooms}</Row>
+          <Row label={r.elevator}>{h.elevator === undefined ? undefined : h.elevator ? t.house.yes : t.house.no}</Row>
+          <Row label={r.outdoorNote}>{h.outdoorNote}</Row>
+          <Row label={r.parkingNote}>{h.parkingNote}</Row>
+          <Row label={r.otherBuildings}>{h.otherBuildings}</Row>
+          <Row label={r.heating}>{h.heating}</Row>
+          <Row label={r.ventilation}>{h.ventilation}</Row>
+          <Row label={r.windows}>{h.windows}</Row>
+          <Row label={r.broadband}>{h.broadband}</Row>
+          <Row label={r.renovations}>{h.renovations}</Row>
+          <Row label={r.areaSource}>{h.areaSource && capital(h.areaSource)}</Row>
+          <Row label={r.apartmentNumber}>{h.apartmentNumber}</Row>
+        </dl>
+      </Long>
     </section>
   );
 }
@@ -373,7 +381,9 @@ function Place({ home: h, now }: { home: Home; now: string }) {
           {h.areaTexts.map((a) => (
             <div key={a.kind}>
               <h3>{t.place.texts[a.kind]}</h3>
-              <p>{a.text}</p>
+              <Long kind="area" chars={a.text.length}>
+                <p>{a.text}</p>
+              </Long>
             </div>
           ))}
         </div>

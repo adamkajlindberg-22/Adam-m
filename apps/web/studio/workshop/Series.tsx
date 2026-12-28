@@ -7,6 +7,7 @@ import { useStudio, useStudioWords } from "../context";
 import { Thumb } from "../Thumb";
 import studio from "../Studio.module.css";
 import css from "./Darkroom.module.css";
+import { Head } from "./Head";
 import { openStored, put, small } from "./pixels";
 
 /** One style on the whole series. Each picture keeps everything else that has been done to it. */
@@ -70,12 +71,7 @@ export function Series({ homeId }: { homeId: string }) {
   const all = Object.keys(open).length === photos.length;
   return (
     <>
-      <p className={studio.up}>
-        <a href={href(`hem-${homeId}.pictures`)} className="quiet">
-          {w.back}
-        </a>
-      </p>
-      <h1 tabIndex={-1}>{w.seriesPage.title}</h1>
+      <Head homeId={homeId} here="pictures" title={w.seriesPage.title} />
       <p>{w.seriesPage.text}</p>
       <div className={css.like}>
         <h2 id="like">{w.seriesPage.like}</h2>

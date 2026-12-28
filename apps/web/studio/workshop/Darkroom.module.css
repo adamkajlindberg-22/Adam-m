@@ -1,9 +1,28 @@
 /* One picture and the tools beside it. On a phone the picture stays in sight while the tools are used. */
-.title.title { font-size: clamp(1.75rem, 3vw, 2.5rem); }
 .room { display: grid; gap: 1.25rem; width: 100%; }
 .stage { --tall: 42svh; position: sticky; top: 0; z-index: 5; display: grid; gap: 0.5rem; justify-items: center; margin-inline: calc(var(--side) * -1); padding-block: 0.5rem; background: var(--ground); border-bottom: 1px solid var(--line); }
 /* Room on both sides for a finger on a corner, away from the edge where a swipe goes back. */
-.picture { position: relative; width: min(100% - 2.75rem, calc(var(--tall) * var(--ratio))); aspect-ratio: var(--ratio); background: var(--raised); }
+.window { width: min(100% - 2.75rem, calc(var(--tall) * var(--ratio))); aspect-ratio: var(--ratio); }
+.window[data-zoomed] { overflow: auto; overscroll-behavior: contain; }
+.picture { position: relative; width: calc(100% * var(--zoom, 1)); aspect-ratio: var(--ratio); background: var(--raised); }
+.under { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0 1.5rem; }
+.zoom { display: flex; align-items: center; font-size: 0.9375rem; font-variant-numeric: tabular-nums; }
+.zoom button { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; }
+.zoom button:disabled { opacity: 0.3; cursor: default; }
+.zoom output { min-width: 3.25rem; text-align: center; }
+/* The other pictures of the home, one press away. */
+.reel { display: flex; gap: 0.375rem; justify-self: stretch; align-self: stretch; overflow-x: auto; margin-inline: calc(var(--side) * -1); width: auto; padding: 4px var(--side); scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.reel li { position: relative; flex: 0 0 4.5rem; }
+.reel a { display: block; opacity: 0.72; transition: opacity var(--quick) ease; }
+.reel :is(a:hover, a:focus-visible, a[aria-current]) { opacity: 1; }
+.reel a[aria-current] { outline: 2px solid var(--ink); outline-offset: 2px; }
+.reel li[data-unsaved]::after { content: ""; position: absolute; inset: 0.25rem 0.25rem auto auto; width: 0.625rem; height: 0.625rem; background: var(--accent); outline: 2px solid var(--ground); }
+.looks { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; width: 100%; }
+.looks legend { padding: 0 0 0.375rem;  color: var(--ink-soft); font-size: 0.9375rem; }
+.looks button { display: grid; gap: 0.25rem; font-size: 0.9375rem; }
+.looks canvas { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; background: var(--raised); }
+.looks button[aria-pressed="true"] { font-weight: 550; }
+.looks button[aria-pressed="true"] canvas { outline: 2px solid var(--ink); outline-offset: 2px; }
 .canvas { display: block; width: 100%; height: 100%; }
 .waiting { position: absolute; inset: 0; display: grid; place-items: center; color: var(--ink-soft); }
 .compareButton { min-height: 2.75rem; padding-inline: 1rem; font-size: 0.9375rem; text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 0.3em; }
@@ -21,7 +40,7 @@
 .panel { display: grid; gap: 1rem; align-content: start; justify-items: start; }
 .panel > :is(.versions, .word, :global(div)) { width: 100%; }
 
-.colours legend { padding-bottom: 0.375rem; color: var(--ink-soft); font-size: 0.9375rem; }
+.colours legend { padding: 0 0 0.375rem; color: var(--ink-soft); font-size: 0.9375rem; }
 .colours { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: 0.5rem; width: 100%; }
 .colours :is(button, label) { display: grid; gap: 0.25rem; font-size: 0.9375rem; cursor: pointer; }
 .colours i, .colours input { display: block; width: 100%; height: 2.75rem; padding: 0; border: 1px solid var(--line); background: none; }
@@ -34,6 +53,9 @@
 /* The whole way across, with the thumb's button to the right. */
 .foot.foot { display: grid; grid-template-columns: auto auto minmax(0, 1fr); width: calc(100% + 2 * var(--side)); max-width: none; }
 .foot.foot button { padding-inline: 1rem; }
+
+/* On a phone the two ways to save stand on a line of their own. */
+@media (max-width: 59.99rem) { .foot.foot:has(> :nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 
 /* What is marked on the picture. Two lines, light and dark, are seen on any picture. */
 .areas { position: absolute; inset: 0; }
@@ -78,8 +100,9 @@
 
 @media (min-width: 60rem) {
   .room { grid-template-columns: minmax(0, 1fr) 23rem; gap: 2.5rem; }
-  .stage { --tall: calc(100svh - 13rem); top: 5rem; align-self: start; margin: 0; padding: 0; border: 0; }
-  .picture { width: min(100%, calc(var(--tall) * var(--ratio))); }
+  .stage { --tall: max(20rem, calc(100svh - 27.5rem)); top: 5rem; align-self: start; margin: 0; padding: 0; border: 0; }
+  .window { width: min(100%, calc(var(--tall) * var(--ratio))); }
+  .reel { margin-inline: -4px; padding-inline: 4px; }
   .tools { flex-wrap: wrap; margin: 0; padding: 0; overflow: visible; }
-  .foot.foot { grid-template-columns: auto auto auto; justify-content: end; width: 100%; padding-inline: 0; background: var(--ground); border-bottom: 0; }
+  .foot.foot { grid-template-columns: repeat(4, auto); justify-content: end; width: 100%; padding-inline: 0; background: var(--ground); border-bottom: 0; }
 }

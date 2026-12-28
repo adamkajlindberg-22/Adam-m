@@ -368,6 +368,7 @@ export class LinkPeople {
       intakePicture: (_client, file) => this.#keepPicture(file).catch((e: ClientError) => Promise.reject(new StudioError(e.code === "file" ? "file" : "network"))),
       file: (id) => this.client.file(id),
       keyUrl: (code, locale) => `${LINK_ADDRESS}${hashOf(routesFor(locale).open(code))}`,
+      homeUrl: (slug, locale) => `${LINK_ADDRESS}${hashOf(routesFor(locale).home(slug))}`,
       canWrite: async () => !!(await soon(this.#sample)) && !this.#refused,
       write: async (asked) => {
         const sample = await soon(this.#sample);

@@ -170,7 +170,7 @@ const sv = {
     answer: "Ditt svar",
     send: "Svara",
     next: (name: string) => `Nästa steg med ${name}`,
-    follow: (n: number, a: string, d: string) => (n === 1 ? `En besökare på ${a} ${d} väntar på att du hör av dig` : `${n} besökare på ${a} ${d} väntar på att du hör av dig`),
+    follow: (n: number, a: string, d: string) => (n === 1 ? `En besökare på ${a} den ${d} väntar på att du hör av dig` : `${n} besökare på ${a} den ${d} väntar på att du hör av dig`),
     followGo: "Följ upp",
     over: (a: string) => `Förhandsvisningen av ${a} är över`,
     overText: "Annonsera bostaden brett nu, så att alla köpare får chansen.",

@@ -1,6 +1,6 @@
 import { describe as group, expect, it } from "vitest";
 import { emptyLibrary, OWN, records, type Library, type Listing, type ListingOverride } from "../src/index";
-import { checkText, cleanDraft, describe, describeArea, factSheet, figuresApart, groundOf, headlines, points, sentencesOf, unsupported, without, type Why } from "../src/texts/index";
+import { checkText, cleanDraft, describe, describeArea, factSheet, figuresApart, groundOf, headlines, captionOf, points, sentencesOf, tagsOf, unsupported, without, type Why } from "../src/texts/index";
 
 /** A home that does not exist, on a street that does not, near a real station. */
 const listing: Listing = {
@@ -168,5 +168,28 @@ group("taking a sentence out", () => {
     expect(without(sv, "One. Two.\n\nThree.", [5, 9])).toEqual({ sv: "Ett.\n\nTre.", en: "One.\n\nThree." });
     expect(without(sv, "One. Two.\n\nThree.", [11, 15])).toEqual({ sv: "Ett. Två.", en: "One. Two." });
     expect(without(sv, "One and two.\n\nThree.", [5, 9])).toEqual({ sv: "Ett.\n\nTre.", en: "One and two.\n\nThree." });
+  });
+});
+
+group("the words under a post", () => {
+  const words = { opening: "Snart till salu", headline: "Tre rum med balkong i centrala Vaxholm", url: "https://example.com/bostader/provgatan-7", signed: ["Adam Prov, Mäklarringen Prov", "070-000 00 00"] };
+  it("says what is known and signs it", () => {
+    expect(captionOf(g.home, "sv", words).replace(/\u00a0/g, " ")).toBe(
+      ["Snart till salu: Provgatan 7, Vaxholm centralt, Vaxholm", "Tre rum med balkong i centrala Vaxholm", "3 rum, 61 m²\nVåning 2 av 3\nAvgift 4 100 kr/mån\nByggår 1962\nEnergiklass D", "Se hela bostaden: https://example.com/bostader/provgatan-7", "Adam Prov, Mäklarringen Prov\n070-000 00 00", "#vaxholm #bostadsrätt #tillsalu #mäklarringen"].join("\n\n"),
+    );
+  });
+  it("leaves out what nobody knows", () => {
+    const bare = ground({ monthlyFee: undefined, floor: undefined, builtYear: undefined, energyClass: undefined, price: undefined }).home;
+    const text = captionOf(bare, "sv", { opening: "Till salu", signed: ["Adam Prov"] });
+    expect(text).not.toMatch(/Pris|Avgift|Våning|Byggår|Energiklass|undefined|Se hela/);
+  });
+  it("tells no price and does not say for sale once the home is sold", () => {
+    const sold = ground({ status: "sold", price: 3_000_000 }).home;
+    expect(captionOf(sold, "en", { ...words, opening: "Sold" })).not.toMatch(/3,000,000|Price|Monthly fee/);
+    expect(tagsOf(sold)).not.toContain("#tillsalu");
+  });
+  it("makes nothing up that the check does not hold", () => {
+    const facts = captionOf(g.home, "sv", words).split("\n\n")[2]!;
+    expect(checkText(facts, g).filter((c) => c.state === "against")).toEqual([]);
   });
 });

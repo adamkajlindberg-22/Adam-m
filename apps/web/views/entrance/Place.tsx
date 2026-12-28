@@ -24,12 +24,15 @@ export function Place({ homes }: { homes: HomeSummary[] }) {
         <PortalMap points={points} active={placed[at - 1]?.id} besideCard className={css.map} />
       </div>
       <div className={css.steps}>
-        <div ref={(el) => void (steps.current[0] = el)} className={css.intro}>
-          <h2 id="platsen">{say.entrance.place.title}</h2>
-          <p className="lead">{say.entrance.place.text}</p>
+        <div ref={(el) => void (steps.current[0] = el)} className={css.stop}>
+          <div className={css.intro}>
+            <h2 id="platsen">{say.entrance.place.title}</h2>
+            <p className="lead">{say.entrance.place.text}</p>
+          </div>
         </div>
         {placed.map((h, i) => (
-          <article key={h.id} ref={(el) => void (steps.current[i + 1] = el)} className={css.step} data-active={at === i + 1}>
+          <div key={h.id} ref={(el) => void (steps.current[i + 1] = el)} className={css.stop}>
+          <article className={css.step} data-active={at === i + 1}>
             <div className={css.picture}>
               <Photo picture={h.hero} sizes="(min-width: 48rem) 26rem, 60vw" focus={h.heroFocus} alt="" />
               <Altered picture={h.hero} />
@@ -47,6 +50,7 @@ export function Place({ homes }: { homes: HomeSummary[] }) {
               </p>
             </div>
           </article>
+          </div>
         ))}
       </div>
     </section>

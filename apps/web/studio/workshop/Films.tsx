@@ -18,6 +18,7 @@ import director from "./Director.module.css";
 import type { Reel } from "./film/draw";
 import { FilmError, makeFilm, openVoice, type Source } from "./film/make";
 import { Screen, time, type Player } from "./film/Screen";
+import { Head } from "./Head";
 import { SaveBar } from "./SaveBar";
 import css from "./Films.module.css";
 
@@ -123,13 +124,7 @@ export function Films({ id }: { id: string }) {
   const stills = film.scenes.length - clips.length;
   return (
     <>
-      <p className={studio.up}>
-        <a href={href(`hem-${id}`)} className="quiet">
-          {w.back}
-        </a>
-      </p>
-      <h1 tabIndex={-1}>{w.title}</h1>
-      <p className="soft">{record.stored.listing.address}</p>
+      <Head homeId={id} here="film" title={w.title} />
       {!home ? (
         <p>{t.homes.noPicture}</p>
       ) : (

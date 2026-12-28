@@ -91,9 +91,13 @@ function RoomPictures({ room, register }: { room: Room; register: (el: HTMLEleme
   const [all, setAll] = useState(false);
   const rest = room.pictures.length - FIRST;
   const shown = all || rest <= 1 ? room.pictures : room.pictures.slice(0, FIRST);
+  const more = room.pictures.slice(shown.length);
   return (
     <section ref={register} tabIndex={-1} className={css.room} aria-label={room.label}>
-      <h3>{room.label}</h3>
+      <h3>
+        {room.label}
+        {room.pictures.length > 1 && <span className={css.count}>{say.home.walk.count(room.pictures.length)}</span>}
+      </h3>
       <div className={css.pictures}>
         {rowsOf(shown).map((row) => {
           const total = row.reduce((sum, p) => sum + shape(p), 0);
@@ -110,9 +114,19 @@ function RoomPictures({ room, register }: { room: Room; register: (el: HTMLEleme
             </div>
           );
         })}
+        {/* On a phone the room is one strip to swipe through, and the strip has them all. */}
+        {more.length > 0 && (
+          <div className={css.rest}>
+            {more.map((p) => (
+              <div key={p.id} style={{ aspectRatio: shape(p) }}>
+                <Zoomable picture={p} sizes="85vw" className={css.fill} />
+              </div>
+            ))}
+          </div>
+        )}
       </div>
       {shown.length < room.pictures.length && (
-        <button type="button" className="quiet" onClick={() => setAll(true)}>
+        <button type="button" className={`quiet ${css.more}`} onClick={() => setAll(true)}>
           {say.home.walk.more(rest)}
         </button>
       )}

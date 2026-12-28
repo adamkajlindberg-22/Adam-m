@@ -3,6 +3,7 @@ import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } fro
 import type { entriesToCheck } from "@ljuset/domain/knowledge";
 import { clearDue, deskTasks, sellerAnswers, isOwner, records, staffMay, tasksOf, type Circle, type Draft, type Library, type StaffCommand, type StudioCommand } from "@ljuset/domain";
 import { AppearanceButton } from "@/components/Appearance";
+import { Icon } from "@/components/Icon";
 import { LanguageLink } from "@/components/LanguageLink";
 import Link from "next/link";
 import { useWords } from "@/lib/words";
@@ -14,6 +15,7 @@ import { unsaved } from "./handed";
 import { Tasks } from "./Tasks";
 import css from "./Studio.module.css";
 
+const Find = lazy(() => import("./Find"));
 const Preview = lazy(() => import("./Preview"));
 const IntakePreview = lazy(() => import("./mandates/IntakePreview"));
 /** The workshops are fetched when they are opened. */
@@ -21,12 +23,13 @@ const Darkroom = lazy(() => import("./workshop/Darkroom").then((m) => ({ default
 const Director = lazy(() => import("./workshop/Director").then((m) => ({ default: m.Director })));
 const Texts = lazy(() => import("./workshop/Texts").then((m) => ({ default: m.Texts })));
 const Films = lazy(() => import("./workshop/Films").then((m) => ({ default: m.Films })));
+const Posts = lazy(() => import("./workshop/Posts").then((m) => ({ default: m.Posts })));
 const Series = lazy(() => import("./workshop/Series").then((m) => ({ default: m.Series })));
 
 /** Every view and the tab it lies under. */
-const UNDER: Record<string, string> = { hem: "bostader", bild: "bostader", serie: "bostader", regi: "bostader", text: "bostader", film: "bostader", ny: "bostader", fil: "bostader", kund: "kunder", "bjud-in": "kunder", intag: "kunder", salj: "bostader", visning: "visningar", profil: "mer", hamtningar: "mer", utskick: "mer", kunskap: "mer", regler: "mer", sakerhet: "mer", morgon: "", mal: "mer" };
+const UNDER: Record<string, string> = { hem: "bostader", bild: "bostader", serie: "bostader", regi: "bostader", text: "bostader", film: "bostader", inlagg: "bostader", ny: "bostader", fil: "bostader", kund: "kunder", "bjud-in": "kunder", intag: "kunder", salj: "bostader", visning: "visningar", profil: "mer", hamtningar: "mer", utskick: "mer", kunskap: "mer", regler: "mer", sakerhet: "mer", morgon: "", mal: "mer" };
 const TABS = new Set(["", "bostader", "kunder", "visningar", "mer", "visa", "prov"]);
-const WORKSHOPS = new Set(["bild", "serie", "regi", "text", "film"]);
+const WORKSHOPS = new Set(["bild", "serie", "regi", "text", "film", "inlagg"]);
 
 interface Props {
   gateway: StudioGateway;
@@ -50,6 +53,7 @@ export function Studio({ gateway, view, href, here }: Props) {
   const drafts = useRef(new Map<string, Draft>());
   const work = useRef(new Map<string, Work>());
   const main = useRef<HTMLElement>(null);
+  const [finding, setFinding] = useState(false);
 
   const load = useCallback(async () => {
     setError(undefined);
@@ -157,8 +161,16 @@ export function Studio({ gateway, view, href, here }: Props) {
     return () => removeEventListener("beforeunload", warn);
   }, []);
 
+  useEffect(() => {
+    const press = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey && e.key.toLowerCase() === "k") e.preventDefault(), setFinding(true);
+    };
+    addEventListener("keydown", press);
+    return () => removeEventListener("keydown", press);
+  }, []);
+
   // "hem-<id>.pictures" is one home, opened at its pictures.
-  const [, asked = view, id = "", part] = /^(hem|visa|bild|serie|regi|text|film|kund|visning|intag|prov|salj)-([^.]+)(?:\.([\w-]+))?$/.exec(view) ?? [];
+  const [, asked = view, id = "", part] = /^(hem|visa|bild|serie|regi|text|film|inlagg|kund|visning|intag|prov|salj)-([^.]+)(?:\.([\w-]+))?$/.exec(view) ?? [];
   // An address nobody knows leads to what there is to do.
   const kind = asked in UNDER || TABS.has(asked) ? asked : "";
 
@@ -226,6 +238,9 @@ export function Studio({ gateway, view, href, here }: Props) {
           ))}
         </nav>
         <div className={css.end}>
+          <button type="button" className={css.findButton} aria-haspopup="dialog" aria-label={t.find.title} title={t.find.keys} disabled={!state} onClick={() => setFinding(true)}>
+            <Icon name="search" />
+          </button>
           <Link href={routes.start} className={css.portal}>
             {t.nav.portal}
           </Link>
@@ -265,6 +280,7 @@ export function Studio({ gateway, view, href, here }: Props) {
                         {kind === "bild" && part && <Darkroom key={view} homeId={id} id={part} />}
                         {kind === "regi" && <Director key={view} id={id} />}
                         {kind === "film" && <Films key={view} id={id} />}
+                        {kind === "inlagg" && <Posts key={view} id={id} />}
                         {kind === "text" && <Texts key={view} id={id} />}
                         {kind === "serie" && <Series key={view} homeId={id} />}
                       </Begun>
@@ -291,12 +307,24 @@ export function Studio({ gateway, view, href, here }: Props) {
             </Begin>
           </StudioContext>
         )}
+        {state && kind === "mer" && (
+          <Link href={routes.start} className={css.portal}>
+            {t.nav.portal}
+          </Link>
+        )}
         {state && gateway.leave && kind === "mer" && (
           <button type="button" className={css.leave} onClick={() => gateway.leave!().then(() => location.reload())}>
             {t.nav.leave}
           </button>
         )}
       </main>
+      {finding && state && (
+        <StudioContext value={state}>
+          <Suspense>
+            <Find onClose={() => setFinding(false)} />
+          </Suspense>
+        </StudioContext>
+      )}
       <div className={css.notice} role="status" data-shown={!!said || undefined}>
         {said}
       </div>

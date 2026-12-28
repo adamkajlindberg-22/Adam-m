@@ -203,3 +203,22 @@ describe("what the tool says no to", () => {
     expect(tidy({ texts: [{ id: "a", kind: "note", text: "  ", at: [1, 1] }] })).toEqual({});
   });
 });
+
+describe("a sheet for the printer", () => {
+  it("is a page of A4 with the picture as it was, and a table that points at every part", async () => {
+    const { sheetOf } = await import("../src/pdf");
+    const picture = Uint8Array.from([0xff, 0xd8, 1, 2, 3, 250, 0xff, 0xd9]);
+    const pdf = sheetOf(picture, 2480, 3508, "Åsgatan 1");
+    const text = Buffer.from(pdf).toString("latin1");
+    expect(text.startsWith("%PDF-1.4")).toBe(true);
+    expect(text).toContain("/MediaBox [0 0 595.28 841.89]");
+    expect(text).toContain("/Title <FEFF00C50073006700610074006100");
+    const at = Number(/startxref\n(\d+)/.exec(text)![1]);
+    expect(text.slice(at, at + 4)).toBe("xref");
+    const rows = [...text.slice(at).matchAll(/^(\d{10}) 00000 n/gm)].map((m) => Number(m[1]));
+    expect(rows).toHaveLength(6);
+    rows.forEach((from, i) => expect(text.slice(from).startsWith(`${i + 1} 0 obj`)).toBe(true));
+    const from = text.indexOf("stream\n", text.indexOf("/DCTDecode")) + 7;
+    expect([...pdf.slice(from, from + picture.length)]).toEqual([...picture]);
+  });
+});

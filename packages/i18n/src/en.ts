@@ -18,6 +18,7 @@ export const en: Dictionary = {
     control: "Drag the sun through the day",
     back: "Back to now",
     follow: "Follow the daylight",
+    fixed: (time, light, mode) => `${{ light: "Light", dark: "Dark" }[mode]} mode. In Stockholm it is ${time}, ${light}.`,
   },
 
   entrance: {
@@ -70,6 +71,8 @@ export const en: Dictionary = {
   },
 
   home: {
+    whole: "Read the whole text",
+    less: "Show less",
     save: "Save",
     saved: "Saved",
     share: "Copy link",
@@ -90,6 +93,7 @@ export const en: Dictionary = {
     },
     print: "Fact sheet",
     walk: {
+      count: (n) => `${n} pictures`,
       title: "Walk through the home",
       plan: "Floor plan",
       planHint: "Tap a room to go there.",
@@ -133,6 +137,7 @@ export const en: Dictionary = {
       source: "Source: Konsumenternas (in Swedish)",
     },
     house: {
+      all: "Show all details",
       title: "The building",
       rows: {
         tenure: "Tenure",
@@ -205,6 +210,8 @@ export const en: Dictionary = {
       surroundings: "The surroundings",
     },
     viewing: {
+      see: "Book a viewing",
+      callAdam: "Call Adam",
       title: "Come and see it in person",
       none: "No viewing is planned right now. Write to Adam and find a time together.",
       byAppointment: "Shown by appointment with Adam.",

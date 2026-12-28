@@ -8,7 +8,10 @@
 .header { display: flex; align-items: center; gap: 1rem; min-height: 4rem; padding-inline: var(--side); border-bottom: 1px solid var(--line); }
 .brand { font: 400 1.75rem/1 var(--serif); letter-spacing: -0.01em; text-decoration: none; padding-block: 0.625rem; }
 .end { display: flex; align-items: center; gap: 0.25rem; margin-inline-start: auto; }
+.findButton { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; }
 .portal { display: inline-flex; align-items: center; min-height: 2.75rem; padding-inline: 0.5rem; text-decoration: underline; text-decoration-color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 0.3em; }
+/* The smallest phones have it under More. */
+@media (max-width: 23.99rem) { .header .portal { display: none; } }
 .tabs { position: fixed; inset: auto 0 0; z-index: 20; display: grid; grid-auto-flow: column; grid-auto-columns: auto; justify-content: space-between; padding-inline: 0.375rem; padding-bottom: env(safe-area-inset-bottom); background: var(--ground); border-top: 1px solid var(--line); }
 .tabs a { position: relative; display: flex; align-items: center; justify-content: center; gap: 0.25rem; min-height: var(--tabs); padding-inline: 0.375rem; color: var(--ink-soft); font-size: 0.9375rem; line-height: 1.2; text-align: center; text-decoration: none; white-space: nowrap; }
 .tabs a::before { content: ""; position: absolute; inset: -1px 0 auto; height: 2px; background: transparent; }
@@ -288,3 +291,9 @@
 .sheetForm:has(> .pair) { width: 100%; max-width: 56rem; }
 .pair { display: grid; gap: 1rem 1.5rem; width: 100%; }
 @media (min-width: 40rem) { .pair { grid-template-columns: 1fr 1fr; } }
+
+/* What can be done with a home beside its page. */
+.beside { display: grid; }
+.beside li { display: grid; grid-template-columns: minmax(9rem, auto) minmax(0, 1fr); align-items: baseline; gap: 0 1.5rem; }
+.beside a { justify-self: start; }
+@media (max-width: 47.99rem) { .beside li { grid-template-columns: minmax(0, 1fr); padding-bottom: 0.75rem; } }

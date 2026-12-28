@@ -2,6 +2,7 @@
 import { useId, useState } from "react";
 import Link from "next/link";
 import { factOf, FACT_GROUPS, FACT_KEYS, factSpec, tasksOf, type ListingOverride, type Visibility } from "@ljuset/domain";
+import { workshopTexts } from "@ljuset/i18n/workshop";
 import { useWords } from "@/lib/words";
 import { useStudio, useStudioWords } from "./context";
 import { Documents } from "./Documents";
@@ -24,7 +25,8 @@ export interface SectionProps {
 /** Everything about one home, imported or Adam's own. Nothing is saved until he says so. */
 export function HomeEditor({ id: known, part }: { id?: string; part?: string }) {
   const { library, busy, href } = useStudio();
-  const { t, m, fact, format } = useStudioWords();
+  const { t, m, fact, format, locale } = useStudioWords();
+  const { posts } = workshopTexts(locale);
   const { routes } = useWords();
   const [fresh] = useState(() => `EGEN-${crypto.randomUUID()}`);
   const id = known ?? fresh;
@@ -87,12 +89,20 @@ export function HomeEditor({ id: known, part }: { id?: string; part?: string }) 
       {record && known && !dirty && <Steps record={record} />}
 
       {record && known && (
-        <p>
-          <a href={href(`salj-${id}`)} className="quiet">
-            {m.sale.link}
-          </a>{" "}
-          <span className="soft">{m.sale.linkText}</span>
-        </p>
+        <ul className={css.beside}>
+          <li>
+            <a href={href(`inlagg-${id}`)} className="quiet">
+              {posts.link}
+            </a>
+            <span className="soft">{posts.linkText}</span>
+          </li>
+          <li>
+            <a href={href(`salj-${id}`)} className="quiet">
+              {m.sale.link}
+            </a>
+            <span className="soft">{m.sale.linkText}</span>
+          </li>
+        </ul>
       )}
 
       {tasks.length > 0 && !dirty && (

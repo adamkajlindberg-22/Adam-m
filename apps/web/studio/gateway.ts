@@ -64,6 +64,8 @@ export interface StudioGateway {
   file(id: string): string;
   /** The whole address a key is sent as. */
   keyUrl(code: string, locale: "sv" | "en"): string;
+  /** The whole address of a home's page, for a link or a code to photograph. */
+  homeUrl(slug: string, locale: "sv" | "en"): string;
   /** Only in the test link, where Adam can walk through a client's door himself. */
   tryKey?(code: string, locale: "sv" | "en"): void;
   /** Missing in the test link, which opens with Adam's Claude account. */
@@ -114,6 +116,7 @@ export const serverGateway = (me: string): StudioGateway => ({
   intakePicture: (client, file) => ask(`/api/studio/intake?for=${encodeURIComponent(client)}`, { method: "POST", body: file }),
   file: (id) => `/api/fil/${id}`,
   keyUrl: (code, locale) => location.origin + routesFor(locale).open(code),
+  homeUrl: (slug, locale) => location.origin + routesFor(locale).home(slug),
   security: serverSecurity,
   load: () => ask("/api/studio"),
   send: (command) => post("/api/studio", command),

@@ -28,7 +28,7 @@ interface Props {
   onSelect?: (id: string) => void;
   /** Lets the visitor move the map. Zoom needs two fingers or the buttons, so the page always scrolls. */
   interactive?: boolean;
-  /** Keeps the active point clear of a card that passes over the map: to the right of it, or below it on a phone. */
+  /** Keeps the points clear of a card that lies on the map: to the right of it, or above it on a phone. */
   besideCard?: boolean;
   /** Draws Adam's areas. One of them can be lifted out, and the camera then shows the whole of it. */
   areas?: boolean;
@@ -153,11 +153,11 @@ export function PortalMap({ points, active, onSelect, interactive, besideCard, a
           maxBounds: MAP_AREA,
           minZoom: 8.5,
           maxZoom: 16.5,
-          pitch: s.flat || s.areas ? 0 : at ? 55 : 30,
+          pitch: s.flat || s.areas || (besideCard && !at) ? 0 : at ? 55 : 30,
           center: at ? [at.lng, at.lat] : undefined,
           zoom: at ? (high ? 12.2 : 14.4) : undefined,
           bounds: at ? undefined : s.areas ? WHOLE : (bounds(s.points) ?? MAP_AREA),
-          fitBoundsOptions: { padding: s.areas || !s.points.length ? 0 : 70 },
+          fitBoundsOptions: { padding: s.areas || !s.points.length ? 0 : besideCard ? clear(box.current) : 70 },
           locale: { "Map.Title": words.current.title, "CooperativeGesturesHandler.WindowsHelpText": words.current.windows, "CooperativeGesturesHandler.MacHelpText": words.current.mac, "CooperativeGesturesHandler.MobileHelpText": words.current.touch, "NavigationControl.ZoomIn": words.current.zoomIn, "NavigationControl.ZoomOut": words.current.zoomOut },
         });
         map.current = made;
@@ -226,6 +226,29 @@ export function PortalMap({ points, active, onSelect, interactive, besideCard, a
     }
   }, [points, active, pressable, state]);
 
+  // Two homes in the same street say their names over each other from high up. The one the page is about goes first, the other is a dot until the camera comes closer.
+  useEffect(() => {
+    const m = map.current;
+    if (!m || state !== "ready") return;
+    const settle = () => {
+      const taken: DOMRect[] = [];
+      const pins = [...markers.current].sort(([a], [b]) => Number(b === active) - Number(a === active));
+      for (const [, { marker }] of pins) delete marker.getElement().dataset.crowded;
+      for (const [, { marker, name }] of pins) {
+        const box = name.getBoundingClientRect();
+        if (!box.width) continue;
+        if (taken.some((t) => box.left < t.right + 4 && box.right > t.left - 4 && box.top < t.bottom + 4 && box.bottom > t.top - 4)) marker.getElement().dataset.crowded = "true";
+        else taken.push(box);
+      }
+    };
+    const frame = requestAnimationFrame(settle);
+    m.on("moveend", settle);
+    return () => {
+      cancelAnimationFrame(frame);
+      m.off("moveend", settle);
+    };
+  }, [active, points, state]);
+
   useEffect(() => {
     const m = map.current;
     if (!m || state !== "ready" || flat) return;
@@ -244,11 +267,11 @@ export function PortalMap({ points, active, onSelect, interactive, besideCard, a
     }
     if (p) {
       const { clientWidth: w, clientHeight: h } = m.getContainer();
-      const offset: [number, number] = !besideCard ? [0, 0] : w >= 768 ? [Math.min(220, w * 0.16), 0] : [0, h * 0.24];
+      const offset: [number, number] = !besideCard ? [0, 0] : w >= 768 ? [Math.min(220, w * 0.16), 0] : [0, h * -0.16];
       const view = { center: [p.lng, p.lat] as [number, number], zoom: high ? 12.4 : 14.6, pitch: high ? 52 : 58, bearing: -18, offset };
       if (reduced) m.easeTo({ ...view, duration: 0 });
       else m.flyTo({ ...view, duration: 2600, curve: 1.5, essential: true });
-    } else if (!there) m.fitBounds(bounds(points) ?? MAP_AREA, { padding: 70, pitch: 30, bearing: 0, duration: reduced ? 0 : 1800 });
+    } else if (!there) m.fitBounds(bounds(points) ?? MAP_AREA, { padding: besideCard ? clear(m.getContainer()) : 70, pitch: besideCard ? 0 : 30, bearing: 0, duration: reduced ? 0 : 1800 });
   }, [active, points, reduced, state, besideCard, high, flat, areas, area]);
 
   useEffect(() => {
@@ -256,11 +279,16 @@ export function PortalMap({ points, active, onSelect, interactive, besideCard, a
   }, [light, state]);
 
   return (
-    <div className={`${css.map} ${className ?? ""}`} data-state={state} data-pick={!!onPick || undefined}>
+    <div className={`${css.map} ${className ?? ""}`} data-state={state} data-pick={!!onPick || undefined} data-beside={besideCard || undefined}>
       <div ref={box} className={css.canvas} />
       {state === "failed" && <p className={css.failed}>{say.entrance.place.unavailable}</p>}
     </div>
   );
+}
+
+/** Where the pins have room when a card lies on the map: all but the lower left corner, or the upper half of a phone. */
+function clear({ clientWidth: w, clientHeight: h }: HTMLElement) {
+  return w >= 768 ? { top: 90, bottom: 60, left: 120, right: 120 } : { top: 70, bottom: h * 0.42, left: 36, right: 36 };
 }
 
 function bounds(points: MapPoint[]): [[number, number], [number, number]] | undefined {

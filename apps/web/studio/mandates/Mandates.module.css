@@ -17,6 +17,7 @@
 /* What the day holds stands above what has piled up. */
 .band { display: grid; gap: 0.75rem; justify-items: start; padding-block: 1.25rem; border-top: 1px solid var(--line); }
 .band ul { display: grid; gap: 0.5rem; }
+.band h3 { padding-top: 0.5rem; }
 .band li a { display: inline-flex; align-items: center; min-height: 2.75rem; font-size: 1.125rem; }
 
 .goals { width: 100%; max-width: 52rem; border-collapse: collapse; font-variant-numeric: tabular-nums; }

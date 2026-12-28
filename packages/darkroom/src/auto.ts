@@ -129,3 +129,17 @@ export function autoShape(p: Pixels): Shape {
   if (best.sum < still * 1.15 || best.sum < (total / tried) * 1.6) return {};
   return { tilt: Math.round(best.tilt * 10) / 10, vertical: best.vertical };
 }
+
+/** Ready looks for a home. Each is a small lean from the careful suggestion, so the room keeps its own colours. */
+export const LOOKS = {
+  clear: { contrast: 10, saturation: 4 },
+  warm: { warmth: 12, highlights: -6 },
+  cool: { warmth: -12 },
+  soft: { contrast: -12, shadows: 14, highlights: -8 },
+} as const satisfies Record<string, Light>;
+export type LookName = keyof typeof LOOKS;
+export function styled(p: Pixels, name: LookName): Light {
+  const next: Light = { ...autoLight(p) };
+  for (const [key, by] of Object.entries(LOOKS[name]) as [keyof Light, number][]) next[key] = clamp((next[key] ?? 0) + by, -60, 60);
+  return next;
+}

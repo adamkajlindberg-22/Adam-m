@@ -1,12 +1,13 @@
 "use client";
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   isUntouched, labelOf, LIGHT_KEYS, refusalOf, joinLabels, records, same, sellersOf, stepsIn, tidy, versionInUse, versionsOf,
   type Box, type HiddenKind, type Light, type ListingOverride, type Made, type ModelTool, type PictureVersion, type Recipe, type Shape, type Spot, type TextMark,
 } from "@ljuset/domain";
-import { autoLight, autoShape, develop, labelText, lensOf, skyOf, type Pixels } from "@ljuset/darkroom";
+import { autoLight, autoShape, develop, labelText, lensOf, LOOKS, skyOf, styled, type LookName, type Pixels } from "@ljuset/darkroom";
 import { workshopTexts } from "@ljuset/i18n/workshop";
 import { Compare } from "@/components/Compare";
+import { Icon } from "@/components/Icon";
 import { useStudio, useStudioWords } from "../context";
 import { Thumb } from "../Thumb";
 import studio from "../Studio.module.css";
@@ -14,6 +15,7 @@ import { Choice, Slider } from "./controls";
 import { boxAround, boxAt, Boxes, Corners, cornersOf, Crop, Dots, Words } from "./areas";
 import { lettersReady, put, quickly, readPixels, small, useNegative } from "./pixels";
 import css from "./Darkroom.module.css";
+import { Head } from "./Head";
 
 type Tool = "light" | "shape" | "hide" | "furnish" | "change" | "dusk" | "texts" | "versions";
 const TOOLS: Tool[] = ["light", "shape", "hide", "furnish", "change", "dusk", "texts", "versions"];
@@ -51,7 +53,7 @@ function useWork(key: string, start: Recipe) {
 
 export function Darkroom({ homeId, id }: { homeId: string; id: string }) {
   const { library, circle, drafts, send, develop: make, busy, href, gateway } = useStudio();
-  const { locale } = useStudioWords();
+  const { locale, format } = useStudioWords();
   const { darkroom: w } = workshopTexts(locale);
   const record = records(library).find((r) => r.stored.listing.id === homeId);
   const edit: ListingOverride = drafts.get(homeId)?.edit ?? record?.edit ?? { id: homeId };
@@ -78,6 +80,32 @@ export function Darkroom({ homeId, id }: { homeId: string; id: string }) {
   const refusal = refusalOf(recipe);
   const fixing = recipe.paint?.find((p) => FIX + p.id === chosen);
   const dirty = !same(tidy(recipe), tidy(start));
+  const [zoom, setZoom] = useState(1);
+
+  // The pictures in the order of the home, so that one can go on to the next without leaving the room.
+  const { work } = useStudio();
+  const photos = media.filter((m) => m.kind === "photo" && library.media[m.id]).map((m) => m.id);
+  const next = photos[photos.indexOf(id) + 1];
+  const unsavedOf = (m: string) => {
+    const at = work.get(`${homeId}.${m}`);
+    return !!at && !same(tidy(at.past[at.at]!), tidy(library.versions[versionInUse(library, edit.waiting, m)?.id ?? edit.versions?.[m] ?? ""]?.recipe ?? {}));
+  };
+
+  // The keys everybody knows. In a field they belong to the field.
+  const keys = useRef({ undo, redo });
+  useEffect(() => void (keys.current = { undo, redo }));
+  useEffect(() => {
+    const press = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || (e.target as Element).matches("textarea, input:not([type=range], [type=checkbox])")) return;
+      const key = e.key.toLowerCase();
+      const act = key === "z" ? (e.shiftKey ? "redo" : "undo") : key === "y" ? "redo" : undefined;
+      if (!act) return;
+      e.preventDefault();
+      keys.current[act]?.();
+    };
+    addEventListener("keydown", press);
+    return () => removeEventListener("keydown", press);
+  }, []);
 
   /** What the picture looks like while one tool is out. */
   const view: Recipe = useMemo(() => {
@@ -105,17 +133,25 @@ export function Darkroom({ homeId, id }: { homeId: string; id: string }) {
     if (draft) drafts.set(homeId, { ...draft, edit: withVersion(draft.edit, version, waits) });
     return send({ do: "edit", edit: withVersion(record?.edit ?? { id: homeId }, version, waits) });
   }
-  async function save() {
+  async function save(): Promise<boolean> {
     const clean = tidy(recipe);
     if (isUntouched(clean)) {
-      if (await show(undefined)) done(), setSaid(w.asOriginal);
-      return;
+      if (!(await show(undefined))) return false;
+      done();
+      setSaid(w.asOriginal);
+      return true;
     }
     const version = await make({ of: id, recipe: clean, title: name });
-    if (!version) return;
-    if (clean.made?.test) return void setSaid(w.test.saved);
+    if (!version) return false;
+    if (clean.made?.test) {
+      setSaid(w.test.saved);
+      return false;
+    }
     const waits = wait && !!seller;
-    if (await show(version, waits)) done(), setSaid(waits ? w.keptWaiting : w.kept);
+    if (!(await show(version, waits))) return false;
+    done();
+    setSaid(waits ? w.keptWaiting : w.kept);
+    return true;
   }
 
   if (!record || !kept) return null;
@@ -132,20 +168,14 @@ export function Darkroom({ homeId, id }: { homeId: string; id: string }) {
 
   return (
     <>
-      <p className={studio.up}>
-        <a href={href(`hem-${homeId}.pictures`)} className="quiet">
-          {w.back}
-        </a>
-      </p>
-      <h1 tabIndex={-1} className={css.title}>
-        {name || w.title}
-      </h1>
+      <Head homeId={homeId} here="pictures" title={name || w.title} />
+      {photos.length > 1 && <Reel photos={photos} id={id} hrefOf={(m) => href(`bild-${homeId}.${m}`)} shownAs={(m) => versionInUse(library, edit.versions, m)?.id ?? m} name={(m) => edit.alt?.[m] ?? media.find((x) => x.id === m)?.caption ?? ""} unsaved={unsavedOf} />}
       <div className={css.room}>
         <div className={css.stage}>
           {negative.status === "failed" ? (
             <p role="alert">{w.failed}</p>
           ) : (
-            <Picture size={lens ?? kept} original={original} made={made} recipe={view} label={label} comparing={comparing} alt={name || w.title} waiting={w.loading} words={{ before: w.before, after: w.after, slider: w.slider }}>
+            <Picture zoom={comparing ? 1 : zoom} size={lens ?? kept} original={original} made={made} recipe={view} label={label} comparing={comparing} alt={name || w.title} waiting={w.loading} words={{ before: w.before, after: w.after, slider: w.slider }}>
               {!comparing && tool === "shape" && <Crop box={recipe.shape?.crop ?? [0, 0, 100, 100]} ratio={ratio && lens ? ratio / (lens.width / lens.height) : undefined} cornerName={w.shape.corner} onChange={(crop) => set((r) => ({ ...r, shape: { ...r.shape, crop: round(crop) } }), "crop")} />}
               {!comparing && tool === "hide" && (
                 <Boxes
@@ -206,9 +236,20 @@ export function Darkroom({ homeId, id }: { homeId: string; id: string }) {
               {!comparing && tool === "texts" && <Words texts={recipe.texts ?? []} chosen={chosen} endName={w.texts.end} onChoose={setChosen} onChange={(text) => set((r) => ({ ...r, texts: r.texts?.map((x) => (x.id === text.id ? text : x)) }), `text.${text.id}`)} onRemove={(which) => set((r) => ({ ...r, texts: r.texts?.filter((x) => x.id !== which) }))} />}
             </Picture>
           )}
-          <button type="button" className={css.compareButton} aria-pressed={comparing} disabled={!original} onClick={() => setComparing(!comparing)}>
-            {w.compare}
-          </button>
+          <div className={css.under}>
+            <button type="button" className={css.compareButton} aria-pressed={comparing} disabled={!original} onClick={() => setComparing(!comparing)}>
+              {w.compare}
+            </button>
+            <div className={css.zoom} role="group" aria-label={w.zoom}>
+              <button type="button" disabled={zoom === 1 || comparing} aria-label={w.zoomOut} onClick={() => setZoom(ZOOMS[ZOOMS.indexOf(zoom) - 1]!)}>
+                <Icon name="minus" />
+              </button>
+              <output>{format.percent(zoom)}</output>
+              <button type="button" disabled={zoom === ZOOMS.at(-1) || comparing} aria-label={w.zoomIn} onClick={() => setZoom(ZOOMS[ZOOMS.indexOf(zoom) + 1]!)}>
+                <Icon name="plus" />
+              </button>
+            </div>
+          </div>
         </div>
         <div className={css.side}>
           <div className={css.tools} role="group" aria-label={w.toolList}>
@@ -252,6 +293,11 @@ export function Darkroom({ homeId, id }: { homeId: string; id: string }) {
         <button type="button" className={studio.second} onClick={redo} disabled={!redo || busy}>
           {w.redo}
         </button>
+        {next && dirty && (
+          <button type="button" className={studio.second} disabled={busy || !!refusal || !original} onClick={() => void save().then((ok) => ok && (location.href = href(`bild-${homeId}.${next}`)))}>
+            {w.saveNext}
+          </button>
+        )}
         <button type="button" className="action" onClick={() => void save()} disabled={busy || !dirty || !!refusal || !original}>
           {busy ? w.saving : w.save}
         </button>
@@ -265,6 +311,33 @@ const usedBy = (r: Recipe, tool: Tool): boolean => {
   const clean = tidy(r);
   return tool === "furnish" ? clean.made?.tool === "furnish" : tool === "change" ? !!clean.paint || clean.made?.tool === "possibility" : tool !== "versions" && !!clean[tool];
 };
+
+/** Every picture of the home in one strip. What has been begun but not saved carries a mark. */
+function Reel({ photos, id, hrefOf, shownAs, name, unsaved }: { photos: string[]; id: string; hrefOf(m: string): string; shownAs(m: string): string; name(m: string): string; unsaved(m: string): boolean }) {
+  const { locale } = useStudioWords();
+  const { darkroom: w } = workshopTexts(locale);
+  const strip = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    const at = strip.current?.querySelector<HTMLElement>("[aria-current]");
+    if (at) strip.current!.scrollLeft = at.offsetLeft - strip.current!.offsetLeft - strip.current!.clientWidth / 2 + at.clientWidth / 2;
+  }, [id]);
+  return (
+    <ol ref={strip} className={css.reel} aria-label={w.reel}>
+      {photos.map((m, i) => {
+        const waits = m !== id && unsaved(m);
+        return (
+          <li key={m} data-unsaved={waits || undefined}>
+            <a href={hrefOf(m)} aria-current={m === id ? "true" : undefined} aria-label={`${name(m) || i + 1}${waits ? `, ${w.notSaved}` : ""}`}>
+              <Thumb id={shownAs(m)} sizes="5rem" />
+            </a>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+const ZOOMS = [1, 1.5, 2, 3];
 
 /** What a model gave, fetched once. */
 function useMade(made: Made | undefined, address: (id: string) => string): Pixels | undefined {
@@ -280,7 +353,7 @@ function useMade(made: Made | undefined, address: (id: string) => string): Pixel
 }
 
 /** The picture, drawn again each time something changes: small while a finger is moving, larger when it rests. */
-function Picture({ size, original, made, recipe, label, comparing, alt, waiting, words, children }: { size: { width: number; height: number }; original?: Pixels; made?: Pixels; recipe: Recipe; label: ReturnType<typeof labelOf>; comparing: boolean; alt: string; waiting: string; words: { before: string; after: string; slider: string }; children: ReactNode }) {
+function Picture({ zoom, size, original, made, recipe, label, comparing, alt, waiting, words, children }: { zoom: number; size: { width: number; height: number }; original?: Pixels; made?: Pixels; recipe: Recipe; label: ReturnType<typeof labelOf>; comparing: boolean; alt: string; waiting: string; words: { before: string; after: string; slider: string }; children: ReactNode }) {
   const { locale } = useStudioWords();
   const canvas = useRef<HTMLCanvasElement>(null);
   const before = useRef<HTMLCanvasElement>(null);
@@ -318,11 +391,23 @@ function Picture({ size, original, made, recipe, label, comparing, alt, waiting,
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only the lines decide where things are
   }, [comparing, original, shape]);
   const main = <canvas ref={canvas} role="img" aria-label={alt} className={css.canvas} />;
+  // What stood in the middle stays in the middle.
+  const view = useRef<HTMLDivElement>(null);
+  const last = useRef(zoom);
+  useLayoutEffect(() => {
+    const v = view.current;
+    if (!v || last.current === zoom) return;
+    const by = zoom / last.current;
+    last.current = zoom;
+    v.scrollTo({ left: (v.scrollLeft + v.clientWidth / 2) * by - v.clientWidth / 2, top: (v.scrollTop + v.clientHeight / 2) * by - v.clientHeight / 2, behavior: "instant" });
+  }, [zoom]);
   return (
-    <div className={css.picture} style={{ "--ratio": size.width / size.height } as React.CSSProperties} aria-busy={!original}>
-      {!original && <p className={css.waiting}>{waiting}</p>}
-      {comparing ? <Compare after={main} before={<canvas ref={before} className={css.canvas} aria-hidden="true" />} words={words} /> : main}
-      {original && children}
+    <div ref={view} className={css.window} style={{ "--ratio": size.width / size.height, "--zoom": zoom } as React.CSSProperties} data-zoomed={zoom > 1 || undefined} tabIndex={zoom > 1 ? 0 : undefined}>
+      <div className={css.picture} aria-busy={!original}>
+        {!original && <p className={css.waiting}>{waiting}</p>}
+        {comparing ? <Compare after={main} before={<canvas ref={before} className={css.canvas} aria-hidden="true" />} words={words} /> : main}
+        {original && children}
+      </div>
     </div>
   );
 }
@@ -362,11 +447,39 @@ function LightTool({ recipe, set, original, say }: ToolProps & { original?: Pixe
           </button>
         )}
       </p>
+      <Looks original={original} light={light} onPick={(next) => (say(""), set((r) => ({ ...r, light: Object.keys(next).length ? next : undefined })))} />
       {LIGHT_KEYS.map((k) => (
         <Slider key={k} name={w.light.keys[k]} value={light[k] ?? 0} onChange={(v) => set((r) => ({ ...r, light: { ...r.light, [k]: v } }), `light.${k}`)} />
       ))}
     </>
   );
+}
+
+/** Ready looks, shown on the picture itself. Each starts from the careful suggestion, so none of them shows the home as it is not. */
+function Looks({ original, light, onPick }: { original?: Pixels; light: Light; onPick(l: Light): void }) {
+  const { w } = useW();
+  const choices = useMemo(() => {
+    if (!original) return [];
+    const from = small(original, 480);
+    return (Object.keys(LOOKS) as LookName[]).map((name) => ({ name, light: styled(from, name) }));
+  }, [original]);
+  if (!original) return null;
+  return (
+    <fieldset className={css.looks}>
+      <legend>{w.light.looks}</legend>
+      {choices.map((c) => (
+        <button key={c.name} type="button" aria-pressed={same(tidy({ light: c.light }), tidy({ light }))} onClick={() => onPick(c.light)}>
+          <LookPicture original={original} light={c.light} />
+          {w.light.lookNames[c.name]}
+        </button>
+      ))}
+    </fieldset>
+  );
+}
+function LookPicture({ original, light }: { original: Pixels; light: Light }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  useEffect(() => void (canvas.current && put(canvas.current, develop(small(original, 160), { light }))), [original, light]);
+  return <canvas ref={canvas} aria-hidden="true" />;
 }
 
 const RATIOS = [["3:2", 3 / 2], ["4:3", 4 / 3], ["1:1", 1], ["4:5", 4 / 5], ["16:9", 16 / 9]] as const;

@@ -17,6 +17,7 @@ export const sv = {
     control: "Dra solen genom dygnet",
     back: "Tillbaka till nu",
     follow: "Följ dagsljuset",
+    fixed: (time: string, light: string, mode: "light" | "dark") => `${{ light: "Ljust", dark: "Mörkt" }[mode]} läge. I Stockholm är klockan ${time}, ${light}.`,
   },
 
   entrance: {
@@ -69,6 +70,8 @@ export const sv = {
   },
 
   home: {
+    whole: "Läs hela texten",
+    less: "Visa mindre",
     save: "Spara",
     saved: "Sparad",
     share: "Kopiera länk",
@@ -89,6 +92,7 @@ export const sv = {
     },
     print: "Faktablad",
     walk: {
+      count: (n: number) => `${n} bilder`,
       title: "Gå igenom hemmet",
       plan: "Planritning",
       planHint: "Tryck på ett rum för att gå dit.",
@@ -132,6 +136,7 @@ export const sv = {
       source: "Källa: Konsumenternas",
     },
     house: {
+      all: "Visa alla uppgifter",
       title: "Huset och tekniken",
       rows: {
         tenure: "Upplåtelseform",
@@ -204,6 +209,8 @@ export const sv = {
       surroundings: "Omgivningen",
     },
     viewing: {
+      see: "Boka visning",
+      callAdam: "Ring Adam",
       title: "Kom och se det på plats",
       none: "Ingen visning är utsatt just nu. Skriv till Adam, så hittar ni en tid.",
       byAppointment: "Visas efter överenskommelse med Adam.",

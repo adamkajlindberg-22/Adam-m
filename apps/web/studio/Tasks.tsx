@@ -3,6 +3,7 @@ import { useId, useState, type ReactNode } from "react";
 import { editFact, factOf, factSpec, readFact, records, tasksOf, writeFact, type HomeRecord, type Task } from "@ljuset/domain";
 import { TodayBand } from "./mandates/Today";
 import { DeskItem, keyOfTask } from "./people/Desk";
+import { HomesAtHand, QuickStart } from "./Start";
 import { deskOf } from "./Studio";
 import { Thumb } from "./Thumb";
 import { useStudio, useStudioWords } from "./context";
@@ -21,8 +22,8 @@ export function Tasks() {
   return (
     <>
       <h1 tabIndex={-1}>{t.tasks.title(tasks.length + desk.length)}</h1>
+      <QuickStart />
       {(may("clients") || may("viewings")) && <TodayBand />}
-      {may("homes") && <SourceLine />}
       {desk.length > 0 && (
         <section className={css.people}>
           <h2>{p.desk.title}</h2>
@@ -56,6 +57,8 @@ export function Tasks() {
           </section>
         );
       })}
+      {may("homes") && <HomesAtHand />}
+      {may("homes") && <SourceLine />}
     </>
   );
 }

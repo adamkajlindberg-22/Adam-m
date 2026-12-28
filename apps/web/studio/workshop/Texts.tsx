@@ -7,6 +7,7 @@ import { workshopTexts } from "@ljuset/i18n/workshop";
 import { useStudio, useStudioWords } from "../context";
 import { useDraft } from "../useDraft";
 import studio from "../Studio.module.css";
+import { Head } from "./Head";
 import { SaveBar } from "./SaveBar";
 import css from "./Texts.module.css";
 
@@ -60,13 +61,7 @@ export function Texts({ id }: { id: string }) {
   const field: FactKey = part === "area" ? kind : part;
   return (
     <>
-      <p className={studio.up}>
-        <a href={href(`hem-${id}`)} className="quiet">
-          {w.back}
-        </a>
-      </p>
-      <h1 tabIndex={-1}>{w.title}</h1>
-      <p className="soft">{listing?.address}</p>
+      <Head homeId={id} here="text" title={w.title} />
       <div className={css.tabs} role="group" aria-label={w.title}>
         {PARTS.map((p) => {
           const n = marks(keysOf(p));
