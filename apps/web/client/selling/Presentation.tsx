@@ -53,7 +53,8 @@ export function Presentation({ intake: i, name, agent, example, near, now, file,
           <h1>{w.opening(firstName(name))}</h1>
           <p className="lead" lang="sv">
             {i.address}
-            {i.area && `, ${say.agentPage.areaNames[i.area]}`}
+            {/* Many write the town in the address, and then it is not said twice. */}
+            {i.area && !i.address.toLocaleLowerCase("sv").includes(say.agentPage.areaNames[i.area].toLocaleLowerCase("sv")) && `, ${say.agentPage.areaNames[i.area]}`}
           </p>
           {meeting && <p>{w.meeting(format.day(meeting), format.time(meeting))}</p>}
         </div>

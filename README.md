@@ -148,7 +148,7 @@ The rules are in `packages/domain/src/people`, the tables in `0005_mandates.sql`
 - **The sale** (`sale.ts`) is the seller's side: a timeline, what waits for them, the interest and what guests have
   said. The seller says yes to pictures and texts there, and the exact wording they answered to is kept.
 - **The home's book** (`book.ts`) belongs to the owner. The agent sees that a book exists, and nothing in it unless
-  the owner shares it. The sum of repairs that may count towards the tax uses the dated rates under Knowledge.
+  the owner shares it, and never what it has cost. The sum of repairs that may count towards the tax uses the dated rates under Knowledge.
 - **The morning letter** (`letter.ts`) is in the Studio every day. `/api/morgon` also puts it among the messages, once a
   day at half past six in Stockholm, for whoever has asked for it.
 - **Goals** (`goalsOf`) count what has happened in the portal since the first client. Nothing is filled in backwards.

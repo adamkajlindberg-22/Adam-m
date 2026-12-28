@@ -108,6 +108,7 @@ test("the key opens the presentation, and Adam can see that it did", async ({ br
   await expect(karin).toHaveURL(/\/presentation$/);
   await expect(karin.locator("h1")).toHaveText("Karin, så skulle jag visa ditt hem.");
   const main = karin.locator("main");
+  await expect(main, "the town is not said twice").not.toContainText("Täby, Täby");
   for (const said of ["Kvällsljuset i ditt vardagsrum", "Så här vill jag fånga morgonen.", "1 registrerad köpare söker en bostad som din just nu.", "Närmaste grundskolor", "Vägen till såld"]) await expect(main).toContainText(said);
   await expect(karin.getByRole("img", { name: "Planritning av Provgatan 7, Täby" })).toBeAttached();
   expect(await me(karin), "never who is looking").not.toMatch(/Anna|anna@example|Bo Bevakare/);
