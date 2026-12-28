@@ -18,15 +18,13 @@
 .places button:hover { text-decoration-color: var(--line); }
 .places button[aria-pressed="true"] { text-decoration-color: var(--accent); text-decoration-thickness: 2px; }
 .places li span { color: var(--ink-soft); font-size: 0.9375rem; }
-.map { height: 62svh; min-height: 22rem; }
+/* The shape of the five areas together. A taller map would run out of country above and below, and cut the sides. */
+.map { aspect-ratio: 5 / 4; width: 100%; max-height: 40rem; align-self: center; }
 .homes > div { display: grid; gap: clamp(3rem, 5vw, 4.5rem) clamp(1.5rem, 3vw, 3rem); }
 .contact { display: grid; gap: 3rem; padding: var(--band) var(--gutter); background: var(--ground); color: var(--ink); }
 .contact h2 { font-size: var(--t-1); }
 @media (min-width: 48rem) {
   .intro { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(2.5rem, 7vw, 7rem); }
   .homes > div, .voices ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .areas { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
-  .places { padding-block: 2rem; }
-  .map { height: 40rem; }
 }
-@media (min-width: 60rem) { .contact { grid-template-columns: repeat(2, minmax(0, 1fr)); } .homes > div { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 60rem) { .areas { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); } .places { padding-block: 2rem; } .contact { grid-template-columns: repeat(2, minmax(0, 1fr)); } .homes > div { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

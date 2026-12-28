@@ -19,3 +19,5 @@
 .area { color: var(--ink); font: 400 1.375rem/1 var(--serif); white-space: nowrap; pointer-events: none; text-shadow: 0 0 3px var(--ground), 0 0 8px var(--ground), 0 0 14px var(--ground); transition: opacity var(--tool) ease; }
 .area[data-active="true"] { font-size: 1.75rem; }
 @media (max-width: 47.99rem) { .area { font-size: 1.125rem; } .area[data-active="true"] { font-size: 1.375rem; } }
+/* The westernmost name needs two lines to stay inside a narrow map. */
+@media (max-width: 29.99rem) { .area { width: min-content; line-height: 1; text-align: center; white-space: normal; } }
