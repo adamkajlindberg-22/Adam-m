@@ -73,6 +73,8 @@ export function applyClient(circle: Circle, me: string, command: ClientCommand, 
       return { ...circle, feedback: put(circle.feedback, { id: visit.id, personId: me, interest: command.interest, ...(command.text?.trim() ? { text: command.text } : {}), at: now }) };
     }
     case "ask": {
+      // The app sends a thing again when the first answer was lost on the way. It is still one thing.
+      if (circle.questions.some((q) => q.id === command.id)) return circle;
       const talks = command.talkId ? circle.talks.map((t) => (t.id === command.talkId && t.personId === me ? { ...t, sharedAt: now } : t)) : circle.talks;
       return { ...circle, talks, questions: [...circle.questions, { id: command.id, personId: me, ...(command.listingId ? { listingId: command.listingId } : {}), kind: command.kind, text: command.text, at: now }] };
     }
@@ -99,6 +101,7 @@ export function applyClient(circle: Circle, me: string, command: ClientCommand, 
     }
     case "consent": {
       if (!sells(command.listingId)) fail("listingId");
+      if (circle.consents.some((c) => c.id === command.id)) return circle;
       const { do: _d, ...answer } = command;
       return { ...circle, consents: [...circle.consents, { ...answer, personId: me, how: "portal", at: now }] };
     }
@@ -106,6 +109,7 @@ export function applyClient(circle: Circle, me: string, command: ClientCommand, 
       const { do: _d, ...answer } = command;
       const request = circle.pictureRequests.find((r) => r.id === command.requestId) ?? fail("requestId");
       if (!sells(request.listingId)) fail("requestId");
+      if (circle.pictureAnswers.some((a) => a.id === command.id)) return circle;
       // An answer to an old question would say yes to pictures that are not the ones that will be shown.
       if (lastRequest(circle, request.listingId)?.id !== request.id) fail("requestId");
       const asked = new Set(request.pictures.map((p) => p.id));
@@ -116,6 +120,7 @@ export function applyClient(circle: Circle, me: string, command: ClientCommand, 
     case "text": {
       const { do: _d, note, ...answer } = command;
       const request = circle.textRequests.find((r) => r.id === command.requestId) ?? fail("requestId");
+      if (circle.textAnswers.some((a) => a.id === command.id)) return circle;
       if (!sells(request.listingId) || lastTextRequest(circle, request.listingId)?.id !== request.id) fail("requestId");
       if ((command.says === "changes") !== !!note?.trim()) fail("note");
       return { ...circle, textAnswers: [...circle.textAnswers, { ...answer, ...(note?.trim() ? { note: note.trim() } : {}), personId: me, at: now }] };

@@ -7,9 +7,24 @@
     "orientation": "default",
     "userInterfaceStyle": "automatic",
     "backgroundColor": "#10201C",
-    "ios": { "supportsTablet": true },
-    "android": { "backgroundColor": "#10201C" },
-    "plugins": ["expo-router", "expo-font", "expo-image"],
-    "experiments": { "typedRoutes": true }
+    "ios": {
+      "supportsTablet": true
+    },
+    "android": {
+      "backgroundColor": "#10201C"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font",
+      "expo-image",
+      "expo-secure-store",
+      "expo-widgets",
+      "expo-audio",
+      "expo-sharing",
+      "expo-splash-screen"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
   }
 }
