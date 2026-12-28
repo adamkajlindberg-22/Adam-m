@@ -127,6 +127,55 @@ test("light is changed, undone and saved, and the original stays as it was", asy
   expect(version.by).toBeTruthy();
 });
 
+test("a ready look is one press, and the next picture is one more", async ({ page }) => {
+  await studio(page, `bild-${home}.${pictures[1]}`);
+  await expect(canvas(page)).toBeVisible();
+  const reel = page.getByRole("list", { name: "Bostadens bilder" });
+  await expect(reel.getByRole("link")).toHaveCount(3);
+  await page.getByRole("button", { name: "Varm", exact: true }).click();
+  await expect(page.getByText("Ingen märkning behövs")).toBeVisible();
+  // The keyboard undoes and does again.
+  const next = page.getByRole("button", { name: "Spara och nästa" });
+  await expect(next).toBeVisible();
+  await page.keyboard.press("Control+z");
+  await expect(next).toHaveCount(0);
+  await page.keyboard.press("Control+Shift+z");
+  await next.click();
+  await expect(page).toHaveURL(new RegExp(`${pictures[2]}$`));
+  const { versions } = await library(page);
+  expect(Object.values(versions).filter((v) => v.of === pictures[1])).toHaveLength(1);
+});
+
+test("a post is made of the home's own facts, and goes nowhere by itself", async ({ page }) => {
+  await studio(page, `inlagg-${home}`);
+  await expect(page.locator("h1")).toHaveText("Inlägg och skyltar");
+  await expect(canvas(page).first()).toBeVisible();
+  const text = page.getByLabel("Gjord av bostadens uppgifter. Ändra fritt.");
+  await expect(text).toHaveValue(/Provgatan 9/);
+  await expect(text).toHaveValue(/3\s400\s000\skr/);
+  // The page is not open yet, so the post must not lead there.
+  await expect(text).not.toHaveValue(/https?:/);
+  await expect(page.getByText("Inget läggs ut härifrån.")).toBeVisible();
+  await text.fill(`${await text.inputValue()}\nHavsutsikt från alla rum.`);
+  await expect(page.getByText("Havsutsikt från alla rum.").last()).toBeVisible();
+  await expect(page.getByText(/Det här har inget stöd i uppgifterna/)).toBeVisible();
+  await page.getByText("Skylt", { exact: true }).click();
+  const file = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Hämta som PDF" }).click();
+  expect((await file).suggestedFilename()).toMatch(/provgatan-9.*\.pdf$/);
+});
+
+test("everything in the Studio is found from the keyboard", async ({ page }) => {
+  await studio(page, "");
+  await expect(page.getByRole("heading", { name: "Dina bostäder" })).toBeVisible();
+  await page.keyboard.press("Control+k");
+  const search = page.getByRole("dialog");
+  await search.getByRole("textbox").fill("provg");
+  await expect(search.getByRole("link", { name: /Provgatan 9/ }).first()).toBeVisible();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("h1")).toHaveText("Provgatan 9");
+});
+
 test("a finger hides a face, and a box over half the room is refused with the reason", async ({ page }, info) => {
   const touch = !!info.project.use.hasTouch;
   await studio(page, `bild-${home}.${pictures[1]}`);
@@ -308,8 +357,8 @@ test("the page is opened: a visitor sees the label and the light, and whoever ha
   await expect(sten.locator("dialog video")).toHaveCount(0);
 });
 
-const PLACES = (id: string, picture: string) => [`hem-${id}`, `bild-${id}.${picture}`, `serie-${id}`, `regi-${id}`, `text-${id}`, `film-${id}`];
-for (const [i, [name, look, prefix]] of ([["home", "light", ""], ["picture", "dark", ""], ["series", "light", "/en"], ["direction", "dark", "/en"], ["texts", "light", ""], ["film", "dark", "/en"]] as const).entries())
+const PLACES = (id: string, picture: string) => [`hem-${id}`, `bild-${id}.${picture}`, `serie-${id}`, `regi-${id}`, `text-${id}`, `film-${id}`, `inlagg-${id}`, ""];
+for (const [i, [name, look, prefix]] of ([["home", "light", ""], ["picture", "dark", ""], ["series", "light", "/en"], ["direction", "dark", "/en"], ["texts", "light", ""], ["film", "dark", "/en"], ["posts", "dark", ""], ["the first page", "light", "/en"]] as const).entries())
   test(`the workshop for ${name} is whole and accessible`, async ({ page }) => {
     await page.addInitScript((l) => localStorage.setItem("ljuset.appearance.v1", l), look);
     await page.emulateMedia({ reducedMotion: "reduce" });

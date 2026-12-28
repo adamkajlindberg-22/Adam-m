@@ -92,7 +92,7 @@ function draw() {
         link.onclick = () => {
           if (s.eyes !== undefined) sessionStorage.setItem(VIEW, s.eyes);
         };
-        return el("li", {}, el("label", { class: "tick" }, box), el("div", {}, link, el("p", { class: "soft" }, s.what)));
+        return el("li", {}, el("label", { class: "tick" }, box), el("div", {}, link, s.fresh && el("span", { class: "fresh" }, t.fresh), el("p", { class: "soft" }, s.what)));
       }),
     );
     const note = el("textarea", { id: `not-${part.id}`, rows: 2, value: kept.notes[part.id] ?? "" });

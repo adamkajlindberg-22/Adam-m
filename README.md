@@ -103,17 +103,23 @@ viewings and documents, enters homes by hand or from a file, edits the profile a
 The views come when they are opened (`studio/later.tsx`), and the rest when there is nothing else to do. A small helper
 that the first view needs must not live in the module of a large view, or it brings the whole of it along.
 
+The first page (`studio/Start.tsx`) holds the shortcuts, the day and the homes. `studio/Find.tsx` searches homes, their
+tools, clients and pages, and opens with Ctrl+K.
+
 `studio/gateway.ts` is the Studio's only way to its data: the portal's server, or the test link's data store.
 
 ## The workshops
 
-Each home in the Studio has a checklist from raw pictures to a finished page, and four workshops.
+Each home in the Studio has a checklist from raw pictures to a finished page, and five workshops. `workshop/Head.tsx` leads
+from one to the next.
 
 **Pictures.** An original is stored once and never written over; the database refuses it. A version is a recipe
 (`domain/src/pictures/recipe.ts`) that the server develops itself, so the label is worked out from what was done and never
 taken from the browser. `limits.ts` refuses recipes that would hide too much. A labelled version carries its label in the
 pixels, the caption and the metadata, and the page always links to the original. Every step is written to a log that
 cannot be changed.
+
+The ready looks (`LOOKS` in `darkroom/src/auto.ts`) are nothing but light and colour, so they never need a label.
 
 **Furnishing, changes and evening light** go through `PictureModel` in `server/src/darkroom.ts`. No service is chosen yet,
 so a stand-in draws in lines where things would be. Its pictures are marked as tests and never reach a visitor.
@@ -126,6 +132,10 @@ the facts do not say is struck out before the agent sees it.
 
 **Film** is made in the agent's browser, upright or lying, with or without the agent's voice, and kept as an MP4.
 `mayFilm` lets only pictures into a film that may be on the page, with their labels.
+
+**Posts and signs** (`workshop/Posts.tsx`) draw the home for a feed, a story, a link or an A4 sheet, with a text made of
+its facts. A picture's label comes along, and the address only when the page is open. Nothing is sent anywhere: the agent
+fetches the files and posts them by hand.
 
 **The seller** can say yes to the pictures from the portal. The agent can choose to hold a picture back until then.
 
@@ -177,6 +187,10 @@ belongs to someone else.
   apply from. What the agent writes under Kunskap in the Studio lies on top, so a new rate needs no code.
 - **Answers** (`domain/src/knowledge/entries.json`) are our own words with a source, a day and how often to look again.
   `portal check` compares the sources with short quotes in `server/knowledge/quotes.json` and flags what has changed.
+- **The calculators** count the month, what someone can afford, a sale and a move (`home-cost.ts`, `afford.ts`, `sale.ts`,
+  `change.ts`). The web and the app use the same functions. What is written about a sale is never kept.
+- **The guide** (`knowledge/guide.ts`) is the way through a purchase and a sale. It is made of the answers above, so a rule
+  that is changed under Kunskap is changed there too. The words around them make no claims of their own.
 - **Areas** (`domain/src/areas/areas.json`) hold public figures with place, period and source. They are never put in
   order by crime.
 - **Documents** are read on the server, page by page. Names and addresses of board members are left out.

@@ -33,7 +33,7 @@
 @media screen and (max-width: 47.99rem) {
   .rooms { gap: 2.5rem; }
   .room { gap: 0.75rem; scroll-margin-top: 8.5rem; }
-  .room h3 { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; justify-self: stretch; }
+  .name { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; justify-self: stretch; }
   .count { display: block; font: 400 0.9375rem/1.4 var(--sans); letter-spacing: 0; color: var(--ink-soft); white-space: nowrap; }
   /* One height, every picture in its own shape, and the edge of the next one showing. */
   .pictures { display: flex; overflow-x: auto; scroll-snap-type: x proximity; padding-inline: var(--gutter); scroll-padding-inline: var(--gutter); scrollbar-width: none; }

@@ -13,11 +13,11 @@ export const listings: Home[] = library ? buildPortal(library, entrance).homes :
 export const short = listings.map(shorten);
 export const needsMember = () => test.skip(!listings.length || !process.env.MEMBER_SESSION, "Needs listings and the portal's own database in DATABASE_URL.");
 export const needsListings = () => test.skip(!listings.length, "Run `pnpm portal dump .data/library.json` first.");
-const swedish = ["/", "/bostader", ...listings.map((l) => `/bostader/${l.slug}`), "/sparade", "/adam", "/kalkyler", "/omraden", "/omraden/vaxholm", "/fraga", "/finns-inte"];
+const swedish = ["/", "/bostader", ...listings.map((l) => `/bostader/${l.slug}`), "/sparade", "/adam", "/kalkyler", "/kalkyler#byta", "/sa-gar-det-till", "/omraden", "/omraden/vaxholm", "/fraga", "/finns-inte"];
 /** Every Swedish page in one light, and the pages with a layout of their own in the other light and language. */
 export const visits = [
   ...swedish.map((path) => ({ path, look: "light", member: false })),
-  ...["/en", "/en/bostader", ...listings.slice(0, 1).map((l) => `/en/bostader/${l.slug}`), "/en/sparade", "/en/adam", "/en/kalkyler", "/en/omraden", "/en/omraden/taby", "/en/fraga", "/en/finns-inte"].map((path) => ({ path, look: "dark", member: false })),
+  ...["/en", "/en/bostader", ...listings.slice(0, 1).map((l) => `/en/bostader/${l.slug}`), "/en/sparade", "/en/adam", "/en/kalkyler", "/en/kalkyler#rad", "/en/sa-gar-det-till", "/en/omraden", "/en/omraden/taby", "/en/fraga", "/en/finns-inte"].map((path) => ({ path, look: "dark", member: false })),
   // The whole presentations, as a client with a key sees them.
   ...listings.map((l, i) => ({ path: `/bostader/${l.slug}`, look: i % 2 ? "light" : "dark", member: true })),
   ...listings.slice(1, 2).map((l) => ({ path: `/en/bostader/${l.slug}`, look: "light", member: true })),

@@ -31,6 +31,7 @@ test("the calculators give the sums worked out by hand", async ({ page }) => {
   await box(page, "Kontantinsats").fill("300000");
   await expect(page.getByText(/Kontantinsatsen behöver vara minst 400\s000\skr/)).toBeVisible();
 
+  await page.getByRole("button", { name: "När du säljer" }).click();
   await box(page, "Säljer för").fill("5000000");
   await box(page, "Mäklararvode och andra försäljningskostnader").fill("100000");
   await box(page, "Köpte för").fill("3000000");
@@ -43,6 +44,50 @@ test("the calculators give the sums worked out by hand", async ({ page }) => {
   await page.reload();
   await page.getByLabel("Bostad", { exact: true }).selectOption({ label: "Egna siffror" });
   await expect(box(page, "Pris")).toHaveValue(/4\s000\s000/);
+});
+
+test("what someone can afford is worked out by hand too, and names what stops them", async ({ page }) => {
+  await page.goto("/kalkyler#rad");
+  await expect(page.getByRole("button", { name: "Vad har du råd med?" })).toHaveAttribute("aria-pressed", "true");
+  await box(page, "Pengar till kontantinsatsen").fill("400000");
+  await box(page, "Ränta, procent").fill("3");
+  // A tenth has to be one's own, so 400 000 reaches 4 000 000. At 3 % and 2 % a year 25 000 a month carries a loan of 6 000 000.
+  await box(page, "Så mycket vill du betala i månaden").fill("25000");
+  await expect(page.getByText(kr(4_000_000)).first()).toBeVisible();
+  await expect(page.getByText(/Kontantinsatsen sätter gränsen. Månaden hade räckt till 6\s400\s000\skr/)).toBeVisible();
+  // 10 000 a month carries 2 400 000 and no more.
+  await box(page, "Så mycket vill du betala i månaden").fill("10000");
+  await expect(page.getByText(kr(2_800_000)).first()).toBeVisible();
+  await expect(page.getByText(/Månaden sätter gränsen. Kontantinsatsen hade räckt till 4\s000\s000\skr/)).toBeVisible();
+});
+
+test("a move counts both homes, and the sale is only written once", async ({ page }) => {
+  await page.goto("/kalkyler#salja");
+  await box(page, "Säljer för").fill("4000000");
+  await box(page, "Köpte för").fill("3000000");
+  await box(page, "Kvar på lånet").fill("2000000");
+  await page.getByRole("button", { name: "Byta bostad" }).click();
+  await expect(box(page, "Säljer för")).toHaveValue(/4\s000\s000/);
+  await box(page, "Pris").fill("5000000");
+  await box(page, "Ränta, procent").fill("3");
+  // The tax on 1 000 000 is 220 000, so 1 780 000 is left and 3 220 000 is borrowed: 64.4 %, which is repaid with 1 % a year.
+  await expect(part(page, "Kvar från försäljningen")).toHaveText(kr(1_780_000));
+  await expect(part(page, "Nytt lån")).toHaveText(kr(3_220_000));
+  await expect(part(page, "Ränta")).toHaveText(kr(8_050));
+  await expect(part(page, "Amortering")).toHaveText(kr(2_683));
+});
+
+test("the guide leads through a purchase and a sale, and every rule has a source", async ({ page }) => {
+  await page.goto("/sa-gar-det-till");
+  const steps = page.getByRole("list", { name: "När du köper" });
+  await expect(steps.locator("> li")).toHaveCount(7);
+  await page.getByText("Läs mer", { exact: true }).nth(1).click();
+  await expect(page.getByRole("link", { name: /Konsumenternas/ }).first()).toHaveAttribute("href", /^https:/);
+  await page.getByRole("button", { name: "När du säljer" }).click();
+  await expect(page.getByRole("list", { name: "När du säljer" }).locator("> li")).toHaveCount(6);
+  await page.getByRole("link", { name: "Räkna på försäljningen" }).click();
+  await expect(page).toHaveURL(/kalkyler#salja$/);
+  await expect(box(page, "Säljer för")).toBeVisible();
 });
 
 test("up to four homes are counted alike and measured from the client's own places", async ({ page }) => {

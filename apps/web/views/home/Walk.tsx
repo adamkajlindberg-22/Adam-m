@@ -94,10 +94,10 @@ function RoomPictures({ room, register }: { room: Room; register: (el: HTMLEleme
   const more = room.pictures.slice(shown.length);
   return (
     <section ref={register} tabIndex={-1} className={css.room} aria-label={room.label}>
-      <h3>
-        {room.label}
-        {room.pictures.length > 1 && <span className={css.count}>{say.home.walk.count(room.pictures.length)}</span>}
-      </h3>
+      <div className={css.name}>
+        <h3>{room.label}</h3>
+        {room.pictures.length > 1 && <p className={css.count}>{say.home.walk.count(room.pictures.length)}</p>}
+      </div>
       <div className={css.pictures}>
         {rowsOf(shown).map((row) => {
           const total = row.reduce((sum, p) => sum + shape(p), 0);
